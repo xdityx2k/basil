@@ -2,9 +2,20 @@ services:
   basil:
     build: .
     restart: unless-stopped
-    ports: ["3000:3000"]
+    ports: ['3000:3000']
     env_file: .env
-    environment: { DATA_DIR: /data }
-    volumes: ["basil:/data"]
+    environment:
+      DATA_DIR: /data
+      DATABASE_URL: postgres://basil:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/basil
+    volumes: ['pictures:/data']
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: basil, POSTGRES_DB: basil, POSTGRES_PASSWORD: '${POSTGRES_PASSWORD}' }
+    volumes: ['database:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD', 'pg_isready', '-U', 'basil'], interval: 5s, retries: 10 }
 volumes:
-  basil:
+  pictures:
+  database:

@@ -1,0 +1,157 @@
+// What tickets, rounds, feedback, tags and tasks mean to each other, and the actions that touch more than one of them.
+import { useMemo } from 'react';
+import { figmaRef, type Feedback, type Message, type Round, type Tag, type Task, type Ticket } from '../../../shared/model.ts';
+import { drop, Friendly, get, patch, put, useBasil } from './store.ts';
+import { now } from './time.ts';
+import { withThumb } from './pictures.ts';
+
+export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* Looking things up. Each index is built once and reused until its list changes. */
+function indexed<T, R>(build: (list: T[]) => R) {
+  let last: T[] | undefined;
+  let out: R;
+  return (list: T[]) => {
+    if (list !== last) {
+      out = build(list);
+      last = list;
+    }
+    return out;
+  };
+}
+const oldestFirst = (a: { at: string; id: string }, b: { at: string; id: string }) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1);
+const roundIndex = indexed((rounds: Round[]) => Map.groupBy([...rounds].sort(oldestFirst), (r) => r.t));
+const feedbackIndex = indexed((all: Feedback[]) => Map.groupBy([...all].sort(oldestFirst), (f) => f.r));
+const tagIndex = indexed((tags: Tag[]) => new Map(tags.map((t) => [t.id, t])));
+const NONE: never[] = [];
+
+export const roundsOf = (ticket: string): Round[] => roundIndex(get().rounds).get(ticket) ?? NONE;
+export const feedbackOf = (round: string): Feedback[] => feedbackIndex(get().feedback).get(round) ?? NONE;
+export const useTicket = (id: string) => useBasil((s) => s.tickets.find((t) => t.id === id));
+export const useRounds = (ticket: string): Round[] => useBasil((s) => roundIndex(s.rounds).get(ticket) ?? NONE);
+export const useFeedback = (round: string): Feedback[] => useBasil((s) => feedbackIndex(s.feedback).get(round) ?? NONE);
+export function useTags(ids: string[] = NONE) {
+  const tags = useBasil((s) => tagIndex(s.tags));
+  return ids.map((id) => tags.get(id)).filter((t): t is Tag => !!t);
+}
+export const coverOf = (rounds: Round[]) => rounds.findLast((r) => r.img);
+
+export interface Decision { round: Round; ticket: Ticket; n: number; next: Round | null }
+export function useDecisions(ticket?: string): Decision[] {
+  const rounds = useBasil((s) => s.rounds);
+  const tickets = useBasil((s) => s.tickets);
+  return useMemo(() => {
+    const byId = new Map(tickets.map((t) => [t.id, t]));
+    return rounds
+      .filter((r) => r.dec && (!ticket || r.t === ticket))
+      .flatMap((r) => {
+        const t = byId.get(r.t);
+        const all = roundIndex(rounds).get(r.t) ?? NONE;
+        const i = all.indexOf(r);
+        return t ? [{ round: r, ticket: t, n: i + 1, next: all.find((x) => x.id === r.pick) ?? all[i + 1] ?? null }] : [];
+      })
+      .sort((a, b) => oldestFirst(b.round, a.round));
+  }, [rounds, tickets, ticket]);
+}
+
+/** Where a round stands, in two or three words. */
+export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
+  if (!latest) return r.word || 'Changed';
+  if (r.status === 'approved') return 'Approved';
+  const open = feedback.filter((f) => f.ok == null).length;
+  if (open) return `${open} to decide`;
+  if (r.status === 'changes') return 'Changes asked';
+  return feedback.length ? 'All decided' : 'No feedback yet';
+}
+
+/* Tickets */
+export function makeTicket(t: Partial<Ticket> & { title: string }) {
+  const no = `DSN-${Math.max(0, ...get().tickets.map((x) => Number(x.no.replace(/\D/g, '')) || 0)) + 1}`;
+  const { me } = get();
+  return put('tickets', { who: me, stage: 'brief', brief: '', tags: [], tom: '', open: [], ...t, id: newId('dsn-'), no, at: now(), by: me });
+}
+/** Removes a ticket with its rounds and feedback, and returns a way to bring everything back. */
+export function removeTicket(t: Ticket) {
+  const rounds = roundsOf(t.id);
+  const feedback = get().feedback.filter((f) => f.t === t.id);
+  feedback.forEach((f) => drop('feedback', f.id));
+  rounds.forEach((r) => drop('rounds', r.id));
+  drop('tickets', t.id);
+  return () => {
+    put('tickets', t);
+    rounds.forEach((r) => put('rounds', r));
+    feedback.forEach((f) => put('feedback', f));
+  };
+}
+
+/* Rounds and feedback */
+export function addRound(ticket: string, more: Partial<Round> = {}) {
+  const r = put('rounds', { title: `Round ${roundsOf(ticket).length + 1}`, what: '', img: '', ...more, id: newId('r'), t: ticket, at: now(), by: get().me });
+  patch('tickets', ticket, { stage: 'feedback' });
+  return r;
+}
+export const addFeedback = (r: Round, text: string, more: Partial<Feedback> = {}) =>
+  put('feedback', { who: get().me, src: 'review', ok: null, did: '', ...more, id: newId('f'), t: r.t, r: r.id, text, at: now() });
+
+/** Saves what a Figma frame shows right now, with its comments, as feedback on a round. Running it again only adds what is new. */
+export async function captureFigma(r: Round, { picture = true } = {}) {
+  const ref = figmaRef(r.figma);
+  const read = get().backend.figma;
+  if (!ref || !read) throw new Friendly('That isn’t a link to a Figma frame. In Figma, select the frame and copy its link.');
+  const got = await read(ref, { picture, comments: true });
+  if (got.img) patch('rounds', r.id, { ...(await withThumb(got.img)), w: got.w ?? null, h: got.h ?? null, wide: '' });
+  const idOf = (comment: string) => `fig-${r.id}-${comment}`;
+  let added = 0;
+  for (const c of got.comments) {
+    const { feedback } = get();
+    const old = feedback.find((f) => f.id === idOf(c.id));
+    if (old) {
+      if (old.text !== c.text) patch('feedback', old.id, { text: c.text });
+      continue;
+    }
+    // The same comment stays with the round it was first made on.
+    if (feedback.some((f) => f.t === r.t && f.src === 'Figma' && f.id.endsWith(`-${c.id}`))) continue;
+    put('feedback', { id: idOf(c.id), t: r.t, r: r.id, who: c.who, src: 'Figma', text: c.text, at: c.at, ok: null, did: '', ...(c.x != null && { x: c.x, y: c.y }), ...(c.re && { re: idOf(c.re) }) });
+    if (!c.re) added++;
+  }
+  return added;
+}
+
+/* Tags and tasks */
+const TAG_COLOURS = [3, 7, 4, 5, 2, 6, 1];
+export function ensureTag(raw: string) {
+  const name = raw.trim();
+  const { tags } = get();
+  const old = tags.find((t) => t.name.toLowerCase() === name.toLowerCase());
+  return (old ?? put('tags', { id: newId('t'), name, c: TAG_COLOURS[tags.length % TAG_COLOURS.length]! })).id;
+}
+/** "Haptics on send #motion" is a title and a tag. */
+export function readTags(raw: string) {
+  const ids: string[] = [];
+  const title = raw
+    .replace(/(^|\s)#([^\s#]+)/g, (_, space: string, name: string) => {
+      ids.push(ensureTag(name));
+      return space;
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { title, ids };
+}
+export function addTask(raw: string, tags: string[] = []): Task | undefined {
+  const { title, ids } = readTags(raw);
+  if (title) return put('tasks', { id: newId('k'), text: title, tags: [...new Set([...tags, ...ids])], done: false, order: Date.now() });
+}
+
+/** "[26/12/26, 7:41 PM] Mira: text" and "26/12/26, 19:41 - Mira: text" are how WhatsApp copies and exports chats. */
+export function parseChat(raw: string) {
+  const line = /^\u200e?\[?(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}),?\s+(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?)\]?\s*(?:-\s*)?([^:]{1,40}):\s?(.*)$/i;
+  const out: Pick<Message, 'who' | 'time' | 'text'>[] = [];
+  for (const l of raw.split(/\r?\n/)) {
+    const m = l.match(line);
+    const last = out.at(-1);
+    if (m) out.push({ who: m[3]!.trim(), time: m[2]!.replace(/(\d[:.]\d\d)[:.]\d\d/, '$1').trim().toLowerCase(), text: m[4]!.trim() });
+    else if (l.trim() && last?.time) last.text += `\n${l.trim()}`;
+    else if (l.trim()) out.push({ who: get().me, time: '', text: l.trim() });
+  }
+  return out.filter((m) => m.text && !/omitted$|end-to-end encrypted/i.test(m.text)).slice(-40);
+}

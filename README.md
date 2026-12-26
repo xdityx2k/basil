@@ -2,42 +2,56 @@
 
 A tracker for the design team: goals, private tasks and notes, tickets, design reviews with comments from Figma, and a log of every decision.
 
-It is one Node process with no packages to install and no build step. Data is one SQLite file and a folder of pictures.
+| Part      | Built with                                   |
+| --------- | -------------------------------------------- |
+| Interface | React 19, TypeScript, Vite, Zustand, dnd-kit |
+| Server    | Node.js, TypeScript, Fastify                 |
+| Data      | PostgreSQL, plus a folder of pictures        |
+| Tests     | Vitest                                       |
 
 ## Run it
 
-Needs Node 22.13 or newer.
+Needs Node 22.18 or newer. Node runs the server's TypeScript directly, so only the interface is built.
 
 ```
-npm start          # http://localhost:3000
-npm run demo       # the same, filled with example tickets
+npm install
+npm run demo       # http://localhost:3000, filled with example tickets
+npm run dev        # the same with live reload, at http://localhost:5173
 npm test
 ```
+
+Without `DATABASE_URL`, Basil runs PostgreSQL inside its own process ([PGlite](https://pglite.dev)) and keeps it in `./data`. That is for trying it out. To run the tests against a real server, set `TEST_DATABASE_URL` to an empty database.
 
 The first account made is the super admin. Open Basil yourself before sharing its address. Everyone after that joins with an invite link from Settings, People.
 
 ## Deploy it
 
 ```
-cp .env.example .env      # set PUBLIC_URL at least
+cp .env.example .env      # set PUBLIC_URL and POSTGRES_PASSWORD at least
 docker compose up -d --build
 ```
 
+Or, with your own PostgreSQL: `npm ci && npm run build`, set `DATABASE_URL`, then `npm start`. Tables are created and updated when Basil starts.
+
 - Put it behind HTTPS and set `PUBLIC_URL`. Set `TRUST_PROXY=1` if your proxy adds `X-Forwarded-For`.
 - Don't buffer `/api/events`. It is a long-lived event stream.
-- Run one copy. Live updates and SQLite both assume a single process, which is plenty for one team.
+- Run one copy. Live updates are announced inside one process, which is plenty for one team. To run more, announce changes with PostgreSQL's `LISTEN`/`NOTIFY` in `server/live.ts`.
 - Allow 20 MB request bodies, for pictures.
 - `/health` answers when it's up.
-- Back up `DATA_DIR`. For a safe copy while running: `sqlite3 basil.db ".backup copy.db"`, plus the `files` folder.
+- Back up the database and `DATA_DIR/files`.
+
+## Versions
+
+Every version is a tag in this repository. `git checkout v2` shows version 2 as it was, and `CHANGELOG.md` says what changed. Version 2 kept its data in SQLite, so going back to it starts with an empty database.
 
 ## Roles
 
-| | User | Super admin |
-|---|---|---|
-| Tickets, reviews, tags, goals, team notes | yes | yes |
-| Remove a team note someone else wrote | no | yes |
-| Invite, change roles, remove access, new password links | no | yes |
-| Connect agents | no | yes |
+|                                                         | User | Super admin |
+| ------------------------------------------------------- | ---- | ----------- |
+| Tickets, reviews, tags, goals, team notes               | yes  | yes         |
+| Remove a team note someone else wrote                   | no   | yes         |
+| Invite, change roles, remove access, new password links | no   | yes         |
+| Connect agents                                          | no   | yes         |
 
 Tasks and "Only you" notes are never sent to anyone else, a super admin included. They are readable in the database file.
 
@@ -54,27 +68,46 @@ There is no email sending. Invite and new password links are copied from Setting
 **Tomato.** This part needs your input, because it was written without seeing Tomato's API. When a ticket marked for Tomato changes, Basil sends this to `TOMATO_WEBHOOK_URL` and retries until it gets a 2xx:
 
 ```json
-{ "event": "ticket.changed",
-  "ticket": { "basil": "DSN-24", "tomato": null, "title": "", "brief": "", "status": "In review",
-              "stage": "feedback", "designer": "", "tags": [], "url": "" } }
+{
+  "event": "ticket.changed",
+  "ticket": {
+    "basil": "DSN-24",
+    "tomato": null,
+    "title": "",
+    "brief": "",
+    "status": "In review",
+    "stage": "feedback",
+    "designer": "",
+    "tags": [],
+    "url": ""
+  }
+}
 ```
 
-Reply with `{ "id": "TOM-388" }` and Basil remembers it. To report back, post `{ "tomato": "TOM-388", "status": "In progress", "message": "optional" }` to `/hooks/tomato`. Both directions carry `x-basil-signature: sha256=<HMAC of the body with TOMATO_SECRET>`. The stage names are matched in `TOMATO` in `server/hooks.js` and `STAGES` in `web/js/store.js`.
+Reply with `{ "id": "TOM-388" }` and Basil remembers it. To report back, post `{ "tomato": "TOM-388", "status": "In progress", "message": "optional" }` to `/hooks/tomato`. Both directions carry `x-basil-signature: sha256=<HMAC of the body with TOMATO_SECRET>`. The stage names are matched in `STAGES` in `shared/model.ts`, and the messages are in `server/tomato.ts`.
 
 ## Where things are
 
 ```
-server/app.js        routes, live updates, pictures
-server/accounts.js   sign in, invites, roles
-server/db.js         the database, and what each document may hold
-server/figma.js      frames and comments
-server/hooks.js      WhatsApp and Tomato
-server/mcp.js        tools for agents
-web/js/store.js      the data every screen reads
-web/js/api.js        talks to this server
-web/js/claude.js     the same app as a Claude artifact; not used here
-web/js/pages/        one file for each screen
-web/icons/           the 3D icons
+shared/model.ts        what Basil stores, used by both sides
+server/app.ts          routes
+server/docs.ts         saving, and what each document may hold
+server/db.ts           PostgreSQL and its migrations
+server/accounts.ts     sign in, invites, roles
+server/live.ts         live updates
+server/figma.ts        frames and comments
+server/whatsapp.ts     forwarded messages
+server/tomato.ts       tickets to and from Tomato
+server/mcp.ts          tools for agents
+client/src/data/       the store every screen reads, and how it saves
+client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
+client/src/parts/      the dock and the small shared pieces
+client/src/pages/      one file for each screen
+client/public/icons/   the 3D icons
 ```
 
-The interface uses Preact and htm (both open source), bundled in `web/js/preact-htm.js`.
+## Keep it fast
+
+- No `backdrop-filter`, `mix-blend-mode` or animated shadows. The dock only looks like glass. Blurring behind it was what made version 2 lag.
+- Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
+- Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.

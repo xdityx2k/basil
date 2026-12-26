@@ -1,0 +1,207 @@
+// Tickets, rounds, notes and the rest: small JSON documents, checked on the way in.
+// Private ones carry their owner's id and are only ever read back for that person.
+import { STAGES, isMine, type Coll, type Docs } from '../shared/model.ts';
+import { Problem, type Db, type Sql } from './db.ts';
+
+/* What each kind of document may hold. Anything else is dropped. */
+type Check = (v: unknown) => unknown;
+const str =
+  (max: number): Check =>
+  (v) =>
+    typeof v === 'string' ? v.replaceAll('\0', '').slice(0, max) : undefined;
+const matches =
+  (re: RegExp): Check =>
+  (v) =>
+    v === '' || (typeof v === 'string' && re.test(v)) ? v : undefined;
+const one =
+  (...options: string[]): Check =>
+  (v) =>
+    options.includes(v as string) ? v : undefined;
+const id = matches(/^[\w.-]{1,120}$/);
+const bool: Check = (v) => (typeof v === 'boolean' ? v : undefined);
+const num: Check = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+const maybe =
+  (f: Check): Check =>
+  (v) =>
+    v === null ? null : f(v);
+const list =
+  (f: Check, max: number): Check =>
+  (v) =>
+    Array.isArray(v)
+      ? v
+          .slice(0, max)
+          .map(f)
+          .filter((x) => x !== undefined)
+      : undefined;
+const shape =
+  (fields: Record<string, Check>): Check =>
+  (v) => {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+    const out: Record<string, unknown> = {};
+    for (const [key, check] of Object.entries(fields)) {
+      const value = check((v as Record<string, unknown>)[key]);
+      if (value !== undefined) out[key] = value;
+    }
+    return out;
+  };
+const picture = matches(/^(\/files\/|img\/)[\w.-]+$/);
+const link = matches(/^https:\/\/[^\s]{1,2000}$/);
+const block = { k: id, t: one('p', 'h', 'li', 'todo', 'q', 'img'), x: str(20000), done: bool, img: picture };
+const note = { title: str(300), at: str(40), up: str(40), by: str(120), owner: id, tk: id, blocks: list(shape(block), 2000) };
+
+const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
+  tickets: {
+    no: str(20),
+    title: str(300),
+    brief: str(20000),
+    stage: one(...STAGES.map((s) => s.id)),
+    who: str(120),
+    tags: list(id, 50),
+    tom: str(60),
+    tomState: str(80),
+    phone: bool,
+    open: list(shape({ text: str(500), done: bool }), 200),
+    at: str(40),
+    by: str(120),
+  },
+  rounds: {
+    t: id,
+    title: str(300),
+    what: str(5000),
+    word: str(60),
+    img: picture,
+    thumb: picture,
+    wide: picture,
+    w: maybe(num),
+    h: maybe(num),
+    low: bool,
+    figma: link,
+    dec: str(1000),
+    why: str(5000),
+    pick: id,
+    status: str(20),
+    said: maybe(shape({ who: str(120), at: str(40) })),
+    at: str(40),
+    by: str(120),
+  },
+  feedback: {
+    t: id,
+    r: id,
+    who: str(120),
+    src: str(40),
+    text: str(10000),
+    ok: maybe(bool),
+    did: str(5000),
+    at: str(40),
+    x: num,
+    y: num,
+    re: id,
+  },
+  tags: { name: str(60), c: num },
+  goals: { who: str(120), text: str(500), done: bool, day: str(10) },
+  messages: { who: str(120), src: str(40), time: str(40), text: str(10000), suggest: str(300), tags: list(id, 50), fb: id, order: num },
+  notes: note,
+  mynotes: note,
+  tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num },
+  prefs: { order: list(id, 30) },
+};
+
+export interface Change {
+  coll: Coll;
+  owner: string;
+  id: string;
+  doc: Docs[Coll] | null;
+}
+type New<C extends Coll> = Omit<Docs[C], 'id'>;
+
+export interface Reader {
+  all<C extends Coll>(coll: C, user?: string): Promise<Docs[C][]>;
+  get<C extends Coll>(coll: C, id: string, user?: string): Promise<Docs[C] | null>;
+}
+export interface Writer extends Reader {
+  sql: Sql;
+  save<C extends Coll>(coll: C, id: string, data: New<C>, user?: string): Promise<Docs[C]>;
+  drop(coll: Coll, id: string, user?: string): Promise<void>;
+  /** True the first time a key is given, false ever after. */
+  firstTime(key: string): Promise<boolean>;
+  /** The next free ticket number, or the wanted one if nobody has it. */
+  ticketNo(want: string | undefined, id: string): Promise<string>;
+}
+export interface Store extends Reader {
+  /** Everything written inside is saved together, then announced. */
+  change<T>(work: (w: Writer) => Promise<T>): Promise<T>;
+  onChange(f: (c: Change) => void): void;
+  /** Runs inside the same save, so what it writes is kept or lost with the change itself. */
+  beforeSave(f: (sql: Sql, c: Change, old: Docs[Coll] | null) => Promise<void>): void;
+}
+
+const ownerOf = (coll: Coll, user: string) => (isMine(coll) ? user : '');
+
+function reader(sql: Sql): Reader {
+  return {
+    async all(coll, user = '') {
+      const rows = await sql.query('SELECT id, data FROM docs WHERE coll = $1 AND owner = $2 ORDER BY seq', [coll, ownerOf(coll, user)]);
+      return rows.map((r) => ({ ...r.data, id: r.id }));
+    },
+    async get(coll, docId, user = '') {
+      const [r] = await sql.query('SELECT data FROM docs WHERE coll = $1 AND owner = $2 AND id = $3', [coll, ownerOf(coll, user), docId]);
+      return r ? { ...r.data, id: docId } : null;
+    },
+  };
+}
+
+export function openStore(db: Db): Store {
+  const listeners: ((c: Change) => void)[] = [];
+  const guards: ((sql: Sql, c: Change, old: Docs[Coll] | null) => Promise<void>)[] = [];
+
+  return {
+    ...reader(db),
+    onChange: (f) => void listeners.push(f),
+    beforeSave: (f) => void guards.push(f),
+    async change(work) {
+      const made: Change[] = [];
+      const out = await db.tx(async (sql) => {
+        made.length = 0;
+        const read = reader(sql);
+        const note = async (c: Change, old: Docs[Coll] | null) => {
+          for (const g of guards) await g(sql, c, old);
+          made.push(c);
+        };
+        const w: Writer = {
+          ...read,
+          sql,
+          async save(coll, docId, data, user = '') {
+            if (!/^[\w.-]{1,120}$/.test(docId)) throw new Problem(400, 'That id can’t be used.');
+            const clean = shape(SHAPES[coll])(data);
+            if (!clean) throw new Problem(400, 'That can’t be saved.');
+            const owner = ownerOf(coll, user);
+            const old = await read.get(coll, docId, user);
+            await sql.query(
+              'INSERT INTO docs (coll, owner, id, data) VALUES ($1, $2, $3, $4) ON CONFLICT (coll, owner, id) DO UPDATE SET data = excluded.data, at = now()',
+              [coll, owner, docId, JSON.stringify(clean)],
+            );
+            const doc = { ...clean, id: docId } as Docs[typeof coll];
+            await note({ coll, owner, id: docId, doc }, old);
+            return doc;
+          },
+          async drop(coll, docId, user = '') {
+            const owner = ownerOf(coll, user);
+            const gone = await sql.query('DELETE FROM docs WHERE coll = $1 AND owner = $2 AND id = $3 RETURNING id', [coll, owner, docId]);
+            if (gone.length) await note({ coll, owner, id: docId, doc: null }, null);
+          },
+          async firstTime(key) {
+            return (await sql.query('INSERT INTO seen (key) VALUES ($1) ON CONFLICT DO NOTHING RETURNING key', [key])).length === 1;
+          },
+          async ticketNo(want, docId) {
+            const others = (await read.all('tickets')).filter((t) => t.id !== docId);
+            if (want && /^DSN-\d{1,6}$/.test(want) && !others.some((t) => t.no === want)) return want;
+            return `DSN-${Math.max(0, ...others.map((t) => Number(String(t.no).replace(/\D/g, '')) || 0)) + 1}`;
+          },
+        };
+        return work(w);
+      });
+      for (const c of made) for (const f of listeners) f(c);
+      return out;
+    },
+  };
+}

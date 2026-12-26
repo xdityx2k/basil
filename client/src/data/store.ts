@@ -1,0 +1,107 @@
+// Everything the screens show lives in this store. Screens change it with put, patch and drop, and see the change at once;
+// saving happens behind them, through one of three backends with the same shape:
+//   server.ts  the Basil server (accounts, live updates, Figma, WhatsApp, agents)
+//   claude.ts  the same app as a Claude artifact
+//   sample.ts  the bundled example data, where nothing is kept
+import { create } from 'zustand';
+import type { Capture, Coll, Docs, FigmaRef, Person } from '../../../shared/model.ts';
+
+export interface Backend {
+  kind: 'server' | 'claude' | 'sample';
+  start(): Promise<void> | void;
+  set?<C extends Coll>(coll: C, id: string, data: Omit<Docs[C], 'id'>): Promise<unknown> | null;
+  update?<C extends Coll>(coll: C, id: string, part: Partial<Docs[C]>): Promise<unknown> | null;
+  del?(coll: Coll, id: string): Promise<unknown> | null;
+  upload?(file: Blob): Promise<string>;
+  figma?(ref: FigmaRef, options: { picture: boolean; comments: boolean }): Promise<Capture>;
+  /** Asks Claude, and reads its answer as JSON. */
+  ai?(prompt: string): Promise<unknown>;
+  desktop?: { installed: boolean; go: () => void };
+  call?<T = Record<string, never>>(method: string, url: string, body?: unknown): Promise<T>;
+}
+
+type Lists = { [C in Coll]: Docs[C][] };
+export interface State extends Lists {
+  people: Person[];
+  me: string;
+  admin: boolean;
+  /** The first screen can be drawn. */
+  ready: boolean;
+  /** A problem worth telling everyone about, shown at the top. */
+  warning: string;
+  /** Set when someone has to sign in first. */
+  auth: { first: boolean } | null;
+  server: { figma?: boolean; whatsapp?: boolean; tomato?: boolean };
+  backend: Backend;
+}
+
+const nothing: Backend = { kind: 'sample', start() {} };
+export const useBasil = create<State>()(() => ({
+  tickets: [], rounds: [], feedback: [], tags: [], goals: [], messages: [], notes: [], tasks: [], mynotes: [], prefs: [],
+  people: [], me: '', admin: true, ready: false, warning: '', auth: null, server: {}, backend: nothing,
+}));
+export const get = useBasil.getState;
+export const update = (part: Partial<State>) => useBasil.setState(part);
+/** Backends learn what they can do a little after they start, so a change replaces the object and the screens notice. */
+export const extend = (part: Partial<Backend>) => update({ backend: { ...get().backend, ...part } });
+
+const setList = <C extends Coll>(coll: C, list: Docs[C][]) => update({ [coll]: list } as unknown as Partial<State>);
+const listOf = <C extends Coll>(coll: C) => get()[coll] as Docs[C][];
+
+/** An error whose message is meant for the person using Basil. */
+export class Friendly extends Error {}
+export const friendly = (e: unknown, otherwise: string) => (e instanceof Friendly ? e.message : otherwise);
+
+/* Saving: one write at a time per document, so a slow save can never undo a newer one. */
+const FAILED = 'That change didn’t save. Check your connection and try again.';
+const queues = new Map<string, (() => Promise<unknown> | null | undefined)[]>();
+const isSaving = (coll: Coll, id: string) => queues.has(`${coll}/${id}`);
+
+async function save(coll: Coll, id: string, write: () => Promise<unknown> | null | undefined) {
+  const key = `${coll}/${id}`;
+  const waiting = queues.get(key);
+  if (waiting) return void waiting.push(write);
+  const queue = [write];
+  queues.set(key, queue);
+  while (queue.length) {
+    try {
+      await queue[0]!();
+      if (get().warning === FAILED) update({ warning: '' });
+    } catch (e) {
+      update({ warning: friendly(e, FAILED) });
+    }
+    queue.shift();
+  }
+  queues.delete(key);
+}
+
+export function put<C extends Coll>(coll: C, doc: Docs[C]) {
+  const list = listOf(coll);
+  setList(coll, list.some((x) => x.id === doc.id) ? list.map((x) => (x.id === doc.id ? doc : x)) : [...list, doc]);
+  const { id, ...data } = structuredClone(doc);
+  save(coll, id, () => get().backend.set?.(coll, id, data as Omit<Docs[C], 'id'>));
+  return doc;
+}
+export function patch<C extends Coll>(coll: C, id: string, change: Partial<Docs[C]>) {
+  if (!listOf(coll).some((x) => x.id === id)) return;
+  setList(coll, listOf(coll).map((x) => (x.id === id ? { ...x, ...change } : x)));
+  const part = structuredClone(change);
+  save(coll, id, () => get().backend.update?.(coll, id, part));
+}
+export function drop(coll: Coll, id: string) {
+  setList(coll, listOf(coll).filter((x) => x.id !== id) as never);
+  save(coll, id, () => get().backend.del?.(coll, id));
+}
+
+/* What the backend sends in. Anything still being saved here keeps its local copy. */
+export function receive<C extends Coll>(coll: C, docs: Docs[C][]) {
+  const mine = new Map(listOf(coll).filter((x) => isSaving(coll, x.id)).map((x) => [x.id, x]));
+  const fresh = docs.map((x) => mine.get(x.id) ?? x);
+  setList(coll, [...fresh, ...[...mine.values()].filter((m) => !docs.some((x) => x.id === m.id))]);
+}
+export function receiveOne<C extends Coll>(coll: C, id: string, doc: Docs[C] | null) {
+  if (isSaving(coll, id)) return;
+  const list = listOf(coll);
+  if (!doc) setList(coll, list.filter((x) => x.id !== id));
+  else setList(coll, list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? doc : x)) : [...list, doc]);
+}
