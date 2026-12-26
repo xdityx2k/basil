@@ -145,12 +145,12 @@ export const HealthMark = ({ health, children }: { health: Health; children?: Re
   </span>
 );
 
-const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'changes asked', open: 'in review', approved: 'approved' };
+const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'new one requested', open: 'in review', approved: 'approved' };
 /** How many times a design went around: one dot for each round, the last one showing where it stands. */
 export function Cycles({ rounds, word }: { rounds: Round[]; word?: boolean }) {
   const turns = turnsOf(rounds);
   if (!turns.length) return null;
-  const says = `Round ${turns.length}, ${TURNS[turns.at(-1)!]}`;
+  const says = `Iteration ${turns.length}, ${TURNS[turns.at(-1)!]}`;
   return (
     <span className="cyc" title={says}>
       <span className="dots-r" aria-hidden="true">
@@ -158,7 +158,7 @@ export function Cycles({ rounds, word }: { rounds: Round[]; word?: boolean }) {
           <i key={i} className={t} />
         ))}
       </span>
-      {word ? says : <b>R{turns.length}</b>}
+      {word ? says : <b>v{turns.length}</b>}
     </span>
   );
 }

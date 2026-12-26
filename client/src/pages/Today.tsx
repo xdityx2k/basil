@@ -1,16 +1,15 @@
 // Everything for the day on one screen: designs waiting for feedback, your own tasks, and what the team wants to finish.
 import { useState, type ReactNode } from 'react';
-import { stageOf, type Task, type Ticket } from '../../../shared/model.ts';
+import { stageOf, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { dayOf } from '../data/time.ts';
 import { addTask, coverOf, isActive, isWaiting, newId, roundsOf, useGoing, useRounds } from '../data/work.ts';
 import { compose, go, press, toast } from '../nav.ts';
-import { AddLine, Avatar, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
-import { Symbol } from '../parts/icons.tsx';
+import { AddLine, Avatar, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Ring, TeamName } from '../parts/basics.tsx';
 import { Due, PickedUpWord, PickUpButton } from '../parts/PickedUp.tsx';
-import { SizePicker } from '../parts/pickers.tsx';
+import { OnlyYou, TaskRow } from '../parts/Tasks.tsx';
 import { showAll, showWaiting } from './Tickets.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -68,7 +67,7 @@ function Waiting({ ticket: t }: { ticket: Ticket }) {
       <span className="cap">
         <b>{t.title}</b>
         <span className="mut">
-          Round {rounds.length || 1} by {person(t.who).first}
+          Iteration {rounds.length || 1} by {person(t.who).first}
         </span>
       </span>
     </button>
@@ -173,10 +172,7 @@ function Tasks() {
     <section>
       <h2>
         My tasks
-        <span className="mut" title="Only you see these">
-          <Symbol name="lock" size={14} />
-          Only you
-        </span>
+        <OnlyYou />
       </h2>
       <AddLine placeholder="Add a task, use # for tags" onAdd={(text) => addTask(text)} />
       <ul className="list">
@@ -201,34 +197,6 @@ function Tasks() {
     </section>
   );
 }
-function TaskRow({ task: t }: { task: Task }) {
-  const flip = () => {
-    patch('tasks', t.id, { done: !t.done });
-    if (!t.done) toast('Done', 'Undo', () => patch('tasks', t.id, { done: false }));
-  };
-  const remove = () => {
-    drop('tasks', t.id);
-    toast('Task deleted', 'Undo', () => put('tasks', t));
-  };
-  return (
-    <li>
-      <Check on={t.done} label={t.text} onClick={flip} />
-      <span className={cx('tx', t.done && 'done-t')}>{t.text}</span>
-      <Tags ids={t.tags} />
-      <span className="grow" />
-      <span className="act">
-        <SizePicker value={t.size ?? 1} onChange={(size) => patch('tasks', t.id, { size })} />
-      </span>
-      {!t.done && (
-        <button type="button" className="btn sml act" onClick={() => compose({ kind: 'ticket', title: t.text, tags: t.tags, task: t })}>
-          Make ticket
-        </button>
-      )}
-      <IconButton icon="x" size={15} className="act" label={`Delete ${t.text}`} onClick={remove} />
-    </li>
-  );
-}
-
 function Goals() {
   const day = dayOf();
   const goals = useBasil((s) => s.goals).filter((g) => g.day === day);

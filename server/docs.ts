@@ -165,7 +165,7 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   },
   tags: { name: str(60), c: num },
   projects: { name: str(120), about: str(5000), c: num, team: list(str(120), 100), due: day, done: bool, at: str(40), by: str(120) },
-  sprints: { name: str(120), goal: str(500), from: day, to: day },
+  sprints: { name: str(120), goal: str(500), from: day, to: day, project: id },
   comments: { t: id, who: str(120), text: str(10000), health: one(...HEALTH.map((h) => h.id)), at: str(40) },
   boards: { name: str(120), open: access, people: named(one('view', 'edit')), project: id, at: str(40), by: str(120) },
   goals: { who: str(120), text: str(500), done: bool, day: str(10) },
@@ -174,7 +174,7 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   mynotes: note,
   items: item,
   myitems: item,
-  tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num, size },
+  tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num, size, t: id },
   prefs: {
     order: list(id, 30),
     layout: one('dock', 'sidebar'),

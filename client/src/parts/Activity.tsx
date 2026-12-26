@@ -7,8 +7,8 @@ import { drop, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { ago, longDay } from '../data/time.ts';
 import { addComment, addFeedback, roundWord, useComments, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
-import { Avatar, Cycles, cx, HealthMark, IconButton, Picture, Ring, Segments, Switch } from './basics.tsx';
-import { DecisionBox, FeedbackItem, rootsOf, Verdict } from './feedback.tsx';
+import { Avatar, Cycles, cx, HealthMark, IconButton, Picture, Ring, Segments } from './basics.tsx';
+import { DecisionBox, FeedbackItem, requestIteration, rootsOf, Verdict } from './feedback.tsx';
 import { Symbol } from './icons.tsx';
 import { Editable, GrowingText } from './text.tsx';
 
@@ -38,6 +38,8 @@ export function Activity({ on }: { on: string }) {
   );
 }
 
+/** The same press can be written down a moment apart. */
+const nearly = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) < 2000;
 /** This much can always be shown. */
 const FEW = 3;
 type Show = 'all' | 'decisions';
@@ -56,6 +58,7 @@ export function TicketThread({ ticket: t, onShare }: { ticket: Ticket; onShare: 
     <RoundPost key={`${r.id} ${show}`} ticket={t} round={r} n={i + 1} latest={i === rounds.length - 1} brief={show === 'decisions'} />
   );
   const posts = rounds.map((r, i) => ({ key: r.id, at: r.at, round: r, what: post(r, i) }));
+  const asked = rounds.filter((r) => r.status === 'changes' && r.said);
   const happened: Event[] = [
     {
       key: 'made',
@@ -72,9 +75,18 @@ export function TicketThread({ ticket: t, onShare }: { ticket: Ticket; onShare: 
         </Happened>
       ),
     },
-    // A new round already says that the ticket went into review.
+    ...asked.map((r) => ({
+      key: `ask-${r.id}`,
+      at: r.said!.at,
+      what: (
+        <Happened mark={<Symbol name="compare" size={15} />} at={r.said!.at}>
+          <b>{person(r.said!.who).first}</b> requested an iteration
+        </Happened>
+      ),
+    })),
+    // A new design already says that the ticket went into review, and a request says that it went back.
     ...(t.log ?? [])
-      .filter((l) => l.s !== 'feedback')
+      .filter((l) => l.s !== 'feedback' && !asked.some((r) => l.s === 'refine' && nearly(l.at, r.said!.at)))
       .map((l, i) => ({
         key: `log-${i}`,
         at: l.at,
@@ -106,7 +118,11 @@ export function TicketThread({ ticket: t, onShare }: { ticket: Ticket; onShare: 
         </button>
       )}
       <Events events={show === 'decisions' ? decided : folded ? everything.filter((e) => e.at >= from) : everything} />
-      <Say on={t.id} round={last && last.status !== 'approved' ? { ...last, n: rounds.length } : undefined} onShare={onShare} />
+      <Say
+        on={t.id}
+        review={last && last.status !== 'approved' && last.status !== 'changes' ? { ticket: t, round: last } : undefined}
+        onShare={onShare}
+      />
     </section>
   );
 }
@@ -144,7 +160,7 @@ function RoundPost({ ticket: t, round: r, n, latest, brief }: RoundPostProps) {
           <span className="grow">
             <span className="row tight">
               <b>{person(r.by || t.who).first}</b>
-              <span className="mut nw">shared round {n}</span>
+              <span className="mut nw">shared iteration {n}</span>
               <time className="mut nw" title={longDay(r.at)}>
                 {ago(r.at)}
               </time>
@@ -165,7 +181,7 @@ function RoundInside({ ticket: t, round: r, n, latest, wide }: Omit<RoundPostPro
   const mayChange = useLevel('reviews') === 2;
   return (
     <div className={cx('post-in', !wide && 'beside')}>
-      <button type="button" className="post-pic" aria-label={`Open round ${n} full size`} {...press(() => go(`${t.id}~${n}`))}>
+      <button type="button" className="post-pic" aria-label={`Open iteration ${n} full size`} {...press(() => go(`${t.id}~${n}`))}>
         <Picture round={r} phone={!wide} />
         <span>
           <Symbol name="eye" size={15} />
@@ -173,12 +189,12 @@ function RoundInside({ ticket: t, round: r, n, latest, wide }: Omit<RoundPostPro
         </span>
       </button>
       <fieldset disabled={!mayChange}>
-        <Editable className="p-title" label="Round title" value={r.title} onSave={(title) => patch('rounds', r.id, { title })} />
+        <Editable className="p-title" label="Iteration title" value={r.title} onSave={(title) => patch('rounds', r.id, { title })} />
         <Editable
           multiline
           className="mut"
-          label="What this round shows"
-          placeholder="What does this round show?"
+          label="What this iteration shows"
+          placeholder="What does this iteration show?"
           value={r.what}
           onSave={(what) => patch('rounds', r.id, { what })}
         />
@@ -188,7 +204,7 @@ function RoundInside({ ticket: t, round: r, n, latest, wide }: Omit<RoundPostPro
         <DecisionBox round={r} />
         {latest && mayChange && (
           <div className="row tight verdict">
-            <Verdict ticket={t} round={r} n={n} />
+            <Verdict short ticket={t} round={r} n={n} />
           </div>
         )}
       </fieldset>
@@ -224,62 +240,49 @@ function Said({ comment: c }: { comment: Comment }) {
 
 interface SayProps {
   on: string;
-  /** The round that is being reviewed. What you write goes on it, unless you say otherwise. */
-  round?: Round & { n: number };
+  /** The iteration that is being reviewed. */
+  review?: { ticket: Ticket; round: Round };
   onShare?: () => void;
 }
-/** The one place to write: feedback on the round in review, a comment, or an update on how the work is going. */
-function Say({ on, round, onShare }: SayProps) {
+/** The one place to write. While a design is in review, what you write is feedback on it, a request for another iteration, or only a
+    comment. Otherwise it is a comment, which can say how the work is going. */
+function Say({ on, review, onShare }: SayProps) {
   const me = useBasil((s) => s.me);
   const maySetHealth = useLevel('tickets') === 2;
   const mayReview = useLevel('reviews') === 2;
   const [text, setText] = useState('');
   const [health, setHealth] = useState<Health>();
-  const [asComment, setAsComment] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  const ready = !!text.trim();
-  const reviewing = mayReview && round && !asComment;
-  const send = () => {
-    if (!ready) return;
-    if (reviewing) addFeedback(round, text.trim());
-    else addComment(on, text.trim(), health);
+  const said = text.trim();
+  const reviewing = mayReview && review;
+  const then = (send: () => void) => () => {
+    send();
     setText('');
     setHealth(undefined);
   };
-  /** So Enter still sends. */
-  const focus = () => box.current!.querySelector('textarea')!.focus();
+  const comment = then(() => said && addComment(on, said, health));
+  const share = then(() => said && addFeedback(review!.round, said));
+  const request = then(() => {
+    if (said) addFeedback(review!.round, said);
+    requestIteration(review!.ticket, review!.round);
+  });
   return (
     <div className="saybox" ref={box}>
       <Avatar who={me} size={28} />
       <div>
         <GrowingText
           aria-label="Write in the thread"
-          placeholder={reviewing ? `Give feedback on round ${round.n}` : 'Write a comment or an update'}
+          placeholder={reviewing ? 'What do you think of this design?' : 'Write a comment or an update'}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || e.shiftKey) return;
             e.preventDefault();
-            send();
+            (reviewing ? share : comment)();
           }}
         />
         <div className="row">
-          {onShare && mayReview && (
-            <IconButton icon="picture" size={18} label={round ? 'Share the next round' : 'Share a design'} onClick={onShare} />
-          )}
-          {round && mayReview && (
-            <label className="row tight as">
-              <Switch
-                on={!asComment}
-                label={`Feedback on round ${round.n}`}
-                onClick={() => {
-                  setAsComment(!asComment);
-                  focus();
-                }}
-              />
-              Feedback on round {round.n}
-            </label>
-          )}
+          {onShare && mayReview && <IconButton icon="picture" size={18} label="Share a design" onClick={onShare} />}
           {maySetHealth && !reviewing && (
             <span className="healths" role="group" aria-label="How it’s going">
               {HEALTH.map((h) => (
@@ -290,7 +293,8 @@ function Say({ on, round, onShare }: SayProps) {
                   aria-pressed={h.id === health}
                   onClick={() => {
                     setHealth(h.id === health ? undefined : h.id);
-                    focus();
+                    // So Enter still sends.
+                    box.current!.querySelector('textarea')!.focus();
                   }}
                 >
                   <HealthMark health={h.id} />
@@ -299,9 +303,23 @@ function Say({ on, round, onShare }: SayProps) {
             </span>
           )}
           <span className="grow" />
-          <button type="button" className={cx('ib send', ready && 'ready')} aria-label="Send" disabled={!ready} onClick={send}>
-            <Symbol name="send" size={17} />
-          </button>
+          {reviewing ? (
+            <>
+              <button type="button" className="ghost" disabled={!said} onClick={comment}>
+                Comment
+              </button>
+              <button type="button" className="btn" onClick={request}>
+                Request iteration
+              </button>
+              <button type="button" className="btn pri" disabled={!said} onClick={share}>
+                Share feedback
+              </button>
+            </>
+          ) : (
+            <button type="button" className={cx('ib send', said && 'ready')} aria-label="Send" disabled={!said} onClick={comment}>
+              <Symbol name="send" size={17} />
+            </button>
+          )}
         </div>
       </div>
     </div>

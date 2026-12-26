@@ -86,7 +86,7 @@ export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
   if (r.status === 'approved') return 'Approved';
   const open = feedback.filter((f) => f.ok == null).length;
   if (open) return `${open} to decide`;
-  if (r.status === 'changes') return 'Changes asked';
+  if (r.status === 'changes') return 'New iteration requested';
   return feedback.length ? 'All decided' : 'No feedback yet';
 }
 
@@ -110,15 +110,37 @@ export const addProject = (name: string, more: Partial<Project> = {}) =>
     at: now(),
     by: get().me,
   });
-/** Removes a project. Its tickets stay, without a project. */
+/** Removes a project. Its sprints and tickets stay, on their own. */
 export function removeProject(p: Project) {
   const tickets = get().tickets.filter((t) => t.project === p.id);
-  tickets.forEach((t) => patch('tickets', t.id, { project: '' }));
+  const sprints = get().sprints.filter((s) => s.project === p.id);
+  const moveTo = (project: string) => {
+    sprints.forEach((s) => patch('sprints', s.id, { project }));
+    tickets.forEach((t) => patch('tickets', t.id, { project }));
+  };
+  moveTo('');
   drop('projects', p.id);
   return () => {
     put('projects', p);
-    tickets.forEach((t) => patch('tickets', t.id, { project: p.id }));
+    moveTo(p.id);
   };
+}
+/** Where a ticket is. Both can be empty. */
+export interface Place {
+  project: string;
+  sprint: string;
+}
+/** The nearest place that makes sense: a sprint inside a project brings its project along. */
+export function placed({ project, sprint }: Place, sprints = get().sprints): Place {
+  const inside = sprints.find((s) => s.id === sprint)?.project;
+  return { project: inside || project, sprint };
+}
+/** Moves a sprint into a project, or out of one, with its tickets. */
+export function changeSprint(s: Sprint, change: Partial<Sprint>) {
+  patch('sprints', s.id, change);
+  const { project } = change;
+  if (project === undefined || project === (s.project ?? '')) return;
+  for (const t of get().tickets) if (t.sprint === s.id) patch('tickets', t.id, { project });
 }
 export const addSprint = (s: Omit<Sprint, 'id'>) => put('sprints', { ...s, id: newId('s') });
 export function removeSprint(s: Sprint) {
@@ -132,14 +154,18 @@ export function removeSprint(s: Sprint) {
 }
 export const inOrder = (sprints: Sprint[]) => sprints.toSorted((a, b) => (a.from < b.from ? -1 : 1));
 const TWO_WEEKS = 13;
-/** What the sprint after the last one would be: the next number, starting the day after it ends. */
-export function nextSprint(sprints: Sprint[]): Omit<Sprint, 'id'> {
-  const last = inOrder(sprints).at(-1);
+export const sprintsIn = (sprints: Sprint[], project = '') => inOrder(sprints.filter((s) => (s.project ?? '') === project));
+/** What the sprint after the last one in the same place would be: the next number, starting the day after it ends. */
+export function nextSprint(all: Sprint[], project = ''): Omit<Sprint, 'id'> {
+  const sprints = sprintsIn(all, project);
+  const last = sprints.at(-1);
   const from = last && last.to >= dayOf() ? addDays(last.to, 1) : dayOf();
   const number = Math.max(0, ...sprints.map((s) => Number(s.name.match(/\d+/)?.[0] ?? 0))) + 1;
-  return { name: `Sprint ${number}`, from, to: addDays(from, TWO_WEEKS) };
+  return { name: `Sprint ${number}`, project, from, to: addDays(from, TWO_WEEKS) };
 }
-export const sprintNow = (sprints: Sprint[], day = dayOf()) => sprints.find((s) => s.from <= day && s.to >= day);
+/** Every sprint that is going on, the one that ends first at the front. */
+export const sprintsNow = (sprints: Sprint[], day = dayOf()) =>
+  sprints.filter((s) => s.from <= day && s.to >= day).sort((a, b) => (a.to < b.to ? -1 : 1));
 
 export const addComment = (on: string, text: string, health?: Health) =>
   put('comments', { id: newId('c'), t: on, who: get().me, text, at: now(), ...(health && { health }) });
@@ -228,7 +254,7 @@ export function removeTicket(t: Ticket) {
 /* Rounds and feedback */
 export function addRound(ticket: string, more: Partial<Round> = {}) {
   const r = put('rounds', {
-    title: `Round ${roundsOf(ticket).length + 1}`,
+    title: `Iteration ${roundsOf(ticket).length + 1}`,
     what: '',
     img: '',
     ...more,
@@ -300,9 +326,11 @@ export function readTags(raw: string) {
     .trim();
   return { title, ids };
 }
-export function addTask(raw: string, tags: string[] = []): Task | undefined {
+/** `ticket` is the ticket it is a step of, if any. */
+export function addTask(raw: string, tags: string[] = [], ticket = ''): Task | undefined {
   const { title, ids } = readTags(raw);
-  if (title) return put('tasks', { id: newId('k'), text: title, tags: [...new Set([...tags, ...ids])], done: false, order: Date.now() });
+  if (title)
+    return put('tasks', { id: newId('k'), text: title, tags: [...new Set([...tags, ...ids])], done: false, order: Date.now(), t: ticket });
 }
 
 /** "[26/12/26, 7:41 PM] Mira: text" and "26/12/26, 19:41 - Mira: text" are how WhatsApp copies and exports chats. */

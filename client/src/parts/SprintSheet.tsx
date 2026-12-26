@@ -1,11 +1,11 @@
 // Changing a sprint. New ones are made in Compose.tsx.
 import { useState } from 'react';
 import type { Sprint } from '../../../shared/model.ts';
-import { patch } from '../data/store.ts';
-import { removeSprint } from '../data/work.ts';
+import { changeSprint, removeSprint } from '../data/work.ts';
 import { toast } from '../nav.ts';
 import { DayPicker } from './Calendar.tsx';
 import { Sheet } from './overlay.tsx';
+import { ProjectPicker } from './pickers.tsx';
 import { GrowingText } from './text.tsx';
 
 export function SprintSheet({ sprint, onDone }: { sprint: Sprint; onDone: () => void }) {
@@ -13,7 +13,7 @@ export function SprintSheet({ sprint, onDone }: { sprint: Sprint; onDone: () => 
   const set = (change: Partial<typeof draft>) => setDraft({ ...draft, ...change });
   const ready = !!draft.name.trim() && draft.from <= draft.to;
   const save = () => {
-    patch('sprints', sprint.id, { ...draft, name: draft.name.trim(), goal: draft.goal?.trim() ?? '' });
+    changeSprint(sprint, { ...draft, name: draft.name.trim(), goal: draft.goal?.trim() ?? '' });
     onDone();
   };
   return (
@@ -28,6 +28,7 @@ export function SprintSheet({ sprint, onDone }: { sprint: Sprint; onDone: () => 
         onChange={(e) => set({ goal: e.target.value })}
       />
       <div className="row wrap">
+        <ProjectPicker value={draft.project ?? ''} onChange={(project) => set({ project })} />
         <DayPicker name="Starts" fixed value={draft.from} onChange={(from) => set({ from })} />
         <span className="mut">to</span>
         <DayPicker name="Ends" fixed value={draft.to} onChange={(to) => set({ to })} />

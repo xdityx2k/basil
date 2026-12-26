@@ -3,13 +3,13 @@ import { useState } from 'react';
 import type { StageId, TeamId, Who } from '../../../shared/model.ts';
 import { addItem, MINE, NOTE_SIZE } from '../data/board.ts';
 import { drop, get, useBasil, useLevel } from '../data/store.ts';
-import { addProject, addSprint, addTask, makeTicket, nextSprint, readTags } from '../data/work.ts';
+import { addProject, addSprint, addTask, makeTicket, nextSprint, placed, readTags } from '../data/work.ts';
 import { closeOverlay, go, toast, type Draft, type Kind } from '../nav.ts';
 import { Segments, Switch } from './basics.tsx';
 import { DayPicker } from './Calendar.tsx';
 import { Icon } from './icons.tsx';
 import { Sheet } from './overlay.tsx';
-import { DuePicker, PeoplePicker, PersonPicker, ProjectPicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
+import { DuePicker, PeoplePicker, PersonPicker, PlacePicker, ProjectPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
 import { GrowingText } from './text.tsx';
 import { showSprint } from '../pages/Tickets.tsx';
 
@@ -32,7 +32,7 @@ const KINDS: KindOf[] = [
     prompt: 'What is the team making?',
     more: 'What is it for?',
     button: 'Create project',
-    about: 'Keeps tickets for one goal together.',
+    about: 'It holds sprints and tickets.',
   },
   {
     id: 'sprint',
@@ -40,7 +40,7 @@ const KINDS: KindOf[] = [
     prompt: 'Sprint name',
     more: 'What should be true when it ends?',
     button: 'Create sprint',
-    about: 'What the team will finish by a date.',
+    about: 'Tickets to finish by a date, in a project or on their own.',
   },
 ];
 const REQUEST: KindOf = {
@@ -74,11 +74,13 @@ export function Compose({ draft }: { draft: Draft }) {
   const [team, setTeam] = useState<TeamId>();
   const from = team ?? draft.from ?? myTeam ?? 'design';
   const [due, setDue] = useState('');
-  const [project, setProject] = useState(draft.project ?? '');
-  const [sprint, setSprint] = useState(draft.sprint ?? '');
+  const [place, setPlace] = useState(() => placed({ project: draft.project ?? '', sprint: draft.sprint ?? '' }));
   const [tomato, setTomato] = useState(false);
   const [people, setPeople] = useState<Who[]>();
-  const coming = nextSprint(useBasil((s) => s.sprints));
+  const coming = nextSprint(
+    useBasil((s) => s.sprints),
+    place.project,
+  );
   const [dates, setDates] = useState<{ from: string; to: string }>();
   const days = dates ?? { from: coming.from, to: coming.to };
 
@@ -93,9 +95,7 @@ export function Compose({ draft }: { draft: Draft }) {
     if (!read.title) return;
     const common = { title: read.title, brief: text.trim(), from, due };
     const t = makeTicket(
-      isDesigner
-        ? { ...common, tags: [...new Set([...tags, ...read.ids])], who, stage, project, sprint, tom: tomato ? 'TOM' : '' }
-        : common,
+      isDesigner ? { ...common, tags: [...new Set([...tags, ...read.ids])], who, stage, ...place, tom: tomato ? 'TOM' : '' } : common,
     );
     if (draft.task) drop('tasks', draft.task.id);
     toast(isDesigner ? `${t.no} created` : 'Sent to the design team', 'Open', () => go(t.id));
@@ -115,7 +115,7 @@ export function Compose({ draft }: { draft: Draft }) {
       go(`projects/${p.id}`);
     },
     sprint() {
-      showSprint(addSprint({ name, goal: text.trim(), ...days }).id);
+      showSprint(addSprint({ name, goal: text.trim(), project: place.project, ...days }).id);
     },
   };
   const save = () => {
@@ -139,8 +139,7 @@ export function Compose({ draft }: { draft: Draft }) {
               Tomato
               <Switch on={tomato} label="Show in Tomato" onClick={() => setTomato(!tomato)} />
             </label>
-            <ProjectPicker value={project} onChange={setProject} />
-            <SprintPicker value={sprint} onChange={setSprint} />
+            <PlacePicker value={place} onChange={setPlace} />
           </>
         )}
       </>
@@ -154,6 +153,7 @@ export function Compose({ draft }: { draft: Draft }) {
     ),
     sprint: (
       <>
+        <ProjectPicker value={place.project} onChange={(project) => setPlace({ project, sprint: '' })} />
         <DayPicker name="Starts" fixed value={days.from} onChange={(from) => setDates({ ...days, from })} />
         <span className="mut">to</span>
         <DayPicker name="Ends" fixed value={days.to} onChange={(to) => setDates({ ...days, to })} />

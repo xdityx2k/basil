@@ -413,6 +413,20 @@ a.chip {
   border-radius: 9px;
   text-decoration: none;
 }
+.mi.nested {
+  padding-inline-start: 34px;
+}
+.menu .gap {
+  padding: 10px 10px 4px;
+  color: var(--mut);
+  font-size: 13px;
+}
+.place {
+  max-width: 100%;
+}
+.place .sym {
+  flex: none;
+}
 .mi:hover {
   background: var(--fill);
 }

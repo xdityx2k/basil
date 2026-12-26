@@ -43,8 +43,9 @@ export interface Ticket {
   from?: TeamId;
   due?: string;
   tags?: string[];
+  /* Work is nested: a project holds sprints and tickets, a sprint holds tickets, and a ticket holds tasks. Every level is optional.
+     A ticket in a project's sprint is always in that project too; see placed(). */
   project?: string;
-  /** Empty: in the backlog. */
   sprint?: string;
   /** Empty: design only. 'TOM': waiting to be added to Tomato. Anything else: its Tomato id. */
   tom?: string;
@@ -114,10 +115,11 @@ export interface Project {
   at: string;
   by?: Who;
 }
-/** A stretch of days with one goal. Both days count. */
+/** A stretch of days with one goal, inside a project or on its own. Both days count. */
 export interface Sprint {
   id: string;
   name: string;
+  project?: string;
   goal?: string;
   from: string;
   to: string;
@@ -238,6 +240,8 @@ export interface Task {
   done: boolean;
   order: number;
   size?: Size;
+  /** The ticket it is a step of. */
+  t?: string;
 }
 /** How big a piece of work is: small, medium or large. */
 export type Size = 1 | 2 | 3;

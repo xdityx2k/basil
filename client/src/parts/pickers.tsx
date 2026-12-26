@@ -1,11 +1,12 @@
 // Choosing a stage, a person or tags.
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   STAGES,
   stageOf,
   TEAMS,
   teamOf,
   type Size,
+  type Sprint,
   type TeamId,
   type StageId,
   type Tag as TagDoc,
@@ -13,9 +14,9 @@ import {
 } from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
 import { SIZES } from '../../../shared/pet.ts';
-import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
+import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { dayMonth, dayOf } from '../data/time.ts';
-import { addProject, ensureTag, inOrder, useTags } from '../data/work.ts';
+import { addProject, ensureTag, sprintsIn, useTags, type Place } from '../data/work.ts';
 import { toast } from '../nav.ts';
 import { Avatar, Avatars, cx, IconButton, plural, ProjectMark, Ring, Tag, Tags, TeamName } from './basics.tsx';
 import { DayPicker } from './Calendar.tsx';
@@ -129,15 +130,121 @@ export const DuePicker = (props: { value?: string; onChange: (v: string) => void
   <DayPicker name="Needed by" {...props} />
 );
 
-/* A ticket can be in a project, in a sprint, in both or in neither. Until it is, these only offer it, quietly. */
-export function ProjectPicker({ value = '', onChange, disabled }: Partial<PickerProps<string>> & { onChange: (v: string) => void }) {
+/** Where a ticket is: in a project, in a sprint, in a sprint of a project, or nowhere. One menu shows how they nest. */
+interface PlaceProps {
+  value: Place;
+  onChange: (v: Place) => void;
+  disabled?: boolean;
+}
+export function PlacePicker({ value, onChange, disabled }: PlaceProps) {
   const projects = useBasil((s) => s.projects);
-  const mayMake = useLevel('tickets') === 2;
-  const project = projects.find((p) => p.id === value);
-  const [name, setName] = useState('');
+  const sprints = useBasil((s) => s.sprints);
+  const project = projects.find((p) => p.id === value.project);
+  const sprint = sprints.find((s) => s.id === value.sprint);
+  const today = dayOf();
+  const offered = sprints.filter((s) => s.to >= today || s === sprint);
+  const name = [project?.name, sprint?.name].filter(Boolean).join(', ');
   return (
     <Menu
       disabled={disabled}
+      className={cx('chip', 'place', !name && 'offer')}
+      label={`Part of: ${name || 'nothing'}`}
+      button={
+        name ? (
+          <>
+            {project ? <ProjectMark project={project} /> : <Symbol name="sprint" size={16} />}
+            <span className="one">{project?.name ?? sprint!.name}</span>
+            {project && sprint && (
+              <>
+                <Symbol name="next" size={11} />
+                <span className="one">{sprint.name}</span>
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <ProjectMark />
+            Project or sprint
+          </>
+        )
+      }
+    >
+      {(close) => {
+        const pick = (place: Place) => () => {
+          onChange(place);
+          close();
+        };
+        const sprintItem = (s: Sprint, nested: boolean) => {
+          const on = s === sprint;
+          const inside = s.project ?? '';
+          return (
+            <MenuItem
+              key={s.id}
+              on={on}
+              nested={nested}
+              onClick={pick(on ? { project: value.project, sprint: '' } : { project: inside || value.project, sprint: s.id })}
+            >
+              <Symbol name="sprint" size={16} />
+              <span className="one">{s.name}</span>
+              <span className="mut">{s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`}</span>
+            </MenuItem>
+          );
+        };
+        const alone = sprintsIn(offered);
+        return (
+          <>
+            <ul className="scr">
+              <MenuItem on={!name} onClick={pick({ project: '', sprint: '' })}>
+                <ProjectMark />
+                Just a ticket
+              </MenuItem>
+              {projects
+                .filter((p) => !p.done || p === project)
+                .map((p) => (
+                  <Fragment key={p.id}>
+                    <MenuItem
+                      on={p === project && sprint?.project !== p.id}
+                      onClick={pick({ project: p.id, sprint: sprint && !sprint.project ? sprint.id : '' })}
+                    >
+                      <ProjectMark project={p} />
+                      <span className="one">{p.name}</span>
+                    </MenuItem>
+                    {sprintsIn(offered, p.id).map((s) => sprintItem(s, true))}
+                  </Fragment>
+                ))}
+              {alone.length > 0 && <li className="gap">Sprints on their own</li>}
+              {alone.map((s) => sprintItem(s, false))}
+            </ul>
+            <NewProject onMade={(id) => pick({ project: id, sprint: '' })()} />
+          </>
+        );
+      }}
+    </Menu>
+  );
+}
+function NewProject({ onMade }: { onMade: (id: string) => void }) {
+  const [name, setName] = useState('');
+  return (
+    <input
+      className="q last-q"
+      placeholder="New project"
+      aria-label="New project"
+      value={name}
+      onChange={(e) => setName(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !name.trim()) return;
+        e.preventDefault();
+        onMade(addProject(name.trim()).id);
+      }}
+    />
+  );
+}
+/** The project a sprint is in, if any. */
+export function ProjectPicker({ value, onChange }: { value: string; onChange: (id: string) => void }) {
+  const projects = useBasil((s) => s.projects);
+  const project = projects.find((p) => p.id === value);
+  return (
+    <Menu
       className={cx('chip', !project && 'offer')}
       label={`Project: ${project?.name ?? 'none'}`}
       button={
@@ -147,76 +254,18 @@ export function ProjectPicker({ value = '', onChange, disabled }: Partial<Picker
         </>
       }
     >
-      {(close) => {
-        const pick = (id: string) => {
-          onChange(id);
-          setName('');
-          close();
-        };
-        return (
-          <>
-            <ul className="scr">
-              <MenuItem on={!project} onClick={() => pick('')}>
-                <ProjectMark />
-                No project
-              </MenuItem>
-              {projects
-                .filter((p) => !p.done || p === project)
-                .map((p) => (
-                  <MenuItem key={p.id} on={p === project} onClick={() => pick(p.id)}>
-                    <ProjectMark project={p} />
-                    {p.name}
-                  </MenuItem>
-                ))}
-            </ul>
-            {mayMake && (
-              <input
-                className="q last-q"
-                placeholder="New project"
-                aria-label="New project"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || !name.trim()) return;
-                  e.preventDefault();
-                  pick(addProject(name.trim()).id);
-                }}
-              />
-            )}
-          </>
-        );
-      }}
-    </Menu>
-  );
-}
-
-export function SprintPicker({ value = '', onChange, disabled }: Partial<PickerProps<string>> & { onChange: (v: string) => void }) {
-  const sprints = inOrder(useBasil((s) => s.sprints));
-  const sprint = sprints.find((s) => s.id === value);
-  const today = dayOf();
-  return (
-    <Menu
-      disabled={disabled}
-      className={cx('chip', !sprint && 'offer')}
-      label={`Sprint: ${sprint?.name ?? 'none'}`}
-      button={
-        <>
-          <Symbol name="sprint" size={16} />
-          {sprint?.name ?? 'Sprint'}
-        </>
-      }
-    >
       {(close) => (
-        <ul>
-          <MenuItem on={!sprint} onClick={() => (onChange(''), close())}>
-            No sprint
+        <ul className="scr">
+          <MenuItem on={!project} onClick={() => (onChange(''), close())}>
+            <ProjectMark />
+            On its own
           </MenuItem>
-          {sprints
-            .filter((s) => s.to >= today || s === sprint)
-            .map((s) => (
-              <MenuItem key={s.id} on={s === sprint} onClick={() => (onChange(s.id), close())}>
-                {s.name}
-                <span className="mut">{s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`}</span>
+          {projects
+            .filter((p) => !p.done || p === project)
+            .map((p) => (
+              <MenuItem key={p.id} on={p === project} onClick={() => (onChange(p.id), close())}>
+                <ProjectMark project={p} />
+                {p.name}
               </MenuItem>
             ))}
         </ul>

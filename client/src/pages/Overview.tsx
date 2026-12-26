@@ -2,12 +2,12 @@
 // It shows how the work is going, not how much anyone does.
 import { useState } from 'react';
 import { create } from 'zustand';
-import { pickedAt, type Project, type Ticket } from '../../../shared/model.ts';
+import { pickedAt, type Project, type Sprint, type Ticket } from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { ago, dayMonth, shortDate, span } from '../data/time.ts';
-import { coverOf, isActive, isWaiting, roundsOf, sprintNow, turnsOf, useFeedback, useGoing, useRounds } from '../data/work.ts';
+import { coverOf, isActive, isWaiting, roundsOf, sprintsNow, turnsOf, useFeedback, useGoing, useProject, useRounds } from '../data/work.ts';
 import { go, press } from '../nav.ts';
 import { Avatar, Avatars, Bar, cx, HealthMark, Picture, plural, ProjectMark, Ring, Segments, StageBar } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
@@ -59,13 +59,20 @@ export function Overview({ hour, decisions }: { hour: number; decisions: boolean
 function Now() {
   const tickets = useBasil((s) => s.tickets);
   const projects = useBasil((s) => s.projects).filter((p) => !p.done);
+  const sprints = sprintsNow(useBasil((s) => s.sprints));
   const waiting = tickets.filter(isWaiting);
   const revising = tickets
     .filter((t) => t.stage !== 'done' && roundsOf(t.id).length > 0)
     .sort((a, b) => roundsOf(b.id).length - roundsOf(a.id).length);
   return (
     <div className="over-v">
-      <SprintCard tickets={tickets} />
+      {sprints.length > 0 && (
+        <div className="sprintcards">
+          {sprints.map((s) => (
+            <SprintCard key={s.id} sprint={s} tickets={tickets.filter((t) => t.sprint === s.id)} />
+          ))}
+        </div>
+      )}
       {projects.length > 0 && (
         <section>
           <h2>Projects</h2>
@@ -97,16 +104,15 @@ function Now() {
   );
 }
 
-function SprintCard({ tickets }: { tickets: Ticket[] }) {
-  const sprint = useBasil((s) => sprintNow(s.sprints));
-  if (!sprint) return null;
-  const own = tickets.filter((t) => t.sprint === sprint.id);
+function SprintCard({ sprint, tickets: own }: { sprint: Sprint; tickets: Ticket[] }) {
+  const project = useProject(sprint.project);
   const done = own.filter((t) => t.stage === 'done').length;
   return (
     <button type="button" className="sprintcard" {...press(() => showSprint(sprint.id))}>
       <span className="row">
         <span className="grow">
           <span className="mut">
+            {project && `${project.name}, `}
             {sprint.name}, {dayMonth(sprint.from)} to {dayMonth(sprint.to)}
           </span>
           <b className="hello">{sprint.goal || sprint.name}</b>
@@ -146,7 +152,7 @@ function ProjectRow({ project: p, tickets }: { project: Project; tickets: Ticket
         </span>
         <StageBar tickets={tickets} />
         <span className="mut nw cnt">
-          {plural(tickets.length, 'ticket')}, {plural(rounds, 'round')}
+          {plural(tickets.length, 'ticket')}, {plural(rounds, 'iteration')}
         </span>
         <Avatars who={p.team} size={24} most={4} />
       </button>
@@ -154,7 +160,7 @@ function ProjectRow({ project: p, tickets }: { project: Project; tickets: Ticket
   );
 }
 
-const TURN = { changed: 'Changed', asked: 'Changes asked', open: 'In review', approved: 'Approved' } as const;
+const TURN = { changed: 'Changed', asked: 'Iteration requested', open: 'In review', approved: 'Approved' } as const;
 function Revising({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   const project = useBasil((s) => s.projects.find((p) => p.id === t.project));
@@ -173,7 +179,7 @@ function Revising({ ticket: t }: { ticket: Ticket }) {
         <b className="two-l">{t.title}</b>
         <span className="track-r" aria-hidden="true">
           {turns.slice(-8).map((turn, i) => (
-            <i key={i} className={turn} title={`Round ${Math.max(0, turns.length - 8) + i + 1}: ${TURN[turn].toLowerCase()}`} />
+            <i key={i} className={turn} title={`Iteration ${Math.max(0, turns.length - 8) + i + 1}: ${TURN[turn].toLowerCase()}`} />
           ))}
         </span>
         <span className="row tight">

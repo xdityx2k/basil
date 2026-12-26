@@ -12,17 +12,20 @@ import { Editable } from './text.tsx';
 /** What someone said first. Replies stand under it. */
 export const rootsOf = (feedback: Feedback[]) => feedback.filter((f) => !f.re || !feedback.some((x) => x.id === f.re));
 
-/** Approving the latest round, or asking for another. */
-export function Verdict({ ticket: t, round: r, n }: { ticket: Ticket; round: Round; n: number }) {
-  const settle = (status: 'approved' | 'changes') => {
-    const undo = () => {
-      patch('rounds', r.id, { status: r.status ?? '', said: r.said ?? null });
-      undoMove();
-    };
-    patch('rounds', r.id, { status, said: { who: get().me, at: now() } });
-    const undoMove = moveTicket(t, status === 'approved' ? 'done' : 'refine');
-    toast(status === 'approved' ? `Round ${n} approved and handed off` : 'Changes asked for', 'Undo', undo);
+/** Approves the latest iteration and hands the ticket off, or sends it back for another one. */
+function settle(t: Ticket, r: Round, status: 'approved' | 'changes', says: string) {
+  const undo = () => {
+    patch('rounds', r.id, { status: r.status ?? '', said: r.said ?? null });
+    undoMove();
   };
+  patch('rounds', r.id, { status, said: { who: get().me, at: now() } });
+  const undoMove = moveTicket(t, status === 'approved' ? 'done' : 'refine');
+  toast(says, 'Undo', undo);
+}
+export const requestIteration = (t: Ticket, r: Round) => settle(t, r, 'changes', 'Iteration requested');
+
+/** `short` leaves out asking for another, where that is offered right next to it. */
+export function Verdict({ ticket: t, round: r, n, short }: { ticket: Ticket; round: Round; n: number; short?: boolean }) {
   if (r.status === 'approved')
     return (
       <span className="okd">
@@ -32,10 +35,12 @@ export function Verdict({ ticket: t, round: r, n }: { ticket: Ticket; round: Rou
     );
   return (
     <>
-      <button type="button" className="btn" onClick={() => settle('changes')}>
-        Ask for changes
-      </button>
-      <button type="button" className="btn pri" onClick={() => settle('approved')}>
+      {r.status !== 'changes' && !short && (
+        <button type="button" className="btn" onClick={() => requestIteration(t, r)}>
+          Request iteration
+        </button>
+      )}
+      <button type="button" className="btn pri" onClick={() => settle(t, r, 'approved', `Iteration ${n} approved and handed off`)}>
         Approve
       </button>
     </>
@@ -67,7 +72,7 @@ export function DecisionBox({ round: r }: { round: Round }) {
       )}
       {picked >= 0 && (
         <button type="button" className="ghost" onClick={() => go(`${r.t}~${picked + 1}`)}>
-          Went with round {picked + 1}
+          Went with iteration {picked + 1}
         </button>
       )}
     </section>

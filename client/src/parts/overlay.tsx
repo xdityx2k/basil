@@ -134,10 +134,12 @@ interface ItemProps {
   red?: boolean;
   disabled?: boolean;
   children: ReactNode;
+  /** Belongs to the one above it. */
+  nested?: boolean;
 }
-export const MenuItem = ({ onClick, on, red, disabled, children }: ItemProps) => (
+export const MenuItem = ({ onClick, on, red, nested, disabled, children }: ItemProps) => (
   <li>
-    <button type="button" className={cx('mi', red && 'red')} aria-pressed={on} disabled={disabled} onClick={onClick}>
+    <button type="button" className={cx('mi', red && 'red', nested && 'nested')} aria-pressed={on} disabled={disabled} onClick={onClick}>
       {children}
       <span className="grow" />
       {on && <Symbol name="check" size={15} weight={2.2} />}

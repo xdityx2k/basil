@@ -5,7 +5,7 @@ import { PAPERS } from '../../../data/board.ts';
 import { usePerson } from '../../../data/people.ts';
 import { patch, useBasil } from '../../../data/store.ts';
 import { dayAway, dayOf, daysBetween } from '../../../data/time.ts';
-import { addTask, coverOf, isActive, roundsOf, sprintNow, useGoing } from '../../../data/work.ts';
+import { addTask, coverOf, isActive, roundsOf, sprintsNow, useGoing } from '../../../data/work.ts';
 import { go, toast } from '../../../nav.ts';
 import { AddLine, Check, Cycles, HealthMark, Picture, plural, ProjectMark, Ring, StageBar } from '../../../parts/basics.tsx';
 import type { BodyProps } from '../kinds.tsx';
@@ -113,7 +113,7 @@ export function ReviewWidget({ size }: BodyProps) {
 }
 
 export function SprintWidget({ size }: BodyProps) {
-  const sprint = sprintNow(useBasil((s) => s.sprints));
+  const sprint = sprintsNow(useBasil((s) => s.sprints))[0];
   const tickets = useBasil((s) => s.tickets).filter((t) => sprint && t.sprint === sprint.id);
   if (!sprint)
     return (

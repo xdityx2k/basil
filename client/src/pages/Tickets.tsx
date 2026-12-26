@@ -1,10 +1,10 @@
-import { memo, useState, type ReactNode } from 'react';
+import { Fragment, memo, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { STAGES, TEAMS, type Sprint, type TeamId, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf, daysBetween } from '../data/time.ts';
-import { coverOf, inOrder, isWaiting, useGoing, useRounds } from '../data/work.ts';
+import { coverOf, inOrder, isWaiting, sprintsIn, useGoing, useProject, useRounds } from '../data/work.ts';
 import { compose, go, press } from '../nav.ts';
 import {
   Avatar,
@@ -143,9 +143,11 @@ const MAKE = [
   { kind: 'sprint', name: 'New sprint' },
 ] as const;
 function ScopePicker({ sprint, scope }: { sprint?: Sprint; scope: Scope }) {
-  const sprints = inOrder(useBasil((s) => s.sprints));
+  const sprints = useBasil((s) => s.sprints);
   const mayMake = useLevel('tickets') === 2;
   const projects = useBasil((s) => s.projects).filter((p) => !p.done);
+  // One in a finished project would be nowhere to be found otherwise.
+  const alone = inOrder(sprints.filter((s) => !projects.some((p) => p.id === s.project)));
   const today = dayOf();
   const name = sprint?.name ?? (scope === 'none' ? 'Not in a sprint' : 'All tickets');
   const word = (s: Sprint) => (s.to < today ? 'Ended' : s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`);
@@ -165,6 +167,13 @@ function ScopePicker({ sprint, scope }: { sprint?: Sprint; scope: Scope }) {
           useView.setState({ scope: next });
           close();
         };
+        const item = (s: Sprint, nested: boolean) => (
+          <MenuItem key={s.id} nested={nested} on={s === sprint} onClick={pick(s.id)}>
+            <Symbol name="sprint" size={16} />
+            {s.name}
+            <span className="mut">{word(s)}</span>
+          </MenuItem>
+        );
         return (
           <>
             <ul>
@@ -175,21 +184,20 @@ function ScopePicker({ sprint, scope }: { sprint?: Sprint; scope: Scope }) {
             {projects.length > 0 && <h3>Projects</h3>}
             <ul>
               {projects.map((p) => (
-                <MenuItem key={p.id} onClick={() => (go(`projects/${p.id}`), close())}>
-                  <ProjectMark project={p} />
-                  {p.name}
-                </MenuItem>
+                <Fragment key={p.id}>
+                  <MenuItem onClick={() => (go(`projects/${p.id}`), close())}>
+                    <ProjectMark project={p} />
+                    {p.name}
+                  </MenuItem>
+                  {sprintsIn(sprints, p.id)
+                    .toReversed()
+                    .map((s) => item(s, true))}
+                </Fragment>
               ))}
             </ul>
             {sprints.length > 0 && <h3>Sprints</h3>}
             <ul>
-              {sprints.toReversed().map((s) => (
-                <MenuItem key={s.id} on={s === sprint} onClick={pick(s.id)}>
-                  <Symbol name="sprint" size={16} />
-                  {s.name}
-                  <span className="mut">{word(s)}</span>
-                </MenuItem>
-              ))}
+              {alone.toReversed().map((s) => item(s, false))}
               {sprints.length > 0 && (
                 <MenuItem on={scope === 'none'} onClick={pick('none')}>
                   Not in a sprint
@@ -222,9 +230,16 @@ export function sprintWord(s: Sprint, today = dayOf()) {
 function SprintHead({ sprint, tickets }: { sprint: Sprint; tickets: Ticket[] }) {
   const [editing, setEditing] = useState(false);
   const mayChange = useLevel('tickets') === 2;
+  const project = useProject(sprint.project);
   const done = tickets.filter((t) => t.stage === 'done').length;
   return (
     <div className="sprint">
+      {project && (
+        <button type="button" className="chip" title="Open the project" {...press(() => go(`projects/${project.id}`))}>
+          <ProjectMark project={project} />
+          {project.name}
+        </button>
+      )}
       <p className="grow">
         {sprint.goal && <b>{sprint.goal}</b>}
         <span className="mut">

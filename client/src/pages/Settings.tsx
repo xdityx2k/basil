@@ -133,7 +133,9 @@ function Sprints() {
   const today = dayOf();
   return (
     <>
-      <p className="mut">A sprint is a stretch of time with a goal. A ticket only needs one if it helps you plan.</p>
+      <p className="mut">
+        A sprint is a stretch of time with a goal, inside a project or on its own. A ticket only needs one if it helps you plan.
+      </p>
       <div className="group">
         {sprints.map((s) => (
           <button type="button" className="person" key={s.id} disabled={!mayChange} onClick={() => setOpen(s)}>

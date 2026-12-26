@@ -25,7 +25,9 @@ export function DecisionLog({ query }: { query: string }) {
       ))}
       {!shown.length && (
         <p className="empty">
-          {all.length ? 'No decisions match.' : 'Write a decision on any round and it will be kept here, with the design that caused it.'}
+          {all.length
+            ? 'No decisions match.'
+            : 'Write a decision on any iteration and it will be kept here, with the design that caused it.'}
         </p>
       )}
     </div>
@@ -39,7 +41,7 @@ function DecisionRow({ decision: { round, ticket, n, next } }: { decision: Decis
         <b>{round.dec}</b>
         {round.why && <span>{round.why}</span>}
         <span className="mut">
-          {ticket.title}, round {n}
+          {ticket.title}, iteration {n}
         </span>
       </span>
       <span className={cx('ba', next && 'both')}>

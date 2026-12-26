@@ -11,19 +11,37 @@
       "phone": true,
       "tom": "TOM-388",
       "open": [
-        { "text": "Accept the SF Pro licence in Figma" },
-        { "text": "Confirm 47% off, ₹800 against ₹1,500" },
-        { "text": "Get rights for the boss photos" }
+        {
+          "text": "Accept the SF Pro licence in Figma"
+        },
+        {
+          "text": "Confirm 47% off, ₹800 against ₹1,500"
+        },
+        {
+          "text": "Get rights for the boss photos"
+        }
       ],
       "at": "2026-12-19T05:00:00Z",
       "from": "founders",
       "due": "2026-12-29",
       "picked": "2026-12-19T05:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-19T05:00:00Z" },
-        { "s": "feedback", "at": "2026-12-21T09:00:00Z" },
-        { "s": "refine", "at": "2026-12-22T12:00:00Z" },
-        { "s": "feedback", "at": "2026-12-24T10:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-19T05:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-21T09:00:00Z"
+        },
+        {
+          "s": "refine",
+          "at": "2026-12-22T12:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-24T10:00:00Z"
+        }
       ],
       "project": "p-paywall",
       "sprint": "s-14"
@@ -43,11 +61,17 @@
       "due": "",
       "picked": "2026-12-23T08:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-23T08:00:00Z" },
-        { "s": "feedback", "at": "2026-12-25T13:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-23T08:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-25T13:00:00Z"
+        }
       ],
       "project": "p-onboard",
-      "sprint": "s-14"
+      "sprint": "s-worlds"
     },
     {
       "id": "dsn-31",
@@ -63,9 +87,14 @@
       "from": "design",
       "due": "",
       "picked": "2026-12-24T06:00:00Z",
-      "log": [{ "s": "explore", "at": "2026-12-24T06:00:00Z" }],
+      "log": [
+        {
+          "s": "explore",
+          "at": "2026-12-24T06:00:00Z"
+        }
+      ],
       "project": "p-onboard",
-      "sprint": ""
+      "sprint": "s-worlds"
     },
     {
       "id": "dsn-27",
@@ -81,9 +110,14 @@
       "from": "product",
       "due": "2026-12-28",
       "picked": "2026-12-22T09:00:00Z",
-      "log": [{ "s": "explore", "at": "2026-12-22T09:00:00Z" }],
+      "log": [
+        {
+          "s": "explore",
+          "at": "2026-12-22T09:00:00Z"
+        }
+      ],
       "project": "p-onboard",
-      "sprint": "s-14"
+      "sprint": "s-worlds"
     },
     {
       "id": "dsn-30",
@@ -100,12 +134,21 @@
       "due": "",
       "picked": "2026-12-20T09:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-20T09:00:00Z" },
-        { "s": "feedback", "at": "2026-12-23T06:00:00Z" },
-        { "s": "refine", "at": "2026-12-24T11:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-20T09:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-23T06:00:00Z"
+        },
+        {
+          "s": "refine",
+          "at": "2026-12-24T11:00:00Z"
+        }
       ],
       "project": "p-onboard",
-      "sprint": "s-14"
+      "sprint": ""
     },
     {
       "id": "dsn-29",
@@ -122,12 +165,21 @@
       "due": "2026-12-25",
       "picked": "2026-12-21T05:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-21T05:00:00Z" },
-        { "s": "feedback", "at": "2026-12-23T11:00:00Z" },
-        { "s": "refine", "at": "2026-12-25T06:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-21T05:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-23T11:00:00Z"
+        },
+        {
+          "s": "refine",
+          "at": "2026-12-25T06:00:00Z"
+        }
       ],
-      "project": "p-basics",
-      "sprint": "s-14"
+      "project": "p-onboard",
+      "sprint": "s-login"
     },
     {
       "id": "dsn-26",
@@ -145,11 +197,26 @@
       "due": "",
       "picked": "2026-12-16T06:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-16T06:00:00Z" },
-        { "s": "feedback", "at": "2026-12-19T06:00:00Z" },
-        { "s": "refine", "at": "2026-12-20T06:00:00Z" },
-        { "s": "feedback", "at": "2026-12-21T12:00:00Z" },
-        { "s": "done", "at": "2026-12-22T11:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-16T06:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-19T06:00:00Z"
+        },
+        {
+          "s": "refine",
+          "at": "2026-12-20T06:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-21T12:00:00Z"
+        },
+        {
+          "s": "done",
+          "at": "2026-12-22T11:00:00Z"
+        }
       ],
       "project": "p-onboard",
       "sprint": "s-14"
@@ -224,7 +291,12 @@
       "from": "founders",
       "due": "2026-12-30",
       "picked": "2026-12-25T07:00:00Z",
-      "log": [{ "s": "explore", "at": "2026-12-25T07:00:00Z" }],
+      "log": [
+        {
+          "s": "explore",
+          "at": "2026-12-25T07:00:00Z"
+        }
+      ],
       "project": "p-paywall",
       "sprint": "s-14"
     },
@@ -244,10 +316,22 @@
       "due": "",
       "picked": "2026-12-10T06:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-10T06:00:00Z" },
-        { "s": "feedback", "at": "2026-12-12T09:00:00Z" },
-        { "s": "refine", "at": "2026-12-15T08:00:00Z" },
-        { "s": "done", "at": "2026-12-17T11:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-10T06:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-12T09:00:00Z"
+        },
+        {
+          "s": "refine",
+          "at": "2026-12-15T08:00:00Z"
+        },
+        {
+          "s": "done",
+          "at": "2026-12-17T11:00:00Z"
+        }
       ],
       "project": "p-onboard",
       "sprint": "s-13"
@@ -268,12 +352,21 @@
       "due": "",
       "picked": "2026-12-19T06:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-19T06:00:00Z" },
-        { "s": "feedback", "at": "2026-12-21T06:00:00Z" },
-        { "s": "done", "at": "2026-12-24T10:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-19T06:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-21T06:00:00Z"
+        },
+        {
+          "s": "done",
+          "at": "2026-12-24T10:00:00Z"
+        }
       ],
-      "project": "p-basics",
-      "sprint": "s-14"
+      "project": "p-onboard",
+      "sprint": "s-login"
     },
     {
       "id": "dsn-23",
@@ -291,8 +384,14 @@
       "due": "2026-12-31",
       "picked": "2026-12-23T05:00:00Z",
       "log": [
-        { "s": "explore", "at": "2026-12-23T05:00:00Z" },
-        { "s": "feedback", "at": "2026-12-26T07:00:00Z" }
+        {
+          "s": "explore",
+          "at": "2026-12-23T05:00:00Z"
+        },
+        {
+          "s": "feedback",
+          "at": "2026-12-26T07:00:00Z"
+        }
       ],
       "project": "p-newyear",
       "sprint": "s-14"
@@ -318,17 +417,61 @@
     }
   ],
   "tags": [
-    { "id": "mobile", "name": "Mobile", "c": 3 },
-    { "id": "3d", "name": "3D", "c": 7 },
-    { "id": "onboarding", "name": "Onboarding", "c": 4 },
-    { "id": "paywall", "name": "Paywall", "c": 5 },
-    { "id": "brand", "name": "Brand", "c": 2 }
+    {
+      "id": "mobile",
+      "name": "Mobile",
+      "c": 3
+    },
+    {
+      "id": "3d",
+      "name": "3D",
+      "c": 7
+    },
+    {
+      "id": "onboarding",
+      "name": "Onboarding",
+      "c": 4
+    },
+    {
+      "id": "paywall",
+      "name": "Paywall",
+      "c": 5
+    },
+    {
+      "id": "brand",
+      "name": "Brand",
+      "c": 2
+    }
   ],
   "goals": [
-    { "id": "g0", "who": "yash", "text": "Close round 8 of the paywall", "done": false, "day": "2026-12-26" },
-    { "id": "g1", "who": "mira", "text": "Two more city islands", "done": true, "day": "2026-12-26" },
-    { "id": "g2", "who": "kabir", "text": "Hand off the map loader", "done": true, "day": "2026-12-26" },
-    { "id": "g3", "who": "anya", "text": "First sketches for empty states", "done": false, "day": "2026-12-26" }
+    {
+      "id": "g0",
+      "who": "yash",
+      "text": "Close iteration 8 of the paywall",
+      "done": false,
+      "day": "2026-12-26"
+    },
+    {
+      "id": "g1",
+      "who": "mira",
+      "text": "Two more city islands",
+      "done": true,
+      "day": "2026-12-26"
+    },
+    {
+      "id": "g2",
+      "who": "kabir",
+      "text": "Hand off the map loader",
+      "done": true,
+      "day": "2026-12-26"
+    },
+    {
+      "id": "g3",
+      "who": "anya",
+      "text": "First sketches for empty states",
+      "done": false,
+      "day": "2026-12-26"
+    }
   ],
   "messages": [
     {
@@ -374,11 +517,52 @@
     }
   ],
   "tasks": [
-    { "id": "k0", "text": "Try the plane flying in on open", "tags": ["paywall"], "done": false, "order": 100 },
-    { "id": "k1", "text": "Collect paywalls that feel honest", "tags": ["paywall"], "done": false, "order": 99 },
-    { "id": "k2", "text": "Softer shadow under the islands", "tags": ["3d"], "done": false, "order": 98 },
-    { "id": "k3", "text": "Tidy the Figma cover pages", "tags": ["brand"], "done": false, "order": 97 },
-    { "id": "k4", "text": "Send Mira the icon rules", "tags": [], "done": true, "order": 96 }
+    {
+      "id": "k0",
+      "text": "Try the plane flying in on open",
+      "tags": ["paywall"],
+      "done": false,
+      "order": 100,
+      "t": "dsn-24"
+    },
+    {
+      "id": "k5",
+      "text": "Check the price bar on a small phone",
+      "tags": [],
+      "done": false,
+      "order": 96.5,
+      "t": "dsn-24",
+      "size": 1
+    },
+    {
+      "id": "k1",
+      "text": "Collect paywalls that feel honest",
+      "tags": ["paywall"],
+      "done": false,
+      "order": 99
+    },
+    {
+      "id": "k2",
+      "text": "Softer shadow under the islands",
+      "tags": ["3d"],
+      "done": false,
+      "order": 98,
+      "t": "dsn-31"
+    },
+    {
+      "id": "k3",
+      "text": "Tidy the Figma cover pages",
+      "tags": ["brand"],
+      "done": false,
+      "order": 97
+    },
+    {
+      "id": "k4",
+      "text": "Send Mira the icon rules",
+      "tags": [],
+      "done": true,
+      "order": 96
+    }
   ],
   "people": [
     {
@@ -386,35 +570,65 @@
       "color": "#c5d9f3",
       "id": "yash",
       "team": "design",
-      "access": { "tickets": 2, "reviews": 2, "board": 2, "inbox": 2, "team": 2 }
+      "access": {
+        "tickets": 2,
+        "reviews": 2,
+        "board": 2,
+        "inbox": 2,
+        "team": 2
+      }
     },
     {
       "name": "Mira",
       "color": "#f6d3c5",
       "id": "mira",
       "team": "design",
-      "access": { "tickets": 2, "reviews": 2, "board": 2, "inbox": 2, "team": 2 }
+      "access": {
+        "tickets": 2,
+        "reviews": 2,
+        "board": 2,
+        "inbox": 2,
+        "team": 2
+      }
     },
     {
       "name": "Kabir",
       "color": "#cbe6cd",
       "id": "kabir",
       "team": "design",
-      "access": { "tickets": 2, "reviews": 2, "board": 2, "inbox": 2, "team": 2 }
+      "access": {
+        "tickets": 2,
+        "reviews": 2,
+        "board": 2,
+        "inbox": 2,
+        "team": 2
+      }
     },
     {
       "name": "Anya",
       "color": "#e2d3f4",
       "id": "anya",
       "team": "design",
-      "access": { "tickets": 2, "reviews": 2, "board": 2, "inbox": 2, "team": 2 }
+      "access": {
+        "tickets": 2,
+        "reviews": 2,
+        "board": 2,
+        "inbox": 2,
+        "team": 2
+      }
     },
     {
       "name": "Rhea",
       "color": "#f4d9a6",
       "id": "rhea",
       "team": "marketing",
-      "access": { "tickets": 1, "reviews": 1, "board": 0, "inbox": 0, "team": 0 }
+      "access": {
+        "tickets": 1,
+        "reviews": 1,
+        "board": 0,
+        "inbox": 0,
+        "team": 0
+      }
     }
   ],
   "rounds": [
@@ -958,20 +1172,58 @@
       "owner": "yash",
       "tk": "dsn-24",
       "blocks": [
-        { "k": "a", "t": "p", "x": "Things I keep repeating in reviews. If a new design breaks one of these, there should be a reason." },
-        { "k": "b", "t": "h", "x": "One hero" },
+        {
+          "k": "a",
+          "t": "p",
+          "x": "Things I keep repeating in reviews. If a new design breaks one of these, there should be a reason."
+        },
+        {
+          "k": "b",
+          "t": "h",
+          "x": "One hero"
+        },
         {
           "k": "c",
           "t": "p",
           "x": "A page gets one strong object. The plane and the 5x can shine. Everything beside them stays matte and quiet."
         },
-        { "k": "d", "t": "h", "x": "Every object matches the best one" },
-        { "k": "e", "t": "li", "x": "Same light, same softness of shadow" },
-        { "k": "f", "t": "li", "x": "Silver, never gold" },
-        { "k": "g", "t": "li", "x": "Roles say more than years" },
-        { "k": "h", "t": "h", "x": "Next" },
-        { "k": "i", "t": "todo", "x": "Compare the chat bubble and the globe at small sizes", "done": false },
-        { "k": "j", "t": "todo", "x": "Collect paywalls that feel honest", "done": true }
+        {
+          "k": "d",
+          "t": "h",
+          "x": "Every object matches the best one"
+        },
+        {
+          "k": "e",
+          "t": "li",
+          "x": "Same light, same softness of shadow"
+        },
+        {
+          "k": "f",
+          "t": "li",
+          "x": "Silver, never gold"
+        },
+        {
+          "k": "g",
+          "t": "li",
+          "x": "Roles say more than years"
+        },
+        {
+          "k": "h",
+          "t": "h",
+          "x": "Next"
+        },
+        {
+          "k": "i",
+          "t": "todo",
+          "x": "Compare the chat bubble and the globe at small sizes",
+          "done": false
+        },
+        {
+          "k": "j",
+          "t": "todo",
+          "x": "Collect paywalls that feel honest",
+          "done": true
+        }
       ]
     },
     {
@@ -982,9 +1234,21 @@
       "by": "yash",
       "owner": "yash",
       "blocks": [
-        { "k": "a", "t": "p", "x": "A paper plane that writes 2027 with its trail." },
-        { "k": "b", "t": "li", "x": "App icon for one week only" },
-        { "k": "c", "t": "li", "x": "Same plane in the empty states" }
+        {
+          "k": "a",
+          "t": "p",
+          "x": "A paper plane that writes 2027 with its trail."
+        },
+        {
+          "k": "b",
+          "t": "li",
+          "x": "App icon for one week only"
+        },
+        {
+          "k": "c",
+          "t": "li",
+          "x": "Same plane in the empty states"
+        }
       ]
     }
   ],
@@ -997,10 +1261,26 @@
       "by": "mira",
       "owner": "mira",
       "blocks": [
-        { "k": "a", "t": "p", "x": "A round is ready when it has a picture and one line on what it shows." },
-        { "k": "b", "t": "li", "x": "Say what you see before what you would do" },
-        { "k": "c", "t": "li", "x": "Mark every comment as changed or kept" },
-        { "k": "d", "t": "li", "x": "Write the decision and why before starting the next round" }
+        {
+          "k": "a",
+          "t": "p",
+          "x": "A round is ready when it has a picture and one line on what it shows."
+        },
+        {
+          "k": "b",
+          "t": "li",
+          "x": "Say what you see before what you would do"
+        },
+        {
+          "k": "c",
+          "t": "li",
+          "x": "Mark every comment as changed or kept"
+        },
+        {
+          "k": "d",
+          "t": "li",
+          "x": "Write the decision and why before starting the next round"
+        }
       ]
     }
   ],
@@ -1203,7 +1483,7 @@
       "z": 1,
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
-      "text": "Paywall critique, round 8",
+      "text": "Paywall critique, iteration 8",
       "b": "b-crit"
     },
     {
@@ -1384,8 +1664,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "c-4", "x": 0, "y": 0 },
-      "to": { "i": "c-6", "x": 0, "y": 0 },
+      "from": {
+        "i": "c-4",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "c-6",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-crit"
     },
     {
@@ -1556,8 +1844,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-1", "x": 0, "y": 0 },
-      "to": { "i": "f-2", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-1",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-2",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1571,8 +1867,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-2", "x": 0, "y": 0 },
-      "to": { "i": "f-3", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-2",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-3",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1586,8 +1890,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-3", "x": 0, "y": 0 },
-      "to": { "i": "f-4", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-3",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-4",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1601,8 +1913,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-4", "x": 0, "y": 0 },
-      "to": { "i": "f-5", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-4",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-5",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1616,8 +1936,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-5", "x": 0, "y": 0 },
-      "to": { "i": "f-6", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-5",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-6",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1631,8 +1959,16 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "c": 0,
-      "from": { "i": "f-3", "x": 0, "y": 0 },
-      "to": { "i": "f-7", "x": 0, "y": 0 },
+      "from": {
+        "i": "f-3",
+        "x": 0,
+        "y": 0
+      },
+      "to": {
+        "i": "f-7",
+        "x": 0,
+        "y": 0
+      },
       "b": "b-flow"
     },
     {
@@ -1785,16 +2121,50 @@
     }
   ],
   "sprints": [
-    { "id": "s-13", "name": "Sprint 13", "goal": "Agree on one 3D style", "from": "2026-12-07", "to": "2026-12-20" },
-    { "id": "s-14", "name": "Sprint 14", "goal": "Paywall and onboarding ready for engineering", "from": "2026-12-21", "to": "2027-01-03" },
-    { "id": "s-15", "name": "Sprint 15", "goal": "First week with real candidates", "from": "2027-01-04", "to": "2027-01-17" }
+    {
+      "id": "s-13",
+      "name": "Sprint 13",
+      "goal": "Agree on one 3D style",
+      "from": "2026-12-07",
+      "to": "2026-12-20"
+    },
+    {
+      "id": "s-14",
+      "name": "Sprint 14",
+      "goal": "Paywall and onboarding ready for engineering",
+      "from": "2026-12-21",
+      "to": "2027-01-03"
+    },
+    {
+      "id": "s-15",
+      "name": "Sprint 15",
+      "goal": "First week with real candidates",
+      "from": "2027-01-04",
+      "to": "2027-01-17"
+    },
+    {
+      "id": "s-login",
+      "name": "Login screens",
+      "project": "p-onboard",
+      "goal": "Phone, OTP and one tap feel like one place",
+      "from": "2026-12-21",
+      "to": "2026-12-31"
+    },
+    {
+      "id": "s-worlds",
+      "name": "Worlds and objects",
+      "project": "p-onboard",
+      "goal": "Every 3D object shares one light",
+      "from": "2026-12-24",
+      "to": "2027-01-06"
+    }
   ],
   "comments": [
     {
       "id": "c-1",
       "t": "p-paywall",
       "who": "yash",
-      "text": "Round 8 is close. One decision left on the price bar, then it goes to engineering.",
+      "text": "Iteration 8 is close. One decision left on the price bar, then it goes to engineering.",
       "at": "2026-12-26T10:00:00Z",
       "health": "good"
     },
@@ -1818,14 +2188,14 @@
       "id": "c-4",
       "t": "dsn-24",
       "who": "anya",
-      "text": "The bar covers the last tile on a small phone. I left it as feedback on round 8.",
+      "text": "The bar covers the last tile on a small phone. I left it as feedback on iteration 8.",
       "at": "2026-12-26T13:52:00Z"
     },
     {
       "id": "c-5",
       "t": "dsn-24",
       "who": "yash",
-      "text": "Moving the price into the button. New round this evening.",
+      "text": "Moving the price into the button. New iteration this evening.",
       "at": "2026-12-26T13:58:00Z",
       "health": "good"
     },
@@ -1837,7 +2207,13 @@
       "at": "2026-12-26T06:10:00Z",
       "health": "stuck"
     },
-    { "id": "c-7", "t": "dsn-29", "who": "mira", "text": "Sending it today.", "at": "2026-12-26T06:40:00Z" },
+    {
+      "id": "c-7",
+      "t": "dsn-29",
+      "who": "mira",
+      "text": "Sending it today.",
+      "at": "2026-12-26T06:40:00Z"
+    },
     {
       "id": "c-8",
       "t": "dsn-30",
@@ -1850,7 +2226,7 @@
       "id": "c-9",
       "t": "dsn-33",
       "who": "kabir",
-      "text": "Band is thinner in my file. Next round tomorrow.",
+      "text": "Band is thinner in my file. Next iteration tomorrow.",
       "at": "2026-12-26T11:20:00Z",
       "health": "good"
     },
@@ -1879,12 +2255,19 @@
     }
   ],
   "boards": [
-    { "id": "team", "name": "Team board", "open": "edit", "at": "2026-12-01T09:00:00Z" },
+    {
+      "id": "team",
+      "name": "Team board",
+      "open": "edit",
+      "at": "2026-12-01T09:00:00Z"
+    },
     {
       "id": "b-crit",
       "name": "Paywall critique",
       "open": "edit",
-      "people": { "rhea": "view" },
+      "people": {
+        "rhea": "view"
+      },
       "project": "p-paywall",
       "at": "2026-12-24T09:00:00Z",
       "by": "yash"
@@ -1893,7 +2276,10 @@
       "id": "b-flow",
       "name": "Onboarding flow",
       "open": "view",
-      "people": { "mira": "edit", "kabir": "edit" },
+      "people": {
+        "mira": "edit",
+        "kabir": "edit"
+      },
       "project": "p-onboard",
       "at": "2026-12-22T09:00:00Z",
       "by": "yash"

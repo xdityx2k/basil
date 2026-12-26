@@ -99,7 +99,7 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
 
   return (
     <>
-      <Bar title={t.title} sub={`Round ${n} of ${of}`} onBack={() => go(t.id)}>
+      <Bar title={t.title} sub={`Iteration ${n} of ${of}`} onBack={() => go(t.id)}>
         {before && (
           <button type="button" className={cx('chip ico', comparing && 'on')} aria-pressed={comparing} onClick={onCompare}>
             <Symbol name="compare" size={16} />
@@ -120,14 +120,14 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
             )}
             {compare ? (
               <>
-                <Side title={`Round ${n - 1}`} round={before} phone={t.phone} />
-                <Side title={`Round ${n}`} round={r} phone={t.phone} />
+                <Side title={`Iteration ${n - 1}`} round={before} phone={t.phone} />
+                <Side title={`Iteration ${n}`} round={r} phone={t.phone} />
               </>
             ) : fullPicture(r) ? (
               <Design round={r} phone={t.phone} pins={roots} chosen={chosen} onChoose={choose} />
             ) : (
               <div className="none">
-                <p>This round has no picture yet.</p>
+                <p>This iteration has no picture yet.</p>
                 <button type="button" className="btn" onClick={() => file.current!.click()}>
                   Add a picture
                 </button>
@@ -138,12 +138,12 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
         </div>
         <aside className="panel" ref={panel}>
           <div className="pn">
-            <Editable className="p-title" label="Round title" value={r.title} onSave={(title) => patch('rounds', r.id, { title })} />
+            <Editable className="p-title" label="Iteration title" value={r.title} onSave={(title) => patch('rounds', r.id, { title })} />
             <Editable
               multiline
               className="mut"
-              label="What this round shows"
-              placeholder="What does this round show?"
+              label="What this iteration shows"
+              placeholder="What does this iteration show?"
               value={r.what}
               onSave={(what) => patch('rounds', r.id, { what })}
             />
@@ -385,7 +385,7 @@ function Film({
             type="button"
             key={r.id}
             className={cx(i === at && 'on')}
-            aria-label={`Round ${i + 1}: ${r.title}`}
+            aria-label={`Iteration ${i + 1}: ${r.title}`}
             aria-pressed={i === at}
             {...press(() => onOpen(i))}
           >
@@ -394,7 +394,7 @@ function Film({
           </button>
         ))}
       </div>
-      <IconButton icon="plus" label="Next round" onClick={onAdd} />
+      <IconButton icon="plus" label="Next iteration" onClick={onAdd} />
     </div>
   );
 }

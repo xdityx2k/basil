@@ -382,3 +382,10 @@ fieldset:disabled .chip {
 .whos time {
   font-size: 13px;
 }
+
+/* Several sprints can go on at once */
+.sprintcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 14px;
+}

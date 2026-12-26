@@ -369,6 +369,12 @@ test('agents do only what they are allowed to', async () => {
     (await rpc('tools/call', { name: 'create_ticket', arguments: { title: 'From an agent', tags: ['Motion'] } })).result.content[0].text,
   );
   assert.deepEqual(made.tags, ['Motion']);
+  await boss('PUT', '/api/docs/projects/onb', { name: 'Onboarding', team: [], at: '' });
+  await boss('PUT', '/api/docs/sprints/log', { name: 'Login screens', project: 'onb', from: '2027-01-01', to: '2027-01-14' });
+  const inSprint = JSON.parse(
+    (await rpc('tools/call', { name: 'create_ticket', arguments: { title: 'OTP', sprint: 'login screens' } })).result.content[0].text,
+  );
+  assert.deepEqual([inSprint.project, inSprint.sprint], ['Onboarding', 'Login screens']);
   assert.equal((await rpc('tools/call', { name: 'move_ticket', arguments: { ticket: 'DSN-1', stage: 'done' } })).error.code, -32602);
   const id = (await boss('GET', '/api/agents')).body.agents[0].id;
   await boss('PATCH', '/api/agents/' + id, { perms: ['move'] });

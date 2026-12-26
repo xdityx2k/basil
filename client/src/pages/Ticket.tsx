@@ -8,8 +8,9 @@ import { TicketThread } from '../parts/Activity.tsx';
 import { AddLine, Bar, Check, cx, HealthMark, IconButton, Switch } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
+import { TicketTasks } from '../parts/Tasks.tsx';
 import { PickedUp } from '../parts/PickedUp.tsx';
-import { DuePicker, PersonPicker, ProjectPicker, SizePicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { DuePicker, PersonPicker, PlacePicker, SizePicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Editable } from '../parts/text.tsx';
 import { NextRound } from './NextRound.tsx';
 
@@ -31,7 +32,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
       <Bar title={t.no} sub={`Started ${longDay(t.at)}`} onBack={() => go('tickets')}>
         {mayReview && (
           <button type="button" className="btn pri" onClick={() => setAdding(true)}>
-            {rounds.length ? `Share round ${rounds.length + 1}` : 'Share a design'}
+            {rounds.length ? `Share iteration ${rounds.length + 1}` : 'Share a design'}
           </button>
         )}
         {mayEdit && (
@@ -90,8 +91,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
                 )}
                 {(isDesigner || !!t.project || !!t.sprint) && (
                   <Prop name="Part of">
-                    <ProjectPicker value={t.project} disabled={!isDesigner} onChange={(project) => save({ project })} />
-                    <SprintPicker value={t.sprint} disabled={!isDesigner} onChange={(sprint) => save({ sprint })} />
+                    <PlacePicker value={{ project: t.project ?? '', sprint: t.sprint ?? '' }} disabled={!isDesigner} onChange={save} />
                   </Prop>
                 )}
                 {isDesigner && (
@@ -101,10 +101,11 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
                 )}
               </dl>
             </fieldset>
-            {isDesigner && (t.stage === 'refine' || !!t.open?.length) && <BeforeHandOff ticket={t} save={save} />}
+            {isDesigner && !!t.open?.length && <BeforeHandOff ticket={t} save={save} />}
             <LinkedNotes ticket={t.id} />
           </aside>
           <div className="tk-main">
+            {isDesigner && <TicketTasks ticket={t.id} />}
             <TicketThread ticket={t} onShare={() => setAdding(true)} />
           </div>
         </div>

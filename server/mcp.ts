@@ -150,10 +150,10 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
     {
       name: 'list_projects',
       perm: 'read',
-      description: 'List design projects with their latest status update and how many tickets are in each stage.',
+      description: 'List design projects with their sprints, latest status update and how many tickets are in each stage.',
       inputSchema: input({}),
       async run() {
-        const [tickets, comments] = [await store.all('tickets'), await store.all('comments')];
+        const [tickets, comments, sprints] = [await store.all('tickets'), await store.all('comments'), await store.all('sprints')];
         return (await store.all('projects')).map((p) => {
           const update = comments.filter((c) => c.t === p.id && c.health).sort(byNewest)[0];
           const own = tickets.filter((t) => t.project === p.id);
@@ -162,6 +162,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
             about: p.about ?? '',
             needed_by: p.due || undefined,
             finished: !!p.done,
+            sprints: sprints.filter((s) => s.project === p.id).map(({ name, goal, from, to }) => ({ sprint: name, goal, from, to })),
             tickets: Object.fromEntries(stageIds.map((s) => [s, own.filter((t) => t.stage === s).length])),
             status: update && { health: update.health, text: update.text, at: update.at },
           };
@@ -179,6 +180,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
           tags: { type: 'array', items: text },
           designer: { ...text, description: 'A person’s name. Leave out if unsure.' },
           project: { ...text, description: 'The name of a project. Use list_projects to find it.' },
+          sprint: { ...text, description: 'The name of a sprint in that project, or of one on its own.' },
           from: { ...text, enum: teamIds, description: 'The team that is asking.' },
           needed_by: { ...text, description: 'A date, such as 2027-01-15.' },
         },
@@ -190,6 +192,13 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         const who = designer && (await people()).find((p) => !p.off && p.name.toLowerCase().startsWith(designer))?.id;
         const wanted = String(a.project ?? '').toLowerCase();
         const project = wanted && (await store.all('projects')).find((p) => p.name.toLowerCase() === wanted)?.id;
+        const wantedSprint = String(a.sprint ?? '').toLowerCase();
+        // Two projects can both have a sprint 1.
+        const sprint =
+          wantedSprint &&
+          (await store.all('sprints')).find(
+            (s) => s.name.toLowerCase() === wantedSprint && (!s.project || !wanted || s.project === project),
+          );
         const made = await store.change(async (w) => {
           const tags: string[] = [];
           for (const raw of (Array.isArray(a.tags) ? a.tags : []).slice(0, 10)) {
@@ -204,7 +213,8 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
             brief: String(a.brief ?? ''),
             tags,
             who: who || '',
-            project: project || '',
+            project: (sprint && sprint.project) || project || '',
+            sprint: sprint ? sprint.id : '',
             stage: 'brief',
             picked: null,
             from: teamIds.find((x) => x === a.from) ?? 'design',
@@ -290,7 +300,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         return ok({
           protocolVersion: VERSIONS.find((v) => v === m.params?.protocolVersion) ?? VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'basil', version: '8.0.0' },
+          serverInfo: { name: 'basil', version: '9.0.0' },
           instructions:
             'Basil holds a design team’s tickets, feedback rounds and decisions. Read past decisions before suggesting a direction.',
         });

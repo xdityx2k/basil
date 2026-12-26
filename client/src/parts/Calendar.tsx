@@ -2,7 +2,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { useBasil } from '../data/store.ts';
 import { addDays, dayAway, dayOf, daysBetween, shortDate } from '../data/time.ts';
-import { sprintNow } from '../data/work.ts';
+import { sprintsNow } from '../data/work.ts';
 import { cx, IconButton } from './basics.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu } from './overlay.tsx';
@@ -19,14 +19,14 @@ const stepMonth = (day: string, n: number) => {
 };
 
 function useLikely() {
-  const sprint = useBasil((s) => sprintNow(s.sprints));
+  const sprint = sprintsNow(useBasil((s) => s.sprints)).find((s) => s.to > dayOf());
   const today = dayOf();
   const list = [
     { name: 'Today', day: today },
     { name: 'Tomorrow', day: addDays(today, 1) },
     { name: 'Day after', day: addDays(today, 2) },
     { name: 'Next Monday', day: addDays(today, 7 - weekday(today)) },
-    ...(sprint && sprint.to > today ? [{ name: 'End of sprint', day: sprint.to }] : []),
+    ...(sprint ? [{ name: `End of ${sprint.name}`, day: sprint.to }] : []),
     { name: 'In two weeks', day: addDays(today, 14) },
   ];
   // The same day under two names is offered once.

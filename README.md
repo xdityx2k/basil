@@ -44,6 +44,12 @@ Or, with your own PostgreSQL: `npm ci && npm run build`, set `DATABASE_URL`, the
 
 Every version is a tag in this repository. `git checkout v2` shows version 2 as it was, and `CHANGELOG.md` says what changed. Version 2 kept its data in SQLite, so going back to it starts with an empty database.
 
+## How work is organised
+
+A project holds sprints and tickets, a sprint holds tickets, and a ticket holds each person's own tasks. Every level is optional: a ticket can stand alone, and so can a sprint or a task. A ticket in a project's sprint is always in that project too (`placed` in `client/src/data/work.ts`). Tasks are private, even inside a shared ticket.
+
+A design goes through iterations. In the code an iteration is a `round`.
+
 ## Roles and access
 
 There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a project or a board someone else made.
@@ -114,7 +120,7 @@ client/src/pages/      one file for each screen
 client/src/pages/home/  the home screen: widgets, the pet, paper toss
 client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
 client/src/styles/     one file for each part of the interface
-client/public/icons/   the dock icons, modelled and drawn by tools/icons.py
+client/public/icons/   the dock icons, drawn by tools/icons.mjs
 ```
 
 ## Keep it fast
@@ -129,4 +135,4 @@ client/public/icons/   the dock icons, modelled and drawn by tools/icons.py
 - Three.js, the pet and the paper toss load only when their widgets are on the home screen, and stop drawing when a window covers them.
 - A class name that is styled on its own belongs to one part of the interface. A shared one once threw the boards half off the screen.
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
-- The icons are drawn once, ahead of time. To redraw them: `pip install bpy pillow && npm run icons`.
+- The icons are drawn once, ahead of time. To redraw them: `npm i --no-save playwright && npx playwright install chromium && npm run icons`.

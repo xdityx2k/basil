@@ -1,5 +1,16 @@
 # Versions
 
+## 9
+
+- Work nests: projects hold sprints, sprints hold tickets, tickets hold your own tasks. Every level is optional. One Part of menu on a ticket shows how they nest.
+- A project's page shows its sprints with their tickets. Several sprints can go on at once, and Overview shows them all.
+- The thread has three plain actions while a design is in review: Comment, Request iteration and Share feedback. Rounds are now called iterations.
+- New icons, drawn from the front, one plain object each.
+
+### Going from 8 to 9
+
+Nothing to do. Sprints stay on their own until you put them in a project.
+
 ## 8
 
 - A home screen behind the window. The red button closes the window, and the dock opens it again. Widgets show tickets, tasks, the sprint, a board and more; add, move, resize and remove them.
