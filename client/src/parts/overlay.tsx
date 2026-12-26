@@ -105,7 +105,7 @@ export function Toast() {
   const toast = useUi((s) => s.toast);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => useUi.setState({ toast: null }), 6000);
+    const t = setTimeout(() => useUi.setState({ toast: null }), toast.action ? 6000 : 3500);
     return () => clearTimeout(t);
   }, [toast]);
   if (!toast) return null;

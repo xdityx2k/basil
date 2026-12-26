@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { stageOf, type Round, type Ticket } from '../../../shared/model.ts';
+import { warm } from '../data/pictures.ts';
 import { patch, useBasil } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
 import { removeTicket, roundWord, useDecisions, useFeedback, useRounds } from '../data/work.ts';
-import { go, toast } from '../nav.ts';
+import { go, press, toast } from '../nav.ts';
 import { AddLine, Bar, Check, cx, IconButton, Picture, Switch } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
@@ -25,7 +26,12 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
     <>
       <Bar title={t.no} sub={`Started ${longDay(t.at)}`} onBack={() => go('tickets')}>
         {rounds.length > 0 && (
-          <button type="button" className="btn pri" onClick={() => go(`${t.id}~${rounds.length}`)}>
+          <button
+            type="button"
+            className="btn pri"
+            onPointerEnter={() => warm(rounds.at(-1))}
+            {...press(() => go(`${t.id}~${rounds.length}`))}
+          >
             Open review
           </button>
         )}
@@ -102,7 +108,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
 function RoundTile({ round, n, latest, phone }: { round: Round; n: number; latest: boolean; phone?: boolean }) {
   const feedback = useFeedback(round.id);
   return (
-    <button type="button" className="rnd" onClick={() => go(`${round.t}~${n}`)}>
+    <button type="button" className="rnd" onPointerEnter={() => warm(round)} {...press(() => go(`${round.t}~${n}`))}>
       <Picture round={round} phone={phone} />
       <b>Round {n}</b>
       <span className="mut">{roundWord(round, latest, feedback)}</span>

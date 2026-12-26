@@ -5,7 +5,7 @@ import { usePerson } from '../data/people.ts';
 import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { stamp } from '../data/time.ts';
 import { addFeedback, addRound, addTask, makeTicket, newId, parseChat, roundsOf } from '../data/work.ts';
-import { go, toast } from '../nav.ts';
+import { go, press, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, plural, Switch } from '../parts/basics.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
@@ -37,7 +37,7 @@ export function Inbox({ id }: { id: string }) {
               key={m.id}
               className={cx('msg', current?.id === m.id && 'on')}
               aria-current={current?.id === m.id}
-              onClick={() => go(`inbox/${m.id}`)}
+              {...press(() => go(`inbox/${m.id}`))}
             >
               <span className="from">
                 <Avatar who={m.who} size={34} />

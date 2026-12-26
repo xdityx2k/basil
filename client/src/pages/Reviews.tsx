@@ -1,10 +1,11 @@
 // Every design under review, and every decision that came out of one.
 import { useState } from 'react';
 import type { Round, Ticket } from '../../../shared/model.ts';
+import { warm } from '../data/pictures.ts';
 import { useBasil } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
 import { coverOf, roundWord, useDecisions, useFeedback, useRounds, type Decision } from '../data/work.ts';
-import { go } from '../nav.ts';
+import { go, press } from '../nav.ts';
 import { Bar, cx, Picture, Segments } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { NextRound } from './NextRound.tsx';
@@ -75,7 +76,7 @@ function Shot({ ticket: t }: { ticket: Ticket }) {
   const last = rounds.at(-1)!;
   const feedback = useFeedback(last.id);
   return (
-    <button type="button" className="shot" onClick={() => go(`${t.id}~${rounds.length}`)}>
+    <button type="button" className="shot" onPointerEnter={() => warm(last)} {...press(() => go(`${t.id}~${rounds.length}`))}>
       <Picture round={coverOf(rounds)} phone={t.phone} />
       <span className="cap">
         <b>{t.title}</b>
@@ -114,7 +115,7 @@ function DecisionLog({ query }: { query: string }) {
 function DecisionRow({ decision: { round, ticket, n, next } }: { decision: Decision }) {
   const picture = (r: Round) => <Picture round={r.wide ? { ...r, img: r.wide, thumb: '' } : r} phone={ticket.phone && !r.wide} />;
   return (
-    <button type="button" onClick={() => go(`${ticket.id}~${n}`)}>
+    <button type="button" onPointerEnter={() => warm(round)} {...press(() => go(`${ticket.id}~${n}`))}>
       <span className="txt">
         <b>{round.dec}</b>
         {round.why && <span>{round.why}</span>}

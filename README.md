@@ -111,3 +111,5 @@ client/public/icons/   the 3D icons
 - No `backdrop-filter`, `mix-blend-mode` or animated shadows. The dock only looks like glass. Blurring behind it was what made version 2 lag.
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
+- The six main screens stay mounted inside React's `Activity` (`client/src/App.tsx`). Their effects stop while they are hidden.
+- Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.

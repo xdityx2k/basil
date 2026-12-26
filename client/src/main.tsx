@@ -4,7 +4,7 @@ import { App } from './App.tsx';
 import { claudeBackend } from './data/claude.ts';
 import { sampleBackend } from './data/sample.ts';
 import { serverBackend } from './data/server.ts';
-import { update } from './data/store.ts';
+import { connectTo } from './data/store.ts';
 import './style.css';
 
 createRoot(document.getElementById('app')!).render(
@@ -14,5 +14,5 @@ createRoot(document.getElementById('app')!).render(
 );
 
 const backend = (window.claude ? await claudeBackend() : await serverBackend()) ?? sampleBackend();
-update({ backend });
+connectTo(backend);
 await backend.start();

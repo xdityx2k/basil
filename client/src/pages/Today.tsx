@@ -2,25 +2,27 @@
 import { useState } from 'react';
 import type { Task, Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
+import { warm } from '../data/pictures.ts';
 import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { dayOf } from '../data/time.ts';
 import { addTask, coverOf, newId, useRounds } from '../data/work.ts';
-import { compose, go, toast } from '../nav.ts';
+import { compose, go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, Bar, Check, cx, IconButton, NewOnPhone, Picture, Tags } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SHOWN = 3;
 
-export function Today() {
+/** `hour` is when this was drawn, so the greeting and the date keep up with the day. */
+export function Today({ hour: at }: { hour: number }) {
   const waiting = useBasil((s) => s.tickets).filter((t) => t.stage === 'feedback');
   const me = usePerson()(useBasil((s) => s.me));
-  const hour = new Date().getHours();
+  const hour = new Date(at).getHours();
   const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
   const n = waiting.length;
   return (
     <>
-      <Bar title={new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
+      <Bar title={new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
         <NewOnPhone />
       </Bar>
       <div className="body">
@@ -38,7 +40,7 @@ export function Today() {
             </div>
           )}
           {n > SHOWN && (
-            <button type="button" className="ghost" onClick={() => go('reviews')}>
+            <button type="button" className="ghost" {...press(() => go('reviews'))}>
               See all {n}
             </button>
           )}
@@ -56,7 +58,12 @@ function Waiting({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   const person = usePerson();
   return (
-    <button type="button" className="shot" onClick={() => go(rounds.length ? `${t.id}~${rounds.length}` : t.id)}>
+    <button
+      type="button"
+      className="shot"
+      onPointerEnter={() => warm(rounds.at(-1))}
+      {...press(() => go(rounds.length ? `${t.id}~${rounds.length}` : t.id))}
+    >
       <Picture round={coverOf(rounds)} phone={t.phone} />
       <span className="cap">
         <b>{t.title}</b>

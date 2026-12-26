@@ -4,7 +4,7 @@ import { usePerson } from '../data/people.ts';
 import { friendly, get, useBasil } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
 import { ensureTag } from '../data/work.ts';
-import { go, toast } from '../nav.ts';
+import { go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, cx, IconButton, plural, Ring, Tag } from '../parts/basics.tsx';
 import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
 import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
@@ -32,7 +32,7 @@ export function Settings({ tab }: { tab: string }) {
               key={t.id}
               className={cx('sn', t === current && 'on')}
               aria-current={t === current}
-              onClick={() => go(`settings/${t.id}`)}
+              {...press(() => go(`settings/${t.id}`))}
             >
               <Symbol name={t.icon} />
               {t.name}

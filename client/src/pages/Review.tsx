@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { figmaRef, type Feedback, type Round, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
-import { fullPicture, safeLink, uploadDesign } from '../data/pictures.ts';
+import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
 import { drop, friendly, get, patch, put, useBasil } from '../data/store.ts';
 import { now, when } from '../data/time.ts';
 import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
-import { go, toast } from '../nav.ts';
+import { go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
 import { Symbol } from '../parts/icons.tsx';
@@ -24,6 +24,11 @@ export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
   const i = Math.min(Math.max(0, at), rounds.length - 1);
   const [comparing, setComparing] = useState(false);
   const [adding, setAdding] = useState(false);
+  // The rounds on either side are one key away.
+  useEffect(() => {
+    warm(rounds[i + 1]);
+    warm(rounds[i - 1]);
+  }, [rounds, i]);
   const open = (n: number) => rounds[n] && go(`${t.id}~${n + 1}`);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -281,7 +286,7 @@ const Side = ({ title, round, phone }: { title: string; round: Round; phone?: bo
   <figure>
     <figcaption>{title}</figcaption>
     {fullPicture(round) ? (
-      <img className={cx(isPhone(round, phone) && 'ph')} src={fullPicture(round)} alt={round.title} draggable={false} />
+      <img className={cx(isPhone(round, phone) && 'ph')} src={fullPicture(round)} alt={round.title} decoding="sync" draggable={false} />
     ) : (
       <div className="none">No picture</div>
     )}
@@ -309,7 +314,7 @@ function Design({
   return (
     <div className={cx('art', isPhone(r, phone) && 'ph')}>
       <div className="hit" onClick={place}>
-        <img src={fullPicture(r)} alt={r.title} draggable={false} />
+        <img src={fullPicture(r)} alt={r.title} decoding="sync" draggable={false} />
       </div>
       {pins.map(
         (f, i) =>
@@ -411,7 +416,7 @@ function Film({
             className={cx(i === at && 'on')}
             aria-label={`Round ${i + 1}: ${r.title}`}
             aria-pressed={i === at}
-            onClick={() => onOpen(i)}
+            {...press(() => onOpen(i))}
           >
             <Picture round={r} phone={t.phone && !r.wide} />
             <span>{i + 1}</span>

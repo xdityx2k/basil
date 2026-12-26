@@ -2,13 +2,26 @@
 import { COLLS, type Capture, type Coll, type Docs, type Person } from '../../../shared/model.ts';
 import { extend, Friendly, get, receive, receiveOne, update, type Backend, type State } from './store.ts';
 
-interface Session { basil: true; first: boolean; user: Person | null }
-interface Everything { me: Person; people: Person[]; docs: { [C in Coll]: Docs[C][] }; server: State['server'] }
+interface Session {
+  basil: true;
+  first: boolean;
+  user: Person | null;
+}
+interface Everything {
+  me: Person;
+  people: Person[];
+  docs: { [C in Coll]: Docs[C][] };
+  server: State['server'];
+}
 
 async function call<T>(method: string, url: string, body?: unknown): Promise<T> {
   const file = body instanceof Blob;
   const type = file ? body.type || 'application/octet-stream' : 'application/json';
-  const r = await fetch(url, { method, headers: body ? { 'content-type': type } : {}, body: file ? body : body ? JSON.stringify(body) : undefined });
+  const r = await fetch(url, {
+    method,
+    headers: body ? { 'content-type': type } : {},
+    body: file ? body : body ? JSON.stringify(body) : undefined,
+  });
   const answer = await r.json().catch(() => ({}));
   if (!r.ok) throw answer.error ? new Friendly(answer.error) : new Error(`${r.status}`);
   return answer;
@@ -16,7 +29,9 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
 
 export async function serverBackend(): Promise<Backend | null> {
   const isJson = (r: Response) => r.ok && r.headers.get('content-type')?.includes('json');
-  const session: Session | null = await fetch('/api/session').then((r) => (isJson(r) ? r.json() : null)).catch(() => null);
+  const session: Session | null = await fetch('/api/session')
+    .then((r) => (isJson(r) ? r.json() : null))
+    .catch(() => null);
   if (!session?.basil) return null;
 
   async function load() {

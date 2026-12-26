@@ -267,7 +267,7 @@ textarea:focus-visible {
   height: 54px;
   border-radius: 15px;
   transform-origin: 50% 100%;
-  transition: transform 0.28s var(--ease);
+  transition: transform 0.13s var(--ease);
 }
 .app::before {
   content: '';
@@ -288,7 +288,7 @@ textarea:focus-visible {
 }
 .dock:not(.dragging) .app:hover {
   transform: translateY(-5px) scale(1.16);
-  transition-duration: 0.12s;
+  transition-duration: 0.07s;
   z-index: 2;
 }
 .dock:not(.dragging) .app:active .icon {
@@ -390,7 +390,6 @@ kbd {
   max-width: 1080px;
   margin: 0 auto;
   padding: 18px 40px 72px;
-  animation: in 0.14s linear;
 }
 .page.tk {
   max-width: 900px;
@@ -398,10 +397,13 @@ kbd {
 .page.wide {
   max-width: 1240px;
 }
-@keyframes in {
-  from {
-    opacity: 0.4;
-  }
+/* Anything you can press answers the press itself. */
+:is(.card, .shot, .rnd):active {
+  transform: scale(0.985);
+}
+button,
+.card {
+  touch-action: manipulation;
 }
 @keyframes rise {
   from {
@@ -461,8 +463,8 @@ kbd {
   white-space: nowrap;
   background: var(--fill);
   transition:
-    background 0.15s,
-    transform 0.15s;
+    background 0.06s,
+    transform 0.06s;
 }
 .btn:hover {
   background: var(--fill2);
@@ -502,7 +504,7 @@ kbd {
   font-weight: 500;
   white-space: nowrap;
   box-shadow: inset 0 0 0 1px var(--line);
-  transition: background 0.15s;
+  transition: background 0.06s;
 }
 .chip:hover,
 .chip[aria-expanded='true'],
@@ -530,7 +532,7 @@ a.chip {
   border-radius: 9px;
   color: var(--mut);
   flex: none;
-  transition: background 0.15s;
+  transition: background 0.06s;
 }
 .ib:hover,
 .ib[aria-expanded='true'],
@@ -598,7 +600,7 @@ a.chip {
   background: light-dark(#d5d5d2, #4b4b4e);
   position: relative;
   flex: none;
-  transition: background 0.2s;
+  transition: background 0.06s;
 }
 .sw::after {
   content: '';
@@ -608,7 +610,7 @@ a.chip {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.45s var(--spring);
+  transition: transform 0.16s var(--ease);
 }
 .sw[aria-checked='true'] {
   background: light-dark(#2fa84f, #30b558);
@@ -787,7 +789,7 @@ a.chip {
   border-radius: 14px;
   box-shadow: var(--shadow);
   padding: 6px;
-  animation: pop 0.16s var(--ease);
+  animation: pop 0.09s var(--ease);
   transform-origin: 0 0;
   font-weight: 400;
 }
@@ -922,11 +924,8 @@ a.chip {
   aspect-ratio: 4/3;
   border-radius: 18px;
 }
-.shot .pic img {
-  transition: transform 0.7s var(--ease);
-}
-.shot:hover .pic img {
-  transform: scale(1.025);
+.shot:hover .pic {
+  opacity: 0.93;
 }
 .shot .pic.tall {
   padding: 26px 0 0;
@@ -1019,7 +1018,7 @@ a.chip {
 }
 .act {
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity 0.06s;
 }
 :is(li, article):hover > .act,
 :is(li, article):focus-within .act,
@@ -1078,7 +1077,7 @@ article:hover .act {
   gap: 9px;
   padding: 0 6px 60px;
   border-radius: 14px;
-  transition: background 0.15s;
+  transition: background 0.06s;
   width: 100%;
 }
 .col.over {
@@ -1219,7 +1218,7 @@ article:hover .act {
   height: 168px;
   border-radius: 14px;
   margin-bottom: 9px;
-  transition: box-shadow 0.2s;
+  transition: box-shadow 0.06s;
 }
 .rnd:hover .pic {
   box-shadow: 0 0 0 2px var(--ink);
@@ -1362,7 +1361,7 @@ article:hover .act {
   box-shadow:
     0 0 0 2px #fff,
     0 4px 12px rgba(0, 0, 0, 0.35);
-  transition: transform 0.35s var(--spring);
+  transition: transform 0.12s var(--ease);
   transform-origin: 0 100%;
 }
 .pin:hover,
@@ -1407,7 +1406,7 @@ article:hover .act {
   background: var(--pop);
   border-radius: 16px;
   box-shadow: var(--shadow);
-  animation: pop 0.16s var(--ease);
+  animation: pop 0.09s var(--ease);
 }
 .pinf.l {
   margin-inline-start: -260px;
@@ -1505,7 +1504,7 @@ article:hover .act {
   padding: 12px;
   margin: 0 -12px;
   border-radius: 16px;
-  transition: background 0.2s;
+  transition: background 0.06s;
 }
 .fb.on {
   background: var(--fill);
@@ -1760,7 +1759,7 @@ article:hover .act {
   gap: 5px;
   opacity: 0;
   padding-top: 3px;
-  transition: opacity 0.15s;
+  transition: opacity 0.06s;
 }
 .b:hover .b-act,
 .b:focus-within .b-act {
@@ -1955,7 +1954,7 @@ article:hover .act {
   place-items: start center;
   padding: min(14vh, 130px) 16px 16px;
   overflow-y: auto;
-  animation: fade 0.15s;
+  animation: fade 0.08s;
 }
 @keyframes fade {
   from {
@@ -1972,7 +1971,7 @@ article:hover .act {
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.14),
     0 40px 90px -20px rgba(0, 0, 0, 0.45);
-  animation: pop 0.22s var(--ease);
+  animation: pop 0.09s var(--ease);
 }
 .c-title {
   font-size: 22px;
@@ -2024,6 +2023,8 @@ article:hover .act {
   background: var(--fill);
 }
 .toast {
+  /* Never in the way of what is under it. */
+  pointer-events: none;
   position: fixed;
   z-index: 30;
   bottom: 100px;
@@ -2041,9 +2042,10 @@ article:hover .act {
   padding: 10px 18px;
   font-weight: 500;
   box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.5);
-  animation: rise 0.22s var(--ease);
+  animation: rise 0.12s var(--ease);
 }
 .toast button {
+  pointer-events: auto;
   color: #8ac2ff;
   font-weight: 600;
 }
@@ -2145,7 +2147,7 @@ article:hover .act {
     align-content: end;
     gap: 22px;
     padding: 20px 18px 110px;
-    animation: fade 0.14s;
+    animation: fade 0.08s;
   }
   .home p {
     text-align: center;

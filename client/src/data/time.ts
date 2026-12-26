@@ -7,7 +7,11 @@ export function when(iso?: string) {
   const days = Math.round((Date.parse(dayOf()) - Date.parse(dayOf(d))) / 864e5);
   if (days === 0) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
   if (days === 1) return 'Yesterday';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+  });
 }
 /** WhatsApp pastes keep the time as it was written; everything else is a full date. */
 export const stamp = (t = '') => (/^\d{4}-\d\d-\d\dT/.test(t) ? when(t) : t);

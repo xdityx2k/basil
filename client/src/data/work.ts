@@ -19,7 +19,8 @@ function indexed<T, R>(build: (list: T[]) => R) {
     return out;
   };
 }
-const oldestFirst = (a: { at: string; id: string }, b: { at: string; id: string }) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1);
+const oldestFirst = (a: { at: string; id: string }, b: { at: string; id: string }) =>
+  a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1;
 const roundIndex = indexed((rounds: Round[]) => Map.groupBy([...rounds].sort(oldestFirst), (r) => r.t));
 const feedbackIndex = indexed((all: Feedback[]) => Map.groupBy([...all].sort(oldestFirst), (f) => f.r));
 const tagIndex = indexed((tags: Tag[]) => new Map(tags.map((t) => [t.id, t])));
@@ -36,7 +37,12 @@ export function useTags(ids: string[] = NONE) {
 }
 export const coverOf = (rounds: Round[]) => rounds.findLast((r) => r.img);
 
-export interface Decision { round: Round; ticket: Ticket; n: number; next: Round | null }
+export interface Decision {
+  round: Round;
+  ticket: Ticket;
+  n: number;
+  next: Round | null;
+}
 export function useDecisions(ticket?: string): Decision[] {
   const rounds = useBasil((s) => s.rounds);
   const tickets = useBasil((s) => s.tickets);
@@ -68,7 +74,19 @@ export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
 export function makeTicket(t: Partial<Ticket> & { title: string }) {
   const no = `DSN-${Math.max(0, ...get().tickets.map((x) => Number(x.no.replace(/\D/g, '')) || 0)) + 1}`;
   const { me } = get();
-  return put('tickets', { who: me, stage: 'brief', brief: '', tags: [], tom: '', open: [], ...t, id: newId('dsn-'), no, at: now(), by: me });
+  return put('tickets', {
+    who: me,
+    stage: 'brief',
+    brief: '',
+    tags: [],
+    tom: '',
+    open: [],
+    ...t,
+    id: newId('dsn-'),
+    no,
+    at: now(),
+    by: me,
+  });
 }
 /** Removes a ticket with its rounds and feedback, and returns a way to bring everything back. */
 export function removeTicket(t: Ticket) {
@@ -86,7 +104,16 @@ export function removeTicket(t: Ticket) {
 
 /* Rounds and feedback */
 export function addRound(ticket: string, more: Partial<Round> = {}) {
-  const r = put('rounds', { title: `Round ${roundsOf(ticket).length + 1}`, what: '', img: '', ...more, id: newId('r'), t: ticket, at: now(), by: get().me });
+  const r = put('rounds', {
+    title: `Round ${roundsOf(ticket).length + 1}`,
+    what: '',
+    img: '',
+    ...more,
+    id: newId('r'),
+    t: ticket,
+    at: now(),
+    by: get().me,
+  });
   patch('tickets', ticket, { stage: 'feedback' });
   return r;
 }
@@ -111,7 +138,19 @@ export async function captureFigma(r: Round, { picture = true } = {}) {
     }
     // The same comment stays with the round it was first made on.
     if (feedback.some((f) => f.t === r.t && f.src === 'Figma' && f.id.endsWith(`-${c.id}`))) continue;
-    put('feedback', { id: idOf(c.id), t: r.t, r: r.id, who: c.who, src: 'Figma', text: c.text, at: c.at, ok: null, did: '', ...(c.x != null && { x: c.x, y: c.y }), ...(c.re && { re: idOf(c.re) }) });
+    put('feedback', {
+      id: idOf(c.id),
+      t: r.t,
+      r: r.id,
+      who: c.who,
+      src: 'Figma',
+      text: c.text,
+      at: c.at,
+      ok: null,
+      did: '',
+      ...(c.x != null && { x: c.x, y: c.y }),
+      ...(c.re && { re: idOf(c.re) }),
+    });
     if (!c.re) added++;
   }
   return added;
@@ -144,12 +183,21 @@ export function addTask(raw: string, tags: string[] = []): Task | undefined {
 
 /** "[26/12/26, 7:41 PM] Mira: text" and "26/12/26, 19:41 - Mira: text" are how WhatsApp copies and exports chats. */
 export function parseChat(raw: string) {
-  const line = /^\u200e?\[?(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}),?\s+(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?)\]?\s*(?:-\s*)?([^:]{1,40}):\s?(.*)$/i;
+  const line =
+    /^\u200e?\[?(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}),?\s+(\d{1,2}[:.]\d{2}(?:[:.]\d{2})?\s*(?:[ap]\.?m\.?)?)\]?\s*(?:-\s*)?([^:]{1,40}):\s?(.*)$/i;
   const out: Pick<Message, 'who' | 'time' | 'text'>[] = [];
   for (const l of raw.split(/\r?\n/)) {
     const m = l.match(line);
     const last = out.at(-1);
-    if (m) out.push({ who: m[3]!.trim(), time: m[2]!.replace(/(\d[:.]\d\d)[:.]\d\d/, '$1').trim().toLowerCase(), text: m[4]!.trim() });
+    if (m)
+      out.push({
+        who: m[3]!.trim(),
+        time: m[2]!
+          .replace(/(\d[:.]\d\d)[:.]\d\d/, '$1')
+          .trim()
+          .toLowerCase(),
+        text: m[4]!.trim(),
+      });
     else if (l.trim() && last?.time) last.text += `\n${l.trim()}`;
     else if (l.trim()) out.push({ who: get().me, time: '', text: l.trim() });
   }

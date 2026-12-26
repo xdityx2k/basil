@@ -16,7 +16,7 @@ import { STAGES, stageOf, type StageId, type Ticket } from '../../../shared/mode
 import { usePerson } from '../data/people.ts';
 import { patch, useBasil } from '../data/store.ts';
 import { coverOf, useRounds } from '../data/work.ts';
-import { compose, go, toast } from '../nav.ts';
+import { compose, go, press, toast } from '../nav.ts';
 import { Avatar, Bar, cx, IconButton, NewOnPhone, Picture, plural, Ring, Segments, Tag, Tags } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
@@ -231,7 +231,7 @@ function CardFace({ ticket: t }: { ticket: Ticket }) {
 const Line = memo(function Line({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   return (
-    <button type="button" className="line" onClick={() => go(t.id)}>
+    <button type="button" className="line" {...press(() => go(t.id))}>
       <span className="mut no">{t.no}</span>
       <Picture round={coverOf(rounds)} phone={t.phone} className="mini" />
       <b className="grow">{t.title}</b>

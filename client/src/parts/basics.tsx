@@ -2,9 +2,9 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { STAGES, type Round, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
-import { smallPicture } from '../data/pictures.ts';
+import { isEarly, smallPicture } from '../data/pictures.ts';
 import { useTags } from '../data/work.ts';
-import { compose } from '../nav.ts';
+import { compose, press } from '../nav.ts';
 import { Symbol, type SymbolName } from './icons.tsx';
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
@@ -148,7 +148,7 @@ export function Segments<T extends string>({
           aria-pressed={o.id === value}
           aria-label={o.name}
           title={o.icon && o.name}
-          onClick={() => onChange(o.id)}
+          {...press(() => onChange(o.id))}
         >
           {o.icon ? <Symbol name={o.icon} size={17} /> : o.name}
         </button>
@@ -163,7 +163,7 @@ export function Picture({ round, phone, className }: { round?: Round; phone?: bo
   const tall = phone || (!!round?.h && !!round.w && round.h > round.w * 1.5);
   return (
     <span className={cx('pic', tall && 'tall', tall && round?.low && 'low', !src && 'blank', className)}>
-      {src ? <img src={src} alt="" loading="lazy" decoding="async" draggable={false} /> : 'No picture yet'}
+      {src ? <img src={src} alt="" loading={isEarly(src) ? 'eager' : 'lazy'} decoding="sync" draggable={false} /> : 'No picture yet'}
     </span>
   );
 }

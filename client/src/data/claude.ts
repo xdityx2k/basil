@@ -1,16 +1,43 @@
 // Basil as a Claude artifact: shared data in the artifact's database, private things in each person's own corner of it.
 import { MINE, SHARED, isMine, type Capture, type Coll, type Docs, type FigmaRef, type Person } from '../../../shared/model.ts';
-import { extend, Friendly, get, receive, update, type Backend } from './store.ts';
+import { extend, Friendly, get, receive, reuse, update, useBasil, type Backend, type State } from './store.ts';
 import { now } from './time.ts';
 
 /* The parts of Claude's page runtime used here. */
-interface Snap { id: string; exists: boolean; data(): Record<string, unknown>; metadata?: { fromCache?: boolean } }
-interface ListSnap { docs: Snap[]; empty: boolean; metadata?: { fromCache?: boolean } }
-interface DocRef { set(d: object): Promise<void>; update(d: object): Promise<void>; delete(): Promise<void>; onSnapshot(f: (s: Snap) => void, lost?: () => void): void }
-interface Database { doc(path: string): DocRef; collection(path: string): { onSnapshot(f: (s: ListSnap) => void, lost?: () => void): void } }
-interface User { id(): Promise<string>; isOwner(): Promise<boolean>; canEdit?(): Promise<boolean>; profiles(ids: string[]): Promise<Record<string, { name?: string } | undefined>> }
-interface ToolResult { structuredContent?: unknown; content?: { type: string; text?: string; data?: string; mimeType?: string }[] }
-interface Mcp { callTool(server: string, tool: string, input: object): Promise<ToolResult> }
+interface Snap {
+  id: string;
+  exists: boolean;
+  data(): Record<string, unknown>;
+  metadata?: { fromCache?: boolean };
+}
+interface ListSnap {
+  docs: Snap[];
+  empty: boolean;
+  metadata?: { fromCache?: boolean };
+}
+interface DocRef {
+  set(d: object): Promise<void>;
+  update(d: object): Promise<void>;
+  delete(): Promise<void>;
+  onSnapshot(f: (s: Snap) => void, lost?: () => void): void;
+}
+interface Database {
+  doc(path: string): DocRef;
+  collection(path: string): { onSnapshot(f: (s: ListSnap) => void, lost?: () => void): void };
+}
+interface User {
+  id(): Promise<string>;
+  isOwner(): Promise<boolean>;
+  canEdit?(): Promise<boolean>;
+  profiles(ids: string[]): Promise<Record<string, { name?: string } | undefined>>;
+}
+interface ToolResult {
+  structuredContent?: unknown;
+  content?: { type: string; text?: string; data?: string; mimeType?: string }[];
+}
+interface Mcp {
+  callTool(server: string, tool: string, input: object): Promise<ToolResult>;
+}
 interface Parts {
   db: Database;
   user: User;
@@ -20,14 +47,18 @@ interface Parts {
   desktop: { install?: { state(): string | Promise<string>; open?(): void; request(): void } };
 }
 declare global {
-  interface Window { claude?: { use<K extends keyof Parts>(name: K): Promise<Parts[K] | null> } }
+  interface Window {
+    claude?: { use<K extends keyof Parts>(name: K): Promise<Parts[K] | null> };
+  }
 }
 
 const within = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-const use = <K extends keyof Parts>(name: K): Promise<Parts[K] | null> => window.claude?.use(name).catch(() => null) ?? Promise.resolve(null);
+const use = <K extends keyof Parts>(name: K): Promise<Parts[K] | null> =>
+  window.claude?.use(name).catch(() => null) ?? Promise.resolve(null);
 
 export async function claudeBackend(): Promise<Backend | null> {
   if (!window.claude) return null;
+  showKept();
   const [waitingDb, waitingUser] = [use('db'), use('user')];
   const optional = { assets: use('assets'), sample: use('sample'), mcp: use('mcp'), desktop: use('desktop') };
   const [found, user] = await Promise.all([within(waitingDb, 12000), within(waitingUser, 12000)]);
@@ -35,8 +66,16 @@ export async function claudeBackend(): Promise<Backend | null> {
   const db = found;
   const uid = (await user?.id().catch(() => '')) ?? '';
 
-  const place = (c: Coll) => (c === 'tasks' ? `data/users/${uid}` : c === 'mynotes' ? `data/users/${uid}/lists/notes` : c === 'prefs' ? `data/users/${uid}/lists/prefs` : c);
-  const write = (c: Coll, id: string, f: (d: DocRef) => Promise<void>) => (isMine(c) && !uid ? null : f(db.doc(`${place(c)}/${id}`)).catch(refused));
+  const place = (c: Coll) =>
+    c === 'tasks'
+      ? `data/users/${uid}`
+      : c === 'mynotes'
+        ? `data/users/${uid}/lists/notes`
+        : c === 'prefs'
+          ? `data/users/${uid}/lists/prefs`
+          : c;
+  const write = (c: Coll, id: string, f: (d: DocRef) => Promise<void>) =>
+    isMine(c) && !uid ? null : f(db.doc(`${place(c)}/${id}`)).catch(refused);
 
   return {
     kind: 'claude',
@@ -46,11 +85,12 @@ export async function claudeBackend(): Promise<Backend | null> {
     start() {
       // The first screen needs these. The rest fills in as it arrives.
       const waiting = new Set<string>(['tickets', 'rounds', 'tags', 'goals', 'people', ...(uid ? ['tasks', 'prefs'] : [])]);
-      const slow = setTimeout(() => !get().ready && update({ warning: 'Still trying to reach your data.' }), 10000);
+      const slow = setTimeout(() => waiting.size && update({ warning: 'Still trying to reach your data.' }), 10000);
       const arrived = (what: string) => {
         if (!waiting.delete(what) || waiting.size) return;
         clearTimeout(slow);
         update({ ready: true, ...(get().warning.startsWith('Still') && { warning: '' }) });
+        keepUpToDate();
       };
       const lost = (what: string) => () => {
         update({ warning: 'Lost touch with your data. Reload to try again.' });
@@ -64,27 +104,75 @@ export async function claudeBackend(): Promise<Backend | null> {
           if (isFresh(s)) arrived(c);
         }, lost(c));
       watchPeople(db, user, uid, read, isFresh, () => arrived('people'), lost('people'));
-      user && (user.canEdit?.() ?? user.isOwner()).then((admin) => update({ admin: !!admin }), () => {});
+      user &&
+        (user.canEdit?.() ?? user.isOwner()).then(
+          (admin) => update({ admin: !!admin }),
+          () => {},
+        );
 
       optional.assets.then((a) => a && extend({ upload: async (file) => `/_blob/${(await a.upload(file)).id}` }));
       optional.sample.then((s) => s && extend({ ai: (prompt) => s.json(prompt) }));
       optional.mcp.then((m) => m && extend({ figma: (ref, options) => readFigma(m, ref, options) }));
-      optional.desktop.then(async (d) => {
-        const install = d?.install;
-        const state = await install?.state();
-        if (install && (state === 'available' || state === 'installed')) extend({ desktop: { installed: state === 'installed', go: () => (state === 'installed' ? install.open?.() : install.request()) } });
-      }, () => {});
+      optional.desktop.then(
+        async (d) => {
+          const install = d?.install;
+          const state = await install?.state();
+          if (install && (state === 'available' || state === 'installed'))
+            extend({
+              desktop: { installed: state === 'installed', go: () => (state === 'installed' ? install.open?.() : install.request()) },
+            });
+        },
+        () => {},
+      );
     },
   };
 }
 
+/* The team's work as this device last saw it, so Basil opens on something real while the database answers.
+   Private tasks and notes are never kept here. */
+const KEPT_AT = 'basil:last';
+const KEPT = [...SHARED, 'prefs', 'people', 'me'] as const;
+function showKept() {
+  try {
+    const kept: Partial<State> | null = JSON.parse(localStorage.getItem(KEPT_AT) ?? 'null');
+    if (kept?.tickets && kept.people) update({ ...kept, ready: true });
+  } catch {
+    /* nothing kept, or storage is off here */
+  }
+}
+function keepUpToDate() {
+  let timer: number | undefined;
+  const keep = () => {
+    clearTimeout(timer);
+    timer = undefined;
+    const s = get();
+    try {
+      localStorage.setItem(KEPT_AT, JSON.stringify(Object.fromEntries(KEPT.map((k) => [k, s[k]]))));
+    } catch {
+      /* full, or off: the next visit simply waits for the database */
+    }
+  };
+  useBasil.subscribe(() => (timer ??= window.setTimeout(keep, 2000)));
+  addEventListener('pagehide', keep);
+  keep();
+}
+
 function refused(e: { code?: string }) {
-  if (e?.code === 'invalid_argument' || e?.code === 'permission_denied') throw new Friendly('You can look around, but you need edit access to change this.');
+  if (e?.code === 'invalid_argument' || e?.code === 'permission_denied')
+    throw new Friendly('You can look around, but you need edit access to change this.');
   throw e;
 }
 
 /** The team is a list the owner wrote, plus everyone who has opened the page. */
-function watchPeople(db: Database, user: User | null, uid: string, read: (s: ListSnap) => { id: string }[], isFresh: (s: ListSnap) => boolean, arrived: () => void, lost: () => void) {
+function watchPeople(
+  db: Database,
+  user: User | null,
+  uid: string,
+  read: (s: ListSnap) => { id: string }[],
+  isFresh: (s: ListSnap) => boolean,
+  arrived: () => void,
+  lost: () => void,
+) {
   let base: Person[] = [];
   let members: { id: string; role?: string }[] = [];
   let names: Record<string, string> = {};
@@ -92,7 +180,7 @@ function watchPeople(db: Database, user: User | null, uid: string, read: (s: Lis
     const known = base.map((p) => ({ ...p, name: names[p.uid ?? ''] || p.name, role: members.find((m) => m.id === p.uid)?.role }));
     const others = members.filter((m) => !base.some((p) => p.uid === m.id)).map((m) => ({ id: m.id, uid: m.id, name: names[m.id] ?? '' }));
     const people = [...known, ...others];
-    update({ people, me: people.find((p) => p.uid === uid)?.id || uid || get().me });
+    update({ people: reuse(get().people, people), me: people.find((p) => p.uid === uid)?.id || uid || get().me });
   };
   const findNames = async () => {
     const ids = [...new Set([uid, ...base.map((p) => p.uid ?? ''), ...members.map((m) => m.id)])].filter(Boolean);
@@ -110,7 +198,10 @@ function watchPeople(db: Database, user: User | null, uid: string, read: (s: Lis
     members = read(s);
     show();
     void findNames();
-    if (uid && isFresh(s) && !s.metadata?.fromCache && !members.some((m) => m.id === uid)) db.doc(`members/${uid}`).set({ at: now() }).catch(() => {});
+    if (uid && isFresh(s) && !s.metadata?.fromCache && !members.some((m) => m.id === uid))
+      db.doc(`members/${uid}`)
+        .set({ at: now() })
+        .catch(() => {});
   });
 }
 
@@ -119,10 +210,22 @@ const FIGMA_ERRORS: Record<string, string> = {
   server_not_connected: 'Connect Figma in Claude’s settings first, then try again.',
   denied: 'Basil needs your permission to read from Figma.',
 };
-interface FigmaFrame { original_width?: number; original_height?: number; width?: number; height?: number }
+interface FigmaFrame {
+  original_width?: number;
+  original_height?: number;
+  width?: number;
+  height?: number;
+}
 interface FigmaThread {
   users?: Record<string, { handle?: string } | undefined>;
-  comments?: { id: string | number; parentId?: string | number | null; userId: string; message?: string; createdAt?: string; position?: { x: number; y: number; nodeId?: string } | null }[];
+  comments?: {
+    id: string | number;
+    parentId?: string | number | null;
+    userId: string;
+    message?: string;
+    createdAt?: string;
+    position?: { x: number; y: number; nodeId?: string } | null;
+  }[];
 }
 /** Reads a frame and its comments through the person's own Figma connector. */
 async function readFigma(mcp: Mcp, ref: FigmaRef, { picture, comments }: { picture: boolean; comments: boolean }): Promise<Capture> {
@@ -130,7 +233,10 @@ async function readFigma(mcp: Mcp, ref: FigmaRef, { picture, comments }: { pictu
     mcp.callTool('Figma', tool, { fileKey: ref.key, nodeId: ref.node, ...input }).catch((e) => {
       throw new Friendly(FIGMA_ERRORS[e?.code] ?? 'Figma didn’t answer. Check that you can open that frame, then try again.');
     });
-  const [shot, thread] = await Promise.all([picture ? call('get_screenshot', { maxDimension: 4096, enableBase64Response: true }) : null, comments ? call('get_comments', {}) : null]);
+  const [shot, thread] = await Promise.all([
+    picture ? call('get_screenshot', { maxDimension: 4096, enableBase64Response: true }) : null,
+    comments ? call('get_comments', {}) : null,
+  ]);
   const frame = parse<FigmaFrame>(shot);
   const { users = {}, comments: list = [] } = parse<FigmaThread>(thread);
   const [w, h] = [frame.original_width, frame.original_height];
@@ -148,7 +254,14 @@ async function readFigma(mcp: Mcp, ref: FigmaRef, { picture, comments }: { pictu
   out.comments = list
     .map((c) => {
       const at = c.position?.nodeId === ref.node && w && h ? { x: percent(c.position.x, w), y: percent(c.position.y, h) } : {};
-      return { id: String(c.id), re: c.parentId ? String(c.parentId) : '', who: users[c.userId]?.handle || 'Someone in Figma', text: String(c.message ?? ''), at: c.createdAt || now(), ...at };
+      return {
+        id: String(c.id),
+        re: c.parentId ? String(c.parentId) : '',
+        who: users[c.userId]?.handle || 'Someone in Figma',
+        text: String(c.message ?? ''),
+        at: c.createdAt || now(),
+        ...at,
+      };
     })
     .filter((c) => c.text);
   return out;

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { Activity, memo, startTransition, useEffect, useState } from 'react';
 import { useBasil } from './data/store.ts';
 import { useRounds, useTicket } from './data/work.ts';
 import { compose, go, search, useRoute, useUi } from './nav.ts';
@@ -37,7 +37,7 @@ export function App() {
             {warning}
           </p>
         )}
-        {ready ? <Page key={reviewing ? `review-${page}` : page} /> : <Loading />}
+        {ready ? <Pages /> : <Loading />}
       </main>
       <Dock on={tile} />
       <PhoneBar on={tile} />
@@ -46,36 +46,62 @@ export function App() {
   );
 }
 
-function Page() {
+const TodayPage = memo(Today);
+const InboxPage = memo(Inbox);
+const TicketsPage = memo(Tickets);
+const ReviewsPage = memo(Reviews);
+const NotesPage = memo(Notes);
+const SettingsPage = memo(Settings);
+
+/** The six main screens stay built while they are out of sight, so switching between them only has to show one and hide another.
+    React keeps the hidden ones up to date when it has nothing better to do. */
+function Pages() {
   const { page, rest, round } = useRoute();
   const ticket = useTicket(page);
   const rounds = useRounds(page);
-  if (ticket) return round && rounds.length ? <Review ticket={ticket} at={round - 1} /> : <TicketPage ticket={ticket} />;
-  switch (page) {
-    case 'today':
-    case 'tasks':
-      return <Today />;
-    case 'inbox':
-      return <Inbox id={rest} />;
-    case 'tickets':
-      return <Tickets />;
-    case 'reviews':
-    case 'decisions':
-      return <Reviews tab={page} />;
-    case 'notes':
-      return <Notes id={rest} />;
-    case 'settings':
-      return <Settings tab={rest} />;
-    default:
-      return (
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    // The screen you asked for comes first.
+    const t = setTimeout(() => startTransition(() => setAll(true)), 150);
+    return () => clearTimeout(t);
+  }, []);
+
+  const main = ticket ? '' : page === 'tasks' ? 'today' : page === 'decisions' ? 'reviews' : page;
+  const inside = (id: string) => (main === id ? rest : '');
+  const screens = {
+    today: <TodayPage hour={new Date().setMinutes(0, 0, 0)} />,
+    inbox: <InboxPage id={inside('inbox')} />,
+    tickets: <TicketsPage />,
+    reviews: <ReviewsPage tab={page === 'decisions' ? 'decisions' : 'reviews'} />,
+    notes: <NotesPage id={inside('notes')} />,
+    settings: <SettingsPage tab={inside('settings')} />,
+  };
+  return (
+    <>
+      {Object.entries(screens).map(
+        ([id, screen]) =>
+          (all || id === main) && (
+            <Activity key={id} mode={id === main ? 'visible' : 'hidden'}>
+              {screen}
+            </Activity>
+          ),
+      )}
+      {ticket &&
+        (round && rounds.length ? (
+          <Review key={`review-${ticket.id}`} ticket={ticket} at={round - 1} />
+        ) : (
+          <TicketPage key={ticket.id} ticket={ticket} />
+        ))}
+      {!ticket && !(main in screens) && (
         <div className="load">
           <p>That ticket is gone.</p>
           <button type="button" className="btn" onClick={() => go('tickets')}>
             See all tickets
           </button>
         </div>
-      );
-  }
+      )}
+    </>
+  );
 }
 
 function Overlays() {

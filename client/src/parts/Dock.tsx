@@ -2,9 +2,9 @@
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, horizontalListSortingStrategy, rectSortingStrategy, SortableContext, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { put, useBasil } from '../data/store.ts';
-import { compose, go, search } from '../nav.ts';
+import { compose, go, here, press, search } from '../nav.ts';
 import { cx } from './basics.tsx';
 import { Icon, Symbol } from './icons.tsx';
 
@@ -66,7 +66,10 @@ function Sortable({
   );
 }
 function Tile({ id, children, onMove }: { id: string; children: ReactNode; onMove: (step: number) => void }) {
-  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
+    id,
+    transition: { duration: 140, easing: 'ease-out' },
+  });
   const onKeyDown = (e: KeyboardEvent) => {
     if (!e.altKey || !/^Arrow(Left|Right)$/.test(e.key)) return;
     e.preventDefault();
@@ -94,6 +97,12 @@ export function Dock({ on }: { on: string }) {
   const { tiles, move } = useTiles();
   const count = useCount();
   const [dragging, setDragging] = useState(false);
+  // Pressing a tile opens it at once. If the press turns out to be a drag, you stay where you were.
+  const before = useRef(here());
+  const onDragging = (on: boolean) => {
+    setDragging(on);
+    if (on) go(before.current);
+  };
   return (
     <nav className={cx('dock', dragging && 'dragging')} aria-label="Main">
       <button type="button" className="app" aria-label="New" aria-keyshortcuts="c" onClick={() => compose()}>
@@ -114,7 +123,7 @@ export function Dock({ on }: { on: string }) {
       </button>
       <i />
       <ul>
-        <Sortable tiles={tiles} move={move} onDragging={setDragging} strategy={horizontalListSortingStrategy}>
+        <Sortable tiles={tiles} move={move} onDragging={onDragging} strategy={horizontalListSortingStrategy}>
           {tiles.map((t, i) => (
             <Tile key={t.id} id={t.id} onMove={(step) => move(t.id, i + step)}>
               <button
@@ -123,7 +132,10 @@ export function Dock({ on }: { on: string }) {
                 aria-label={count(t.id) ? `${t.name}, ${count(t.id)} new` : t.name}
                 aria-current={on === t.id ? 'page' : undefined}
                 aria-description="Drag, or press Alt with an arrow key, to move it"
-                onClick={() => go(t.id)}
+                {...press(() => {
+                  if (here() !== t.id) before.current = here();
+                  go(t.id);
+                })}
               >
                 <Icon name={t.id} size={54} />
                 <Badge n={count(t.id)} />
@@ -190,7 +202,7 @@ export function PhoneBar({ on }: { on: string }) {
             key={t.id}
             className={cx(on === t.id && !open && 'on')}
             aria-current={on === t.id ? 'page' : undefined}
-            onClick={pick(() => go(t.id))}
+            {...press(pick(() => go(t.id)))}
           >
             <Icon name={t.id} size={34} />
             {t.name}

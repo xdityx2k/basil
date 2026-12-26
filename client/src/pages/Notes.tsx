@@ -3,7 +3,7 @@ import type { Note } from '../../../shared/model.ts';
 import { get, put, useBasil } from '../data/store.ts';
 import { now, when } from '../data/time.ts';
 import { newId } from '../data/work.ts';
-import { go } from '../nav.ts';
+import { go, press } from '../nav.ts';
 import { cx, IconButton } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { isWide } from '../parts/wide.ts';
@@ -60,7 +60,7 @@ export function Notes({ id }: { id: string }) {
                   key={n.id}
                   className={cx('ni', current?.id === n.id && 'on')}
                   aria-current={current?.id === n.id}
-                  onClick={() => go(`notes/${n.id}`)}
+                  {...press(() => go(`notes/${n.id}`))}
                 >
                   <b>{n.title || 'New note'}</b>
                   <span className="mut one">

@@ -13,6 +13,26 @@ export function smallPicture(r?: Pick<Round, 'thumb' | 'img'>) {
   return src.replace(/^img\/([\w-]+)\.\w+$/, 'img/small/$1.webp');
 }
 
+/* Small copies are fetched straight away, up to a point, so a board is complete the moment it is shown. */
+const EARLY = 80;
+const early = new Set<string>();
+export const isEarly = (src: string) => early.has(src) || (early.size < EARLY && !!early.add(src));
+
+/** Gets a full picture ready before its design is opened, such as when the mouse reaches it. Keeps the last few. */
+const KEPT = 12;
+const ready = new Map<string, HTMLImageElement>();
+export function warm(r?: Round) {
+  const src = fullPicture(r);
+  if (!src) return;
+  const image = ready.get(src) ?? new Image();
+  ready.delete(src);
+  ready.set(src, image);
+  if (ready.size > KEPT) ready.delete(ready.keys().next().value!);
+  if (image.src) return;
+  image.src = src;
+  image.decode().catch(() => ready.delete(src));
+}
+
 const WIDTH = 640;
 async function shrink(file: Blob) {
   const big = await createImageBitmap(file);
@@ -46,6 +66,8 @@ export async function uploadDesign(file: Blob): Promise<Partial<Round>> {
 }
 /** Adds a small copy to a picture that is already saved. */
 export async function withThumb(img: string): Promise<Partial<Round>> {
-  const file = await fetch(img).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+  const file = await fetch(img)
+    .then((r) => (r.ok ? r.blob() : null))
+    .catch(() => null);
   return { img, thumb: file ? await thumbOf(file) : '' };
 }

@@ -1,5 +1,13 @@
 # Versions
 
+## 4
+
+- Switching screens is about ten times quicker. The six main screens stay ready in the background.
+- Tiles, tabs and lists act when the mouse goes down. Slow animations are gone.
+- Pictures are ready before you open a design.
+- As a Claude artifact, Basil opens on the team's work as this device last saw it, then updates. Private tasks and notes are not kept on the device.
+- Saving one thing no longer redraws every list.
+
 ## 3
 
 - Rebuilt with React and TypeScript. The server now uses Fastify and PostgreSQL.

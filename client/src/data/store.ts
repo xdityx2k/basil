@@ -37,8 +37,24 @@ export interface State extends Lists {
 
 const nothing: Backend = { kind: 'sample', start() {} };
 export const useBasil = create<State>()(() => ({
-  tickets: [], rounds: [], feedback: [], tags: [], goals: [], messages: [], notes: [], tasks: [], mynotes: [], prefs: [],
-  people: [], me: '', admin: true, ready: false, warning: '', auth: null, server: {}, backend: nothing,
+  tickets: [],
+  rounds: [],
+  feedback: [],
+  tags: [],
+  goals: [],
+  messages: [],
+  notes: [],
+  tasks: [],
+  mynotes: [],
+  prefs: [],
+  people: [],
+  me: '',
+  admin: true,
+  ready: false,
+  warning: '',
+  auth: null,
+  server: {},
+  backend: nothing,
 }));
 export const get = useBasil.getState;
 export const update = (part: Partial<State>) => useBasil.setState(part);
@@ -46,6 +62,23 @@ export const update = (part: Partial<State>) => useBasil.setState(part);
 export const extend = (part: Partial<Backend>) => update({ backend: { ...get().backend, ...part } });
 
 const setList = <C extends Coll>(coll: C, list: Docs[C][]) => update({ [coll]: list } as unknown as Partial<State>);
+/** The same content, whichever order its fields come in. */
+function same(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b || Array.isArray(a) !== Array.isArray(b)) return false;
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const keys = Object.keys(x);
+  return keys.length === Object.keys(y).length && keys.every((k) => k in y && same(x[k], y[k]));
+}
+/** Keeps every object that didn't really change, so only what did is redrawn. */
+export function reuse<T extends { id: string }>(old: T[], next: T[]) {
+  const known = new Map(old.map((x) => [x.id, x]));
+  const out = next.map((x) => {
+    const was = known.get(x.id);
+    return was && same(was, x) ? was : x;
+  });
+  return out.length === old.length && out.every((x, i) => x === old[i]) ? old : out;
+}
 const listOf = <C extends Coll>(coll: C) => get()[coll] as Docs[C][];
 
 /** An error whose message is meant for the person using Basil. */
@@ -54,6 +87,14 @@ export const friendly = (e: unknown, otherwise: string) => (e instanceof Friendl
 
 /* Saving: one write at a time per document, so a slow save can never undo a newer one. */
 const FAILED = 'That change didn’t save. Check your connection and try again.';
+/** Work saved on this device can be on screen before the backend is there. Changes made in that moment wait for it. */
+let connect: () => void;
+const connected = new Promise<void>((r) => (connect = r));
+export const connectTo = (backend: Backend) => {
+  update({ backend });
+  connect();
+};
+
 const queues = new Map<string, (() => Promise<unknown> | null | undefined)[]>();
 const isSaving = (coll: Coll, id: string) => queues.has(`${coll}/${id}`);
 
@@ -63,6 +104,7 @@ async function save(coll: Coll, id: string, write: () => Promise<unknown> | null
   if (waiting) return void waiting.push(write);
   const queue = [write];
   queues.set(key, queue);
+  await connected;
   while (queue.length) {
     try {
       await queue[0]!();
@@ -84,7 +126,10 @@ export function put<C extends Coll>(coll: C, doc: Docs[C]) {
 }
 export function patch<C extends Coll>(coll: C, id: string, change: Partial<Docs[C]>) {
   if (!listOf(coll).some((x) => x.id === id)) return;
-  setList(coll, listOf(coll).map((x) => (x.id === id ? { ...x, ...change } : x)));
+  setList(
+    coll,
+    listOf(coll).map((x) => (x.id === id ? { ...x, ...change } : x)),
+  );
   const part = structuredClone(change);
   save(coll, id, () => get().backend.update?.(coll, id, part));
 }
@@ -95,13 +140,31 @@ export function drop(coll: Coll, id: string) {
 
 /* What the backend sends in. Anything still being saved here keeps its local copy. */
 export function receive<C extends Coll>(coll: C, docs: Docs[C][]) {
-  const mine = new Map(listOf(coll).filter((x) => isSaving(coll, x.id)).map((x) => [x.id, x]));
+  const mine = new Map(
+    listOf(coll)
+      .filter((x) => isSaving(coll, x.id))
+      .map((x) => [x.id, x]),
+  );
   const fresh = docs.map((x) => mine.get(x.id) ?? x);
-  setList(coll, [...fresh, ...[...mine.values()].filter((m) => !docs.some((x) => x.id === m.id))]);
+  const old = listOf(coll);
+  const next = reuse(old, [...fresh, ...[...mine.values()].filter((m) => !docs.some((x) => x.id === m.id))]);
+  if (next !== old) setList(coll, next);
 }
 export function receiveOne<C extends Coll>(coll: C, id: string, doc: Docs[C] | null) {
   if (isSaving(coll, id)) return;
   const list = listOf(coll);
-  if (!doc) setList(coll, list.filter((x) => x.id !== id));
+  if (
+    doc &&
+    same(
+      list.find((x) => x.id === id),
+      doc,
+    )
+  )
+    return;
+  if (!doc)
+    setList(
+      coll,
+      list.filter((x) => x.id !== id),
+    );
   else setList(coll, list.some((x) => x.id === id) ? list.map((x) => (x.id === id ? doc : x)) : [...list, doc]);
 }
