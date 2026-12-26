@@ -54,7 +54,7 @@ A design goes through iterations. In the code an iteration is a `round`.
 
 There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a project or a board someone else made.
 
-For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Boards, Inbox and Overview. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use.
+For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Boards, Inbox and Overview. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use. The Inbox area covers messages from outside. Conversations between people are readable only by the people in them, whatever their role.
 
 People in other teams can still ask for a design when tickets are look-only. They can create a request, and a designer picks it up.
 

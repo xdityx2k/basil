@@ -232,7 +232,7 @@ export async function createApp(cfg: Config) {
           }
           if (coll === 'feedback' && old) Object.assign(d, { who: old.who, src: old.src });
           else if (coll === 'feedback' && d.src === 'review') d.who = me.id;
-          if (coll === 'comments') d.who = old ? old.who : me.id;
+          if (coll === 'comments' || coll === 'letters') d.who = old ? old.who : me.id;
           if (coll === 'projects' || coll === 'boards') d.by = old ? old.by : id === TEAM_BOARD.id ? '' : me.id;
           if (!mayChange(actorOf(me), coll, old, { ...d, id }, find)) throw NOT_ALLOWED();
           return w.save(coll, id, d as unknown as Omit<Docs[Coll], 'id'>, me.id);

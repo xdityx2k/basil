@@ -3,7 +3,7 @@ import { stageOf, type Ticket } from '../../../shared/model.ts';
 import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
 import { handTo, moveTicket, removeTicket, useGoing, useRounds } from '../data/work.ts';
-import { go, toast } from '../nav.ts';
+import { go, toast, write } from '../nav.ts';
 import { TicketThread } from '../parts/Activity.tsx';
 import { AddLine, Bar, Check, cx, HealthMark, IconButton, Switch } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
@@ -30,6 +30,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
   return (
     <>
       <Bar title={t.no} sub={`Started ${longDay(t.at)}`} onBack={() => go('tickets')}>
+        <IconButton icon="send" label="Send to someone" onClick={() => write({ link: t.id })} />
         {mayReview && (
           <button type="button" className="btn pri" onClick={() => setAdding(true)}>
             {rounds.length ? `Share iteration ${rounds.length + 1}` : 'Share a design'}

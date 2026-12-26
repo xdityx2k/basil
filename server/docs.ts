@@ -60,6 +60,8 @@ const named =
 /** Anything odd closes the board to the team, never opens it. */
 const access: Check = (v) => one('none', 'view', 'edit')(v) ?? 'none';
 const picture = matches(/^(\/files\/|img\/)[\w.-]+$/);
+/** Never missing, because who may read a conversation follows from it. */
+const people: Check = (v) => list(str(120), 100)(v) ?? [];
 const link = matches(/^https:\/\/[^\s]{1,2000}$/);
 const block = { k: id, t: one('p', 'h', 'li', 'todo', 'q', 'img'), x: str(20000), done: bool, img: picture };
 const day = matches(/^\d{4}-\d\d-\d\d$/);
@@ -169,12 +171,33 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   comments: { t: id, who: str(120), text: str(10000), health: one(...HEALTH.map((h) => h.id)), at: str(40) },
   boards: { name: str(120), open: access, people: named(one('view', 'edit')), project: id, at: str(40), by: str(120) },
   goals: { who: str(120), text: str(500), done: bool, day: str(10) },
-  messages: { who: str(120), src: str(40), time: str(40), text: str(10000), suggest: str(300), tags: list(id, 50), fb: id, order: num },
+  messages: {
+    who: str(120),
+    src: str(40),
+    time: str(40),
+    text: str(10000),
+    suggest: str(300),
+    tags: list(id, 50),
+    fb: id,
+    order: num,
+    at: str(40),
+    made: id,
+  },
+  letters: {
+    chat: id,
+    who: str(120),
+    people,
+    subject: str(200),
+    text: str(10000),
+    link: matches(/^[\w./~-]{1,250}$/),
+    at: str(40),
+  },
   notes: note,
   mynotes: note,
   items: item,
   myitems: item,
   tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num, size, t: id },
+  marks: { seen: str(40), done: str(40), star: bool },
   prefs: {
     order: list(id, 30),
     layout: one('dock', 'sidebar'),

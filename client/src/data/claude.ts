@@ -110,16 +110,15 @@ export async function claudeBackend(): Promise<Backend | null> {
   const db = found;
   const uid = (await user?.id().catch(() => '')) ?? '';
 
-  const place = (c: Coll) =>
-    c === 'tasks'
-      ? `data/users/${uid}`
-      : c === 'mynotes'
-        ? `data/users/${uid}/lists/notes`
-        : c === 'prefs'
-          ? `data/users/${uid}/lists/prefs`
-          : c === 'myitems'
-            ? `data/users/${uid}/lists/items`
-            : c;
+  const mine = `data/users/${uid}`;
+  const PLACES: Partial<Record<Coll, string>> = {
+    tasks: mine,
+    mynotes: `${mine}/lists/notes`,
+    myitems: `${mine}/lists/items`,
+    prefs: `${mine}/lists/prefs`,
+    marks: `${mine}/lists/marks`,
+  };
+  const place = (c: Coll) => PLACES[c] ?? c;
   const write = (c: Coll, id: string, f: (d: DocRef) => Promise<void>) =>
     isMine(c) && !uid ? null : f(db.doc(`${place(c)}/${id}`)).catch(refused);
 
@@ -184,9 +183,9 @@ export async function claudeBackend(): Promise<Backend | null> {
 }
 
 /* The team's work as this device last saw it, so Basil opens on something real while the database answers.
-   Private tasks and notes are never kept here. */
+   Conversations and private tasks and notes are never kept here. */
 const KEPT_AT = 'basil:last';
-const KEPT = [...SHARED, 'prefs', 'people', 'me', 'access'] as const;
+const KEPT = [...SHARED.filter((c) => c !== 'letters'), 'prefs', 'people', 'me', 'access'] as const;
 function showKept() {
   try {
     const kept: Partial<State> | null = JSON.parse(localStorage.getItem(KEPT_AT) ?? 'null');

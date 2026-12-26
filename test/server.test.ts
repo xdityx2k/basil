@@ -490,6 +490,26 @@ test('comments are always in your own name', async () => {
   assert.equal(said.health, 'good');
   assert.equal((await mira('PATCH', '/api/docs/comments/c1', { text: 'Edited' })).status, 200);
 });
+test('a conversation is read only by the people in it', async () => {
+  const at = new Date().toISOString();
+  const letter = { chat: 'talk', people: [bossId, miraId], text: 'Between us', at };
+  assert.equal((await mira('PUT', '/api/docs/letters/l1', { ...letter, who: bossId })).status, 200);
+  assert.equal((await basil.store.get('letters', 'l1'))!.who, miraId, 'nobody can write as someone else');
+  const lettersFor = async (who: typeof mira) => (await who('GET', '/api/state')).body.docs.letters.length;
+  assert.equal(await lettersFor(boss), 1);
+  // Sent, it can be taken back by its writer, but not changed, and not removed by anyone else.
+  assert.equal((await mira('PATCH', '/api/docs/letters/l1', { text: 'Something else' })).status, 403);
+  assert.equal((await boss('DELETE', '/api/docs/letters/l1')).status, 403);
+  assert.equal((await mira('PUT', '/api/docs/letters/l2', { ...letter, people: [bossId] })).status, 403, 'you are in what you write');
+  // A super admin has no way in either.
+  await mira('PUT', '/api/docs/letters/l3', { ...letter, chat: 'other', people: [miraId, 'someone'] });
+  assert.equal(await lettersFor(boss), 1);
+  assert.equal(await lettersFor(mira), 2);
+  // What you have read is your own business.
+  await mira('PUT', '/api/docs/marks/talk', { seen: at, star: true });
+  assert.equal((await boss('GET', '/api/state')).body.docs.marks.length, 0);
+  for (const id of ['l1', 'l3']) assert.equal((await mira('DELETE', `/api/docs/letters/${id}`)).status, 200);
+});
 test('the weather comes from MET Norway, asked once and with our name', async () => {
   assert.equal((await nobody('GET', '/api/weather?at=19.07,72.87')).status, 401);
   assert.equal((await boss('GET', '/api/weather?at=here')).status, 400);

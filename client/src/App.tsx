@@ -5,6 +5,8 @@ import { closeOverlay, compose, search, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
 import { Dock } from './parts/Dock.tsx';
+import { useNews } from './parts/news.ts';
+import { NewMessage } from './parts/NewMessage.tsx';
 import { MenuBar } from './parts/MenuBar.tsx';
 import { Toast } from './parts/overlay.tsx';
 import { PhoneBar } from './parts/PhoneBar.tsx';
@@ -110,8 +112,9 @@ function Windows({ room }: { room: string }) {
 const EMPTY: Draft = {};
 /** New and Search are built in advance too. They open on the next frame, with nothing left to load. */
 function Overlays() {
-  const { draft, searching, fresh } = useUi();
+  const { draft, searching, outgoing, fresh } = useUi();
   const spare = useSpareTime();
+  useNews();
   return (
     <>
       {(spare || draft) && (
@@ -124,6 +127,7 @@ function Overlays() {
           <Search key={fresh} />
         </Activity>
       )}
+      {outgoing && <NewMessage start={outgoing} />}
       <Toast />
     </>
   );

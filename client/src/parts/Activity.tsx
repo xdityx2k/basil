@@ -6,7 +6,7 @@ import { warm } from '../data/pictures.ts';
 import { drop, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { ago, longDay } from '../data/time.ts';
 import { addComment, addFeedback, roundWord, useComments, useFeedback, useRounds } from '../data/work.ts';
-import { go, press, toast } from '../nav.ts';
+import { go, press, toast, write } from '../nav.ts';
 import { Avatar, Cycles, cx, HealthMark, IconButton, Picture, Ring, Segments } from './basics.tsx';
 import { DecisionBox, FeedbackItem, requestIteration, rootsOf, Verdict } from './feedback.tsx';
 import { Symbol } from './icons.tsx';
@@ -208,6 +208,10 @@ function RoundInside({ ticket: t, round: r, n, latest, wide }: Omit<RoundPostPro
           </div>
         )}
       </fieldset>
+      <button type="button" className="ghost post-send" onClick={() => write({ link: `${t.id}~${n}` })}>
+        <Symbol name="send" size={15} />
+        Send to someone
+      </button>
     </div>
   );
 }

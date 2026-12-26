@@ -482,7 +482,8 @@
       "text": "can someone make a New Year app icon? need it by thursday",
       "suggest": "New Year app icon",
       "tags": ["brand"],
-      "order": 100
+      "order": 100,
+      "at": "2026-12-26T14:11:00.000Z"
     },
     {
       "id": "m3",
@@ -493,7 +494,8 @@
       "suggest": "Coins approved in silver",
       "tags": ["3d"],
       "fb": "dsn-33",
-      "order": 98
+      "order": 98,
+      "at": "2026-12-26T13:28:00.000Z"
     },
     {
       "id": "m4",
@@ -503,7 +505,8 @@
       "text": "TOM-412 moved to In progress. Engineering picked up the map loader.",
       "suggest": "Check the map loader build",
       "tags": ["onboarding"],
-      "order": 97
+      "order": 97,
+      "at": "2026-12-26T13:00:00.000Z"
     },
     {
       "id": "m5",
@@ -513,7 +516,8 @@
       "text": "we need one place for all the 3D exports, I keep asking for files",
       "suggest": "Shared library for 3D exports",
       "tags": ["3d"],
-      "order": 96
+      "order": 96,
+      "at": "2026-12-26T11:42:00.000Z"
     }
   ],
   "tasks": [
@@ -2283,6 +2287,117 @@
       "project": "p-onboard",
       "at": "2026-12-22T09:00:00Z",
       "by": "yash"
+    }
+  ],
+  "letters": [
+    {
+      "id": "l1",
+      "chat": "c-coins",
+      "who": "yash",
+      "people": ["yash", "mira", "kabir"],
+      "subject": "Coins on the paywall",
+      "text": "I tried the coins in silver and in gold. Silver sits better next to the notes, but gold feels more like money.",
+      "at": "2026-12-25T10:02:00.000Z"
+    },
+    {
+      "id": "l2",
+      "chat": "c-coins",
+      "who": "kabir",
+      "people": ["yash", "mira", "kabir"],
+      "text": "Silver. Gold looks like a game reward.",
+      "at": "2026-12-25T10:09:00.000Z"
+    },
+    {
+      "id": "l3",
+      "chat": "c-coins",
+      "who": "mira",
+      "people": ["yash", "mira", "kabir"],
+      "text": "Agree with silver. Can the stack be a little shorter though? On small phones it touches the price.",
+      "link": "dsn-24~8",
+      "at": "2026-12-25T10:31:00.000Z"
+    },
+    {
+      "id": "l4",
+      "chat": "c-coins",
+      "who": "yash",
+      "people": ["yash", "mira", "kabir"],
+      "text": "Good catch. I’ll shorten it in the next iteration.",
+      "at": "2026-12-25T11:15:00.000Z"
+    },
+    {
+      "id": "l5",
+      "chat": "c-coins",
+      "who": "mira",
+      "people": ["yash", "mira", "kabir"],
+      "text": "Looked at the new one on my phone. Much better, ship it from my side.",
+      "at": "2026-12-26T13:40:00.000Z"
+    },
+    {
+      "id": "l6",
+      "chat": "c-rhea",
+      "who": "rhea",
+      "people": ["rhea", "yash"],
+      "subject": "New Year banners",
+      "text": "Hi! We want the banners live on the 30th. Could we see a first version by Monday?",
+      "link": "dsn-36",
+      "at": "2026-12-26T12:05:00.000Z"
+    },
+    {
+      "id": "l7",
+      "chat": "c-rhea",
+      "who": "rhea",
+      "people": ["rhea", "yash"],
+      "text": "Two sizes are enough: the app home and the WhatsApp status.",
+      "at": "2026-12-26T12:06:00.000Z"
+    },
+    {
+      "id": "l8",
+      "chat": "c-anya",
+      "who": "anya",
+      "people": ["yash", "anya"],
+      "text": "Did you save the laptop file somewhere? I need it for the onboarding screens.",
+      "at": "2026-12-26T09:20:00.000Z"
+    },
+    {
+      "id": "l9",
+      "chat": "c-anya",
+      "who": "yash",
+      "people": ["yash", "anya"],
+      "text": "Yes, everything is in this ticket.",
+      "link": "dsn-30",
+      "at": "2026-12-26T09:26:00.000Z"
+    },
+    {
+      "id": "l10",
+      "chat": "c-anya",
+      "who": "anya",
+      "people": ["yash", "anya"],
+      "text": "Perfect, thank you!",
+      "at": "2026-12-26T09:27:00.000Z"
+    },
+    {
+      "id": "l11",
+      "chat": "c-kabir",
+      "who": "kabir",
+      "people": ["kabir", "yash"],
+      "text": "Can you take a look at the city islands before I hand them off? I’m not sure about the light on the sea.",
+      "link": "dsn-31",
+      "at": "2026-12-26T13:52:00.000Z"
+    }
+  ],
+  "marks": [
+    {
+      "id": "c-anya",
+      "seen": "2026-12-26T09:30:00.000Z"
+    },
+    {
+      "id": "c-coins",
+      "seen": "2026-12-25T11:15:00.000Z",
+      "star": true
+    },
+    {
+      "id": "m5",
+      "seen": "2026-12-26T12:00:00.000Z"
     }
   ]
 }

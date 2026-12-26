@@ -4,6 +4,7 @@ import { arrayMove, SortableContext, useSortable, type SortingStrategy } from '@
 import { CSS } from '@dnd-kit/utilities';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AreaId } from '../../../shared/model.ts';
+import { useUnread } from '../data/inbox.ts';
 import { put, useBasil, useLevel } from '../data/store.ts';
 import { here, openApp } from '../windows.ts';
 import { go } from '../nav.ts';
@@ -22,7 +23,7 @@ interface Tile {
 export const TILES: Tile[] = [
   { id: 'home', name: 'Home', icon: 'home', symbol: 'home' },
   { id: 'today', name: 'Today', icon: 'today', symbol: 'sun' },
-  { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox', area: 'inbox' },
+  { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox' },
   { id: 'tickets', name: 'Tickets', icon: 'tickets', symbol: 'ticket', area: 'tickets' },
   { id: 'team', name: 'Overview', icon: 'overview', symbol: 'overview', area: 'team' },
   { id: 'notes', name: 'Boards', icon: 'notes', symbol: 'note' },
@@ -31,7 +32,6 @@ export const TILES: Tile[] = [
 
 export function useMayOpen() {
   const levels: Partial<Record<AreaId, number>> = {
-    inbox: useLevel('inbox'),
     tickets: useLevel('tickets'),
     team: useLevel('team'),
   };
@@ -59,7 +59,7 @@ export function useTiles() {
 }
 /** How many things are waiting behind a tile. */
 export function useCount() {
-  const inbox = useBasil((s) => s.messages.length);
+  const inbox = useUnread();
   return (id: string) => (id === 'inbox' ? inbox : 0);
 }
 

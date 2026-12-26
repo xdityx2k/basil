@@ -53,7 +53,7 @@ const KINDS: Record<string, Kind> = {
   },
   sprint: { name: 'Sprint', about: 'How far along it is', icon: 'overview', sizes: ['m', 's'], app: 'tickets', Body: SprintWidget },
   projects: { name: 'Projects', about: 'How each one is going', icon: 'overview', sizes: ['m', 'l'], app: 'tickets', Body: ProjectsWidget },
-  inbox: { name: 'Inbox', about: 'New from WhatsApp and Figma', icon: 'inbox', sizes: ['s', 'm'], app: 'inbox', Body: InboxWidget },
+  inbox: { name: 'Inbox', about: 'New messages, and who they are from', icon: 'inbox', sizes: ['s', 'm'], app: 'inbox', Body: InboxWidget },
   board: { name: 'Board', about: 'The newest post-its', icon: 'notes', sizes: ['s', 'm'], app: 'notes', Body: BoardWidget },
 };
 /** The widgets this person may have. */

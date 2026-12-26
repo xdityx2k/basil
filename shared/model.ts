@@ -158,6 +158,32 @@ export interface Message {
   tags?: string[];
   fb?: string;
   order: number;
+  /** When it was sent, where the time was not only written down as words. */
+  at?: string;
+  /** The ticket it became, or was added to. It is then dealt with for everyone. */
+  made?: string;
+}
+/** One message between people. Those with the same `chat` make a conversation, and only the people in it ever see it. */
+export interface Letter {
+  id: string;
+  chat: string;
+  who: Who;
+  /** Everyone in it, the sender too. */
+  people: Who[];
+  subject?: string;
+  text: string;
+  /** Something in Basil that was shared with it: the same address a window would open. */
+  link?: string;
+  at: string;
+}
+/** What one person did with a conversation or a message in their own inbox. */
+export interface Mark {
+  id: string;
+  /** Read up to here. */
+  seen?: string;
+  /** Archived at this moment. Anything newer brings it back. */
+  done?: string;
+  star?: boolean;
 }
 export type BlockType = 'p' | 'h' | 'li' | 'todo' | 'q' | 'img';
 export interface Block {
@@ -305,6 +331,7 @@ export interface Shared {
   comments: Comment;
   goals: Goal;
   messages: Message;
+  letters: Letter;
   boards: BoardDoc;
   notes: Note;
   items: Item;
@@ -315,6 +342,7 @@ export interface Mine {
   mynotes: Note;
   myitems: Item;
   prefs: Pref;
+  marks: Mark;
 }
 export type Docs = Shared & Mine;
 export type Coll = keyof Docs;
@@ -328,11 +356,12 @@ export const SHARED = [
   'comments',
   'goals',
   'messages',
+  'letters',
   'boards',
   'notes',
   'items',
 ] as const satisfies (keyof Shared)[];
-export const MINE = ['tasks', 'mynotes', 'myitems', 'prefs'] as const satisfies (keyof Mine)[];
+export const MINE = ['tasks', 'mynotes', 'myitems', 'prefs', 'marks'] as const satisfies (keyof Mine)[];
 export const COLLS: readonly Coll[] = [...SHARED, ...MINE];
 export const isColl = (v: string): v is Coll => (COLLS as readonly string[]).includes(v);
 export const isMine = (v: Coll) => (MINE as readonly string[]).includes(v);
@@ -394,7 +423,7 @@ export function readAccess(v: unknown): Access {
   return access.tickets ? access : { ...access, reviews: 0, team: 0 };
 }
 
-const AREA_OF: Record<keyof Shared, AreaId> = {
+const AREA_OF: Record<Exclude<keyof Shared, 'letters'>, AreaId> = {
   tickets: 'tickets',
   tags: 'tickets',
   goals: 'tickets',
@@ -431,7 +460,9 @@ function boardFor(coll: Coll, doc: object, find: FindBoard) {
 }
 export function maySee(who: Actor, coll: Coll, doc: object, find: FindBoard) {
   if (isMine(coll)) return true;
-  if (!isOnBoard(coll)) return levelIn(who, AREA_OF[coll as keyof Shared]) > 0;
+  // Not even a super admin reads other people's conversations.
+  if (coll === 'letters') return (doc as Letter).people.includes(who.id);
+  if (!isOnBoard(coll)) return levelIn(who, AREA_OF[coll as keyof typeof AREA_OF]) > 0;
   const board = boardFor(coll, doc, find);
   return !!board && levelOn(who, board) > 0;
 }
@@ -439,6 +470,8 @@ export function maySee(who: Actor, coll: Coll, doc: object, find: FindBoard) {
 export function mayChange(who: Actor, coll: Coll, old: object | null, next: object | null, find: FindBoard) {
   if (isMine(coll)) return true;
   const sides = [old, next].filter((d) => !!d);
+  // Once sent, a message can be taken back but not rewritten.
+  if (coll === 'letters') return sides.length === 1 && (sides[0] as Letter).who === who.id && maySee(who, coll, sides[0]!, find);
   if (coll === 'boards') {
     if (!old && (next as BoardDoc).id !== TEAM_BOARD.id) return who.admin || who.access.board === 2;
     const board = (old as BoardDoc | null) ?? TEAM_BOARD;
@@ -449,7 +482,7 @@ export function mayChange(who: Actor, coll: Coll, old: object | null, next: obje
       const board = boardFor(coll, d, find);
       return !!board && levelOn(who, board) === 2;
     });
-  const level = levelIn(who, AREA_OF[coll as keyof Shared]);
+  const level = levelIn(who, AREA_OF[coll as keyof typeof AREA_OF]);
   // Everyone who sees a ticket can talk about it, in their own name. How the work is going is for the people doing it.
   if (coll === 'comments')
     return (

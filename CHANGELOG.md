@@ -1,5 +1,18 @@
 # Versions
 
+## 10
+
+- Inbox is rebuilt like a mail app: folders, people and services on the left, then the list, then what you are reading. It has search, unread, stars, sent and archive, and works from the keyboard (arrow keys, and E to archive).
+- Write to one person or several, with or without a subject. Answers arrive live, and someone who writes to you shows at the bottom of the screen wherever you are.
+- Only the people in a conversation can read it. A super admin can't either.
+- Send a ticket, an iteration or a project to someone. It shows as a card that opens it.
+- Any message can become a ticket or a task. What came from WhatsApp, Figma or Tomato is archived for everyone once it is a ticket, instead of disappearing, and links to the ticket.
+- People from other teams have the inbox too, for their conversations. The Inbox setting decides only who sees messages from outside.
+
+### Going from 9 to 10
+
+Nothing to do.
+
 ## 9
 
 - Every app opens in a window of its own, like on a Mac. Drag, resize, zoom, minimise and close them, with several open at once. Right-click a tile in the dock to close its app. Windows remember where you put them on each computer.

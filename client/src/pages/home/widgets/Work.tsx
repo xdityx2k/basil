@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { stageOf, TEAM_BOARD, type Ticket } from '../../../../../shared/model.ts';
 import { PAPERS } from '../../../data/board.ts';
+import { useThreads } from '../../../data/inbox.ts';
 import { usePerson } from '../../../data/people.ts';
 import { patch, useBasil } from '../../../data/store.ts';
 import { dayAway, dayOf, daysBetween } from '../../../data/time.ts';
@@ -170,21 +171,21 @@ export function ProjectsWidget({ size }: BodyProps) {
 }
 
 export function InboxWidget() {
-  const messages = useBasil((s) => s.messages).toSorted((a, b) => b.order - a.order);
-  const last = messages[0];
+  const waiting = useThreads().filter((t) => t.unread && !t.archived);
+  const last = waiting[0];
   const person = usePerson();
   return (
-    <button type="button" className="fill inbox-w" onClick={() => go('inbox')}>
+    <button type="button" className="fill inbox-w" onClick={() => go(last ? `inbox/${last.id}` : 'inbox')}>
       <span className="big">
-        {messages.length} <small>new</small>
+        {waiting.length} <small>new</small>
       </span>
       {last ? (
         <span className="says">
           <b className="one">{person(last.who).first}</b>
-          <span className="mut">{last.text}</span>
+          <span className="mut">{last.text || 'Shared something with you'}</span>
         </span>
       ) : (
-        <span className="mut">Nothing to sort.</span>
+        <span className="mut">You’re all caught up.</span>
       )}
     </button>
   );

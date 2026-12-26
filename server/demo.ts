@@ -11,7 +11,9 @@ export async function fillDemo(store: Store) {
   const day = new Date().toLocaleDateString('en-CA');
   return store.change(async (w) => {
     if ((await w.all('tickets')).length) return false;
-    for (const coll of SHARED)
+    for (const coll of SHARED) {
+      // The people in the examples have no accounts to talk with.
+      if (coll === 'letters') continue;
       for (const { id, ...x } of sample[coll] ?? []) {
         if (x.who) x.who = nameOf(x.who);
         if (x.by) x.by = nameOf(x.by);
@@ -21,6 +23,7 @@ export async function fillDemo(store: Store) {
         if (coll === 'goals') x.day = day;
         await w.save(coll, id, x);
       }
+    }
     return true;
   });
 }

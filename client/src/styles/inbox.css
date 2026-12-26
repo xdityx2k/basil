@@ -1,0 +1,293 @@
+/* folders, the list, and what you are reading */
+.mail.has-side {
+  grid-template-columns: 196px 304px minmax(0, 1fr);
+}
+.threads {
+  background: var(--bg);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+.windowed .threads .bar {
+  padding-inline-start: 20px;
+}
+.threads .find {
+  margin: 0 12px 8px;
+}
+.threads .scr {
+  padding: 0 8px 16px;
+}
+.threads .lit {
+  color: var(--blue);
+}
+.mailrow {
+  position: relative;
+}
+.mailrow .msg {
+  padding: 10px 12px 11px 16px;
+}
+.mailrow .msg.on {
+  background: light-dark(#e3eefc, #24364e);
+}
+.mailrow .msg b {
+  font-weight: 500;
+}
+.mailrow.unread .msg b {
+  font-weight: 650;
+}
+.mailrow.unread::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 5px;
+  top: 24px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+.mailrow time {
+  font-size: 12px;
+  transition: opacity 0.1s;
+}
+.mailrow .act {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+}
+@media (hover: hover) {
+  .mailrow:hover time {
+    opacity: 0;
+  }
+}
+.mailrow .row .sym,
+.starred .sym {
+  color: light-dark(#e09b00, #ffc83d);
+  fill: currentColor;
+}
+.subj {
+  font-weight: 500;
+}
+.more-n {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--fill2);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.mail .pane.mid {
+  flex: 1;
+}
+
+/* a conversation */
+.letters {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 20px 18px;
+}
+.dayline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 12px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mut);
+}
+.dayline::before,
+.dayline::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.letter {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  animation: rise 0.3s var(--ease);
+}
+.letter.follows {
+  padding-block: 3px;
+}
+.letter:hover {
+  background: var(--hover);
+}
+.letter header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.letter time {
+  font-size: 12px;
+}
+.letter p {
+  font-size: 15px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.letter > .menu-wrap {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+}
+.letter:is(:hover, :focus-within) > .menu-wrap .act,
+.letter .act[aria-expanded='true'] {
+  opacity: 1;
+}
+.reply {
+  padding: 0 20px 18px;
+}
+.reply > div {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 11px 8px 8px 14px;
+  border-radius: 17px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.14s;
+}
+.reply > div:focus-within {
+  box-shadow: inset 0 0 0 1.5px light-dark(#a7a7a4, #7a7a7a);
+}
+.reply .row {
+  margin: 6px 0 0 -8px;
+}
+
+/* something shared from Basil */
+.linkcard {
+  display: flex;
+  align-items: start;
+  gap: 4px;
+  max-width: 320px;
+  margin: 6px 0;
+}
+.linkcard > button:first-child {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  padding: 11px 13px 12px;
+  border-radius: 15px;
+  background: var(--pop);
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  transition: box-shadow 0.14s;
+}
+.linkcard > button:first-child:not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px light-dark(rgba(0, 0, 0, 0.24), rgba(255, 255, 255, 0.28));
+}
+.linkcard .mut {
+  font-size: 13px;
+}
+.lc-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lc-pic {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  margin: -11px -13px 9px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.lc-pic img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.linkcard.gone {
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--mut);
+}
+.post-send {
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* picking a ticket or project to share */
+.menu .sharing {
+  max-height: 264px;
+}
+
+/* a new message */
+.letter-new {
+  width: min(600px, 100%);
+}
+.letter-in {
+  display: grid;
+  gap: 12px;
+}
+.letter-in > :is(.tofield, .subject) {
+  min-height: 40px;
+  padding-bottom: 8px;
+  box-shadow: 0 1px 0 var(--line);
+}
+.letter-in .subject {
+  font-weight: 500;
+}
+.letter-in textarea {
+  min-height: 110px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.tofield {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.tofield > div {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tofield input {
+  flex: 1;
+  min-width: 90px;
+  height: 28px;
+}
+.token {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 4px;
+  border-radius: 14px;
+  font-weight: 500;
+  background: var(--fill2);
+}
+.to-people {
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 250px;
+  overflow: auto;
+}
+.to-people .on {
+  background: var(--fill);
+}
+@container win (max-width: 1100px) {
+  .mail.has-side {
+    grid-template-columns: 168px 264px minmax(0, 1fr);
+  }
+}
