@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type RefObject, type TextareaHTMLAttributes } from 'react';
 import { cx } from './basics.tsx';
 
-// Browsers that can size a text box to its text do it themselves (see "textarea" in style.css). Others are measured here.
+// Browsers that can size a text box to its text do it themselves (see "textarea" in styles/base.css). Others are measured here.
 const measured = !CSS.supports('field-sizing', 'content');
 
 export function useGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string) {

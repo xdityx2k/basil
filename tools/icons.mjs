@@ -23,7 +23,8 @@ const squircle = (() => {
 })();
 const ticket = (x, y, w, h) =>
   `M${x + 30} ${y}h${w - 60}a30 30 0 0 1 30 30v${h / 2 - 58}a28 28 0 0 0 0 56v${h / 2 - 58}a30 30 0 0 1 -30 30h${-(w - 60)}a30 30 0 0 1 -30 -30v${-(h / 2 - 58)}a28 28 0 0 0 0 -56v${-(h / 2 - 58)}a30 30 0 0 1 30 -30Z`;
-const bubble = 'M176 122h160a78 78 0 0 1 78 78v74a78 78 0 0 1-78 78h-76l-62 54c-12 10-26 4-26-12v-42a78 78 0 0 1-74-78v-74a78 78 0 0 1 78-78Z';
+const bubble =
+  'M176 122h160a78 78 0 0 1 78 78v74a78 78 0 0 1-78 78h-76l-62 54c-12 10-26 4-26-12v-42a78 78 0 0 1-74-78v-74a78 78 0 0 1 78-78Z';
 const cloud = 'M150 398a76 76 0 0 1-8-151a104 104 0 0 1 196-34a92 92 0 0 1 30 185Z';
 const leaf = 'M112 372C84 220 188 112 400 108C412 312 306 420 154 392Z';
 const spark = 'M256 96c14 104 56 146 160 160c-104 14-146 56-160 160c-14-104-56-146-160-160c104-14 146-56 160-160Z';
@@ -102,7 +103,11 @@ const ICONS = {
     '#dd2a1c',
     paint(circle(256, 284, 128), '#ff5a3c', '#b3120c') +
       glass('M256 176c40-22 142-24 142 96c0 88-70 138-142 138s-142-50-142-138c0-120 102-118 142-96Z', { top: 0.44, bottom: 0.1 }) +
-      paint('M256 190c-30 26-70 24-92 4c30-4 48-14 60-30c-14-10-22-26-22-44c24 4 42 16 54 34c12-18 30-30 54-34c0 18-8 34-22 44c12 16 30 26 60 30c-22 20-62 22-92-4Z', '#56c65a', '#1f7d32'),
+      paint(
+        'M256 190c-30 26-70 24-92 4c30-4 48-14 60-30c-14-10-22-26-22-44c24 4 42 16 54 34c12-18 30-30 54-34c0 18-8 34-22 44c12 16 30 26 60 30c-22 20-62 22-92-4Z',
+        '#56c65a',
+        '#1f7d32',
+      ),
   ],
   agents: ['#a7a2ff', '#5136e6', paint(circle(360, 158, 40), '#ffd2f1', '#ff83d2') + glass(spark, { top: 0.8, bottom: 0.3 })],
   whatsapp: [
@@ -126,7 +131,11 @@ const ICONS = {
   ],
 };
 
-const tile = ([from, to, inside]) => `<div class="tile" style="clip-path:path('${squircle}');background:linear-gradient(170deg,${from},${to})">
+const tile = ([
+  from,
+  to,
+  inside,
+]) => `<div class="tile" style="clip-path:path('${squircle}');background:linear-gradient(170deg,${from},${to})">
   <div class="layer" style="background:radial-gradient(110% 80% at 26% 0%,rgba(255,255,255,.42),transparent 62%)"></div>${inside}
   <svg viewBox="0 0 512 512"><defs><linearGradient id="r${++count}" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".3" stop-color="#fff" stop-opacity=".2"/><stop offset=".7" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient></defs><path d="${squircle}" fill="none" stroke="url(#r${count})" stroke-width="11"/></svg></div>`;
 

@@ -48,7 +48,7 @@ export function App() {
             {warning}
           </p>
         )}
-        {ready ? <Pages /> : <Loading />}
+        <div className="pages">{ready ? <Pages /> : <Loading />}</div>
       </main>
       {layout === 'dock' && <Dock on={tile} />}
       <PhoneBar on={tile} />
@@ -66,7 +66,6 @@ function useSpareTime() {
   }, []);
   return spare;
 }
-const Kept = ({ on, children }: { on: boolean; children: ReactNode }) => <Activity mode={on ? 'visible' : 'hidden'}>{children}</Activity>;
 
 const TodayPage = memo(Today);
 const InboxPage = memo(Inbox);
@@ -76,8 +75,13 @@ const TeamPage = memo(Team);
 const BoardPage = memo(Board);
 const SettingsPage = memo(Settings);
 
-/** The main screens stay built while they are out of sight, so switching between them only has to show one and hide another.
-    React keeps the hidden ones up to date when it has nothing better to do. */
+/** The main screens stay built and drawn, one on top of the other, and all but one are see-through. Switching only changes which one
+    you see, so there is nothing to build, load or draw. */
+const Screen = ({ on, children }: { on: boolean; children: ReactNode }) => (
+  <div className={cx('screen', on && 'on')} inert={!on}>
+    {children}
+  </div>
+);
 function Pages() {
   const { page, rest, round } = useRoute();
   const ticket = useTicket(page);
@@ -94,7 +98,7 @@ function Pages() {
     tickets: <TicketsPage />,
     reviews: <ReviewsPage tab={page === 'decisions' ? 'decisions' : 'reviews'} />,
     team: <TeamPage hour={hour} />,
-    notes: <BoardPage note={inside('notes')} />,
+    notes: <BoardPage on={main === 'notes'} note={inside('notes')} />,
     settings: <SettingsPage tab={inside('settings')} />,
   };
   const known = main in screens && mayOpen(main);
@@ -104,9 +108,9 @@ function Pages() {
         ([id, screen]) =>
           (spare || id === main) &&
           mayOpen(id) && (
-            <Kept key={id} on={id === main}>
+            <Screen key={id} on={id === main}>
               {screen}
-            </Kept>
+            </Screen>
           ),
       )}
       {ticket &&
@@ -135,14 +139,14 @@ function Overlays() {
   return (
     <>
       {(spare || draft) && (
-        <Kept on={!!draft}>
+        <Activity mode={draft ? 'visible' : 'hidden'}>
           <Compose key={fresh} draft={draft ?? EMPTY} />
-        </Kept>
+        </Activity>
       )}
       {(spare || searching) && (
-        <Kept on={searching}>
+        <Activity mode={searching ? 'visible' : 'hidden'}>
           <Search key={fresh} />
-        </Kept>
+        </Activity>
       )}
       <Toast />
     </>

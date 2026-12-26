@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Item, Note } from '../../../../shared/model.ts';
 import {
+  boardOf,
   makePage,
   NOTE_SIZE,
   PAGE_SIZE,
@@ -15,7 +16,7 @@ import {
   type BoardId,
 } from '../../data/board.ts';
 import { upload } from '../../data/pictures.ts';
-import { friendly, useLevel } from '../../data/store.ts';
+import { friendly, useBasil, useLevel } from '../../data/store.ts';
 import { compose, go, toast, useUi } from '../../nav.ts';
 import { Bar, cx, IconButton, Segments } from '../../parts/basics.tsx';
 import { FileInput } from '../../parts/FileInput.tsx';
@@ -51,21 +52,24 @@ const BOARDS = [
   { id: 'team', name: 'Team' },
 ] as const;
 
-/** `note` is something the address points at: a page opens beside the board, anything else is looked at. */
-export function Board({ note }: { note: string }) {
+/** `note` is something the address points at: a page opens beside the board, anything else is looked at.
+    `on` is whether this is the screen you see. It listens to the keyboard only then. */
+export function Board({ note, on }: { note: string; on: boolean }) {
   const teamLevel = useLevel('board');
   const wanted = useDesk((s) => s.board);
   const board: BoardId = teamLevel ? wanted : 'mine';
   const mayChange = board === 'mine' || teamLevel === 2;
   const page = usePages(board).find((n) => n.id === note);
+  // Null until it has arrived, which can be a moment after the board opens.
+  const where = useBasil(() => note && boardOf(note));
   useEffect(() => {
-    if (note) lookAt(note);
-  }, [note]);
+    if (where) lookAt(note);
+  }, [note, where]);
   return (
     <>
       <Bar title="Notes">{teamLevel > 0 && <Segments label="Board" value={board} options={BOARDS} onChange={openBoard} />}</Bar>
       <div className="wall">
-        <Surface key={board} board={board} mayChange={mayChange} />
+        <Surface key={board} board={board} mayChange={mayChange} on={on} />
         {mayChange && <Tools />}
         {page && (
           <aside className="drawer">
@@ -77,7 +81,7 @@ export function Board({ note }: { note: string }) {
   );
 }
 
-function Surface({ board, mayChange }: { board: BoardId; mayChange: boolean }) {
+function Surface({ board, mayChange, on }: { board: BoardId; mayChange: boolean; on: boolean }) {
   const items = useItems(board);
   const pages = placePages(usePages(board));
   const { tool, ink, chosen, editing } = useDesk();
@@ -92,8 +96,8 @@ function Surface({ board, mayChange }: { board: BoardId; mayChange: boolean }) {
     if (!cameras[board].placed) cameras[board].fit(boxes());
   }, [board, isEmpty]);
   useEffect(() => listen({ surface: surface.current!, frame: frame.current!, line: line.current! }, mayChange), [mayChange]);
-  useKeys(mayChange);
-  usePaste(mayChange);
+  useKeys(on, mayChange);
+  usePaste(on, mayChange);
 
   return (
     <div
@@ -155,8 +159,9 @@ const isListening = (e: Event) =>
   !isTyping(e) && !useUi.getState().draft && !useUi.getState().searching && !document.querySelector('.drawer');
 const COPIED = 'application/x-basil-board';
 
-function usePaste(mayChange: boolean) {
+function usePaste(on: boolean, mayChange: boolean) {
   useEffect(() => {
+    if (!on) return;
     const onCopy = (e: ClipboardEvent) => {
       const { chosen } = desk();
       if (!isListening(e) || !chosen.length) return;
@@ -184,13 +189,14 @@ function usePaste(mayChange: boolean) {
       document.removeEventListener('copy', onCopy);
       document.removeEventListener('paste', onPaste);
     };
-  }, [mayChange]);
+  }, [on, mayChange]);
 }
 
 const TOOL_KEYS: Record<string, Tool> = { v: 'select', h: 'hand', n: 'note', t: 'text', p: 'pen', s: 'sticker' };
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-function useKeys(mayChange: boolean) {
+function useKeys(on: boolean, mayChange: boolean) {
   useEffect(() => {
+    if (!on) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (!isListening(e) || e.altKey) return;
       const { chosen } = desk();
@@ -221,7 +227,7 @@ function useKeys(mayChange: boolean) {
     };
     addEventListener('keydown', onKeyDown);
     return () => removeEventListener('keydown', onKeyDown);
-  }, [mayChange]);
+  }, [on, mayChange]);
 }
 function removeAndSay(ids: string[]) {
   remove(ids);

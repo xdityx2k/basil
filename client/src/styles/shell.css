@@ -229,6 +229,30 @@
   margin-top: 12px;
 }
 
+/* The main screens lie on top of each other, each on a layer of its own that stays drawn. */
+.pages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-height: 0;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  will-change: opacity;
+}
+.screen.on {
+  z-index: 1;
+}
+.screen:not(.on) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* the shared top strip and scroll area */
 .bar {
   flex: none;
@@ -281,9 +305,6 @@
 button,
 .card {
   touch-action: manipulation;
-}
-.ni time {
-  margin-inline-end: 4px;
 }
 .rnd.new .pic::after {
   display: none;

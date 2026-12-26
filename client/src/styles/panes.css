@@ -38,7 +38,6 @@
   padding: 30px;
   text-align: center;
 }
-.ni,
 .msg,
 .sn {
   width: 100%;
@@ -47,21 +46,12 @@
   display: grid;
   gap: 1px;
 }
-.ni:hover,
 .msg:hover,
 .sn:hover {
   background: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.05));
 }
-:is(.ni, .msg, .sn).on {
+:is(.msg, .sn).on {
   background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
-}
-.ni b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ni .mut {
-  font-size: 13px;
 }
 .msg {
   display: flex;

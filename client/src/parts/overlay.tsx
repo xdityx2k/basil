@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useUi } from '../nav.ts';
 import { cx } from './basics.tsx';
 import { Symbol } from './icons.tsx';
@@ -38,12 +39,13 @@ export function Sheet({
       (e.shiftKey ? last : first)?.focus();
     }
   };
-  return (
+  return createPortal(
     <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKeyDown}>
       <div className={cx('sheet', className)} ref={box} role="dialog" aria-modal="true" aria-label={label}>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

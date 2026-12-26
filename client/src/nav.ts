@@ -7,6 +7,7 @@ import type { StageId, Task, TeamId, Who } from '../../shared/model.ts';
 const inAddress = () => decodeURIComponent(location.hash.slice(1)) || 'today';
 let route = inAddress();
 let pending: number | undefined;
+let written = '';
 const listeners = new Set<() => void>();
 const show = (to: string) => {
   route = to;
@@ -15,7 +16,7 @@ const show = (to: string) => {
 const writeAddress = () => {
   clearTimeout(pending);
   pending = undefined;
-  if (inAddress() !== route) location.hash = route;
+  if (inAddress() !== route) location.hash = written = route;
 };
 export function go(to: string) {
   if (to === route) return;
@@ -24,7 +25,12 @@ export function go(to: string) {
   pending = window.setTimeout(writeAddress, 250);
 }
 addEventListener('hashchange', () => {
-  if (pending === undefined && inAddress() !== route) show(inAddress());
+  const to = inAddress();
+  // News of an address written here can arrive after you have already moved on.
+  if (to === route || (pending !== undefined && to === written)) return;
+  clearTimeout(pending);
+  pending = undefined;
+  show(to);
 });
 export const here = () => route;
 const listen = (f: () => void) => {

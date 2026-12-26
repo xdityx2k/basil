@@ -1,5 +1,16 @@
 # Versions
 
+## 5
+
+- Team: a chart of who is working on what, how long each ticket has spent in each stage, and what nobody has picked up.
+- Tickets are picked up or not picked up. Moving one out of Brief picks it up.
+- Tickets say which team asked. Other teams can send requests and follow them.
+- Notes is a board with post-its, pages, text, drawing, pictures and stickers. Earlier notes appear on it as pages.
+- A super admin chooses what each person can see and change, area by area.
+- A sidebar layout as well as the dock. New and Search moved from the dock to the top corner.
+- New icons with a liquid glass look.
+- Screens stay drawn, so switching between them takes about a quarter of the drawing work. New and Search are ready before they open.
+
 ## 4
 
 - Switching screens is about ten times quicker. The six main screens stay ready in the background.

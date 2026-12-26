@@ -185,7 +185,8 @@ export function receive<C extends Coll>(coll: C, docs: Docs[C][]) {
       .filter((x) => isSaving(coll, x.id))
       .map((x) => [x.id, x]),
   );
-  const fresh = docs.map((x) => mine.get(x.id) ?? x);
+  // Something deleted here a moment ago must not come back while its deletion is still being saved.
+  const fresh = docs.flatMap((x) => (isSaving(coll, x.id) ? (mine.get(x.id) ?? []) : x));
   const old = listOf(coll);
   const next = reuse(old, [...fresh, ...[...mine.values()].filter((m) => !docs.some((x) => x.id === m.id))]);
   if (next !== old) setList(coll, next);

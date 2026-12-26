@@ -373,3 +373,34 @@ test('changes made at the same moment all survive', async () => {
   const t = await basil.store.get('tickets', 'same0');
   assert.deepEqual([t!.title, t!.brief], ['New title', 'New brief']);
 });
+
+test('each person sees and changes only what a super admin allows', async () => {
+  const access = { tickets: 1, reviews: 1, board: 0, inbox: 0, team: 0 };
+  const { token } = (await boss('POST', '/api/invites', { team: 'marketing', access })).body;
+  const joined = await nobody('POST', '/api/join', { token, name: 'Rhea', email: 'rhea@example.com', password: 'battery staple' });
+  const rhea = as(joined.cookie);
+  await boss('PUT', '/api/docs/items/i1', { kind: 'note', x: 0, y: 0, w: 200, h: 200, z: 1, text: 'Team only' });
+
+  const { docs, me } = (await rhea('GET', '/api/state')).body;
+  assert.equal(me.team, 'marketing');
+  assert.ok(docs.tickets.length);
+  assert.ok(!docs.items?.length && !docs.messages?.length);
+
+  // She may ask for work, and correct what she asked for until a designer has it. Nothing else.
+  const ask = '/api/docs/tickets/ask-1';
+  const at = new Date().toISOString();
+  const statusOf = async (method: string, url: string, body?: unknown) => (await rhea(method, url, body)).status;
+  assert.equal(await statusOf('PUT', ask, { title: 'Poster', stage: 'brief', who: '', picked: null, from: 'marketing', at }), 200);
+  assert.equal(await statusOf('PATCH', ask, { title: 'Big poster' }), 200);
+  assert.equal(await statusOf('PATCH', ask, { stage: 'done' }), 403);
+  assert.equal(await statusOf('PATCH', '/api/docs/tickets/a', { title: 'Mine now' }), 403);
+  assert.equal(await statusOf('PUT', '/api/docs/items/i2', { kind: 'note' }), 403);
+  await boss('PATCH', ask, { who: bossId, picked: at });
+  assert.equal(await statusOf('PATCH', ask, { title: 'Too late' }), 403);
+  assert.equal(await statusOf('DELETE', ask), 403);
+
+  // A change of access counts at once.
+  await boss('PATCH', `/api/people/${me.id}`, { access: { ...access, board: 2 } });
+  assert.equal(await statusOf('PUT', '/api/docs/items/i2', { kind: 'note', text: 'Hello' }), 200);
+  assert.equal((await rhea('GET', '/api/state')).body.docs.items.length, 2);
+});

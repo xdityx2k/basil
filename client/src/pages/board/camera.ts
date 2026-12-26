@@ -61,7 +61,9 @@ export class Camera {
     const { left, top, width, height } = this.#view;
     return this.toWorld(left + width / 2, top + height / 2);
   }
+  /** Always true before the board has been on screen, because opening it shows everything anyway. */
   sees({ x, y, w, h }: Box) {
+    if (!this.#surface) return true;
     const { left, top, right, bottom } = this.#view;
     const [a, b] = [this.toWorld(left, top), this.toWorld(right, bottom)];
     return x + w / 2 > a.x && x + w / 2 < b.x && y + h / 2 > a.y && y + h / 2 < b.y;

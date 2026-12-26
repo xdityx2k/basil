@@ -180,7 +180,7 @@
   .two .list .tags {
     margin-inline-start: 34px;
   }
-  .win:not(.full) > .bar .t > .mut {
+  .win:not(.full) .bar .t > .mut {
     display: none;
   }
   .shots.strip .pic {
@@ -322,6 +322,10 @@
   .work .name {
     left: 0 !important;
     right: 0 !important;
+    z-index: 1;
+  }
+  .work .name > * {
+    background: var(--bg);
   }
   .queue .tag {
     display: none;

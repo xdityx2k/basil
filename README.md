@@ -1,6 +1,6 @@
 # Basil
 
-A tracker for the design team: goals, private tasks and notes, tickets, design reviews with comments from Figma, and a log of every decision.
+A tracker for the design team: goals, private tasks, tickets and requests from other teams, design reviews with comments from Figma, a log of every decision, a chart of who is working on what, and a board for notes.
 
 | Part      | Built with                                   |
 | --------- | -------------------------------------------- |
@@ -44,16 +44,15 @@ Or, with your own PostgreSQL: `npm ci && npm run build`, set `DATABASE_URL`, the
 
 Every version is a tag in this repository. `git checkout v2` shows version 2 as it was, and `CHANGELOG.md` says what changed. Version 2 kept its data in SQLite, so going back to it starts with an empty database.
 
-## Roles
+## Roles and access
 
-|                                                         | User | Super admin |
-| ------------------------------------------------------- | ---- | ----------- |
-| Tickets, reviews, tags, goals, team notes               | yes  | yes         |
-| Remove a team note someone else wrote                   | no   | yes         |
-| Invite, change roles, remove access, new password links | no   | yes         |
-| Connect agents                                          | no   | yes         |
+There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a page someone else wrote on the team's board.
 
-Tasks and "Only you" notes are never sent to anyone else, a super admin included. They are readable in the database file.
+For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Team board, Inbox and Team. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use.
+
+People in other teams can still ask for a design when tickets are look-only. They can create a request, and a designer picks it up.
+
+Private tasks and the "Only you" board are never sent to anyone else, a super admin included. They are readable in the database file.
 
 There is no email sending. Invite and new password links are copied from Settings and sent by hand.
 
@@ -101,9 +100,11 @@ server/tomato.ts       tickets to and from Tomato
 server/mcp.ts          tools for agents
 client/src/data/       the store every screen reads, and how it saves
 client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
-client/src/parts/      the dock and the small shared pieces
+client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each screen
-client/public/icons/   the 3D icons
+client/src/pages/board/  the notes board: camera, gestures, stickers
+client/src/styles/     one file for each part of the interface
+client/public/icons/   the glass icons, drawn by tools/icons.mjs
 ```
 
 ## Keep it fast
@@ -111,5 +112,8 @@ client/public/icons/   the 3D icons
 - No `backdrop-filter`, `mix-blend-mode` or animated shadows. The dock only looks like glass. Blurring behind it was what made version 2 lag.
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
-- The six main screens stay mounted inside React's `Activity` (`client/src/App.tsx`). Their effects stop while they are hidden.
+- The main screens stay drawn, stacked on top of each other, and only the front one is visible (`Screen` in `client/src/App.tsx`). Switching changes one opacity.
+- New and Search are built before anyone opens them.
+- The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
+- The glass in the icons is drawn once, ahead of time. To redraw them: `npm i -D playwright && npx playwright install chromium && npm run icons`.
