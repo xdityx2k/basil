@@ -5,7 +5,7 @@ import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf, longDay } from '../data/time.ts';
 import { ensureTag, inOrder } from '../data/work.ts';
-import { compose, go, press } from '../nav.ts';
+import { compose, go, press, useRoute } from '../nav.ts';
 import { AddLine, Avatar, Corner, cx, IconButton, plural, Ring, Tag } from '../parts/basics.tsx';
 import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
 import { LAYOUTS, THEMES } from '../parts/MeMenu.tsx';
@@ -35,7 +35,8 @@ const TABS: Tab[][] = [
 ];
 const YOU: Tab = { id: 'you', name: 'Account', icon: 'person', tint: '#8e8e93', Page: You };
 
-export function Settings({ tab }: { tab: string }) {
+export function Settings() {
+  const tab = useRoute().rest;
   const current = [...TABS.flat(), YOU].find((t) => t.id === tab) ?? TABS[0]![0]!;
   const me = useBasil((s) => s.me);
   const admin = useBasil((s) => s.admin);

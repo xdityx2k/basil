@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { create } from 'zustand';
 import { pickedAt, type Project, type Sprint, type Ticket } from '../../../shared/model.ts';
+import { useHour } from '../data/clock.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { ago, dayMonth, shortDate, span } from '../data/time.ts';
 import { coverOf, isActive, isWaiting, roundsOf, sprintsNow, turnsOf, useFeedback, useGoing, useProject, useRounds } from '../data/work.ts';
-import { go, press } from '../nav.ts';
+import { go, press, useRoute } from '../nav.ts';
 import { Avatar, Avatars, Bar, cx, HealthMark, Picture, plural, ProjectMark, Ring, Segments, StageBar } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { PickUpButton } from '../parts/PickedUp.tsx';
@@ -25,7 +26,9 @@ const VIEWS: { id: View; name: string }[] = [
 /** Kept while Basil is open. Decisions have an address of their own. */
 const useView = create<{ view: View }>()(() => ({ view: 'now' }));
 
-export function Overview({ hour, decisions }: { hour: number; decisions: boolean }) {
+export function Overview() {
+  const decisions = useRoute().page === 'decisions';
+  const hour = useHour();
   const kept = useView((s) => s.view);
   const view = decisions ? 'decisions' : kept;
   const [query, setQuery] = useState('');

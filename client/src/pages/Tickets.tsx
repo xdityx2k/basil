@@ -1,11 +1,12 @@
 import { Fragment, memo, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { STAGES, TEAMS, type Sprint, type TeamId, type Ticket } from '../../../shared/model.ts';
+import { useWindowed } from '../data/look.ts';
 import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf, daysBetween } from '../data/time.ts';
 import { coverOf, inOrder, isWaiting, sprintsIn, useGoing, useProject, useRounds } from '../data/work.ts';
-import { compose, go, press } from '../nav.ts';
+import { compose, go, press, useRoute } from '../nav.ts';
 import {
   Avatar,
   Bar,
@@ -65,6 +66,8 @@ export function Tickets() {
   const all = useBasil((s) => s.tickets);
   const sprints = useBasil((s) => s.sprints);
   const sprint = sprints.find((s) => s.id === scope);
+  const windowed = useWindowed();
+  const name = nameOf(scope, sprint);
   const inScope = sprint ? all.filter((t) => t.sprint === sprint.id) : scope === 'none' ? all.filter((t) => !t.sprint) : all;
   const shown = inScope
     .filter(
@@ -80,7 +83,7 @@ export function Tickets() {
   const empty = inScope.length ? 'No tickets match.' : sprint ? 'Nothing in this sprint yet.' : 'No tickets here yet.';
   return (
     <>
-      <Bar start={<ScopePicker sprint={sprint} scope={scope} />}>
+      <Bar start={windowed ? <h1>{name}</h1> : <ScopeMenu name={name} />}>
         <Filter />
         {view === 'list' && (
           <Menu
@@ -142,84 +145,89 @@ const MAKE = [
   { kind: 'project', name: 'New project' },
   { kind: 'sprint', name: 'New sprint' },
 ] as const;
-function ScopePicker({ sprint, scope }: { sprint?: Sprint; scope: Scope }) {
+const nameOf = (scope: Scope, sprint?: Sprint) => sprint?.name ?? (scope === 'none' ? 'Not in a sprint' : 'All tickets');
+
+/** Everything tickets can be in, to pick from: a list beside them in a window, a menu where there is less room. */
+export function Places({ onPick }: { onPick?: () => void }) {
+  const { page, rest } = useRoute();
+  const scope = useView((s) => s.scope);
   const sprints = useBasil((s) => s.sprints);
   const mayMake = useLevel('tickets') === 2;
   const projects = useBasil((s) => s.projects).filter((p) => !p.done);
   // One in a finished project would be nowhere to be found otherwise.
   const alone = inOrder(sprints.filter((s) => !projects.some((p) => p.id === s.project)));
   const today = dayOf();
-  const name = sprint?.name ?? (scope === 'none' ? 'Not in a sprint' : 'All tickets');
-  const word = (s: Sprint) => (s.to < today ? 'Ended' : s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`);
+  const word = (s: Sprint) => (s.to < today ? 'Ended' : s.from <= today ? 'Now' : dayMonth(s.from));
+  const pick = (next: Scope) => () => {
+    useView.setState({ scope: next });
+    go('tickets');
+    onPick?.();
+  };
+  const isOn = (id: Scope) => page === 'tickets' && scope === id;
+  const item = (s: Sprint, nested: boolean) => (
+    <MenuItem key={s.id} nested={nested} on={isOn(s.id)} onClick={pick(s.id)}>
+      <Symbol name="sprint" size={16} />
+      <span className="one">{s.name}</span>
+      <span className="mut when">{word(s)}</span>
+    </MenuItem>
+  );
   return (
-    <Menu
-      className="title-menu"
-      label={`Showing ${name}`}
-      button={
-        <>
-          <h1>{name}</h1>
-          <Symbol name="down" size={14} />
-        </>
-      }
-    >
-      {(close) => {
-        const pick = (next: Scope) => () => {
-          useView.setState({ scope: next });
-          close();
-        };
-        const item = (s: Sprint, nested: boolean) => (
-          <MenuItem key={s.id} nested={nested} on={s === sprint} onClick={pick(s.id)}>
-            <Symbol name="sprint" size={16} />
-            {s.name}
-            <span className="mut">{word(s)}</span>
+    <>
+      <ul>
+        <MenuItem on={isOn('all')} onClick={pick('all')}>
+          <Symbol name="ticket" size={16} />
+          All tickets
+        </MenuItem>
+        {sprints.length > 0 && (
+          <MenuItem on={isOn('none')} onClick={pick('none')}>
+            <Symbol name="page" size={16} />
+            Not in a sprint
           </MenuItem>
-        );
-        return (
-          <>
-            <ul>
-              <MenuItem on={!sprint && scope !== 'none'} onClick={pick('all')}>
-                All tickets
-              </MenuItem>
-            </ul>
-            {projects.length > 0 && <h3>Projects</h3>}
-            <ul>
-              {projects.map((p) => (
-                <Fragment key={p.id}>
-                  <MenuItem onClick={() => (go(`projects/${p.id}`), close())}>
-                    <ProjectMark project={p} />
-                    {p.name}
-                  </MenuItem>
-                  {sprintsIn(sprints, p.id)
-                    .toReversed()
-                    .map((s) => item(s, true))}
-                </Fragment>
-              ))}
-            </ul>
-            {sprints.length > 0 && <h3>Sprints</h3>}
-            <ul>
-              {alone.toReversed().map((s) => item(s, false))}
-              {sprints.length > 0 && (
-                <MenuItem on={scope === 'none'} onClick={pick('none')}>
-                  Not in a sprint
-                </MenuItem>
-              )}
-            </ul>
-            {mayMake && (
-              <ul className="last">
-                {MAKE.map(({ kind, name }) => (
-                  <MenuItem key={kind} onClick={() => (close(), compose({ kind }))}>
-                    <Symbol name="plus" size={16} />
-                    {name}
-                  </MenuItem>
-                ))}
-              </ul>
-            )}
-          </>
-        );
-      }}
-    </Menu>
+        )}
+      </ul>
+      {projects.length > 0 && <h3>Projects</h3>}
+      <ul>
+        {projects.map((p) => (
+          <Fragment key={p.id}>
+            <MenuItem on={page === 'projects' && rest === p.id} onClick={() => (go(`projects/${p.id}`), onPick?.())}>
+              <ProjectMark project={p} />
+              <span className="one">{p.name}</span>
+            </MenuItem>
+            {sprintsIn(sprints, p.id)
+              .toReversed()
+              .map((s) => item(s, true))}
+          </Fragment>
+        ))}
+      </ul>
+      {alone.length > 0 && <h3>Sprints</h3>}
+      <ul>{alone.toReversed().map((s) => item(s, false))}</ul>
+      {mayMake && (
+        <ul className="last">
+          {MAKE.map(({ kind, name }) => (
+            <MenuItem key={kind} onClick={() => (onPick?.(), compose({ kind }))}>
+              <Symbol name="plus" size={16} />
+              {name}
+            </MenuItem>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
+const ScopeMenu = ({ name }: { name: string }) => (
+  <Menu
+    className="title-menu"
+    label={`Showing ${name}`}
+    button={
+      <>
+        <h1>{name}</h1>
+        <Symbol name="down" size={14} />
+      </>
+    }
+  >
+    {(close) => <Places onPick={close} />}
+  </Menu>
+);
 /** "Starts in 3 days", "5 days left", "Ended 2 Jan". */
 export function sprintWord(s: Sprint, today = dayOf()) {
   if (s.from > today) return `Starts in ${plural(daysBetween(today, s.from), 'day')}`;

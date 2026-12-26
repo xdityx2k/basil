@@ -5,7 +5,7 @@ import { personIn, usePerson } from '../data/people.ts';
 import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { stamp } from '../data/time.ts';
 import { addFeedback, addRound, addTask, makeTicket, newId, parseChat, roundsOf } from '../data/work.ts';
-import { go, press, toast } from '../nav.ts';
+import { go, press, toast, useRoute } from '../nav.ts';
 import { Avatar, Corner, cx, IconButton, plural, Switch } from '../parts/basics.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
@@ -16,7 +16,8 @@ import { isWide } from '../parts/wide.ts';
 const ICONS: Record<string, string> = { WhatsApp: 'whatsapp', Figma: 'figma', Tomato: 'tomato', Agent: 'agents' };
 const titleOf = (text: string) => text.split('\n')[0]!.slice(0, 70);
 
-export function Inbox({ id }: { id: string }) {
+export function Inbox() {
+  const id = useRoute().rest;
   const messages = useBasil((s) => s.messages).toSorted((a, b) => b.order - a.order);
   const person = usePerson();
   const [pasting, setPasting] = useState(false);

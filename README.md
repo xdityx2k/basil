@@ -115,9 +115,10 @@ server/spotify.ts      what each person is playing
 shared/pet.ts          how the pet eats, grows and gets hungry
 client/src/data/       the store every screen reads, and how it saves
 client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
-client/src/parts/      the dock, the sidebar and the small shared pieces
-client/src/pages/      one file for each screen
-client/src/pages/home/  the home screen: widgets, the pet, paper toss
+client/src/windows.ts  which windows are open, where they are and what each one shows
+client/src/parts/      windows, the menu bar, the dock, the sidebar and the small shared pieces
+client/src/pages/      one file for each app or screen
+client/src/pages/home/  the desktop: widgets, the pet, paper toss
 client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
 client/src/styles/     one file for each part of the interface
 client/public/icons/   the dock icons, drawn by tools/icons.mjs
@@ -129,7 +130,7 @@ client/public/icons/   the dock icons, drawn by tools/icons.mjs
 - Animate `transform` and `opacity` only. The dock's wave sets one transform for each tile, once a frame.
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
-- The main screens stay drawn, stacked on top of each other, and only the front one is visible (`Screen` in `client/src/App.tsx`). Switching changes one opacity.
+- Every app stays built while its window is closed (`Windows` in `client/src/App.tsx`), so opening one only has to show it. Moving a window changes one transform (`client/src/parts/Window.tsx`).
 - New and Search are built before anyone opens them.
 - The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
 - Three.js, the pet and the paper toss load only when their widgets are on the home screen, and stop drawing when a window covers them.

@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
+import { useDark } from '../../../data/look.ts';
 import { get, put, useBasil } from '../../../data/store.ts';
 import { cx } from '../../../parts/basics.tsx';
 import { Symbol } from '../../../parts/icons.tsx';
-import type { BodyProps } from '../kinds.tsx';
-import type { TossGame } from '../toss/game.ts';
-import { useDark, useStage } from '../useStage.ts';
+import { TossGame } from '../toss/game.ts';
 
 const best = () => get().prefs.find((p) => p.id === 'toss')?.best ?? 0;
 /** Saving waits until a run is over, or this long after the last hit. */
 const SOON = 4000;
 
-export function TossWidget({ on }: BodyProps) {
+export function TossWidget() {
   const [wind, setWind] = useState(0);
   const [streak, setStreak] = useState(0);
   const [thrown, setThrown] = useState(false);
   const [said, setSaid] = useState<{ hit: boolean; n: number }>();
   const record = useBasil((s) => s.prefs.find((p) => p.id === 'toss')?.best ?? 0);
   const run = useRef(0);
-  const { canvas, stage, failed } = useStage<TossGame>(on, async (el) => {
-    const { TossGame } = await import('../toss/game.ts');
-    return new TossGame(el, {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const game = useRef<TossGame>(null);
+  const dark = useDark();
+  useEffect(() => {
+    const el = canvas.current!;
+    const playing = new TossGame(el, {
       onWind: setWind,
       onThrow: () => setThrown(true),
       onLand(hit) {
@@ -28,9 +30,15 @@ export function TossWidget({ on }: BodyProps) {
         setSaid((s) => ({ hit, n: (s?.n ?? 0) + 1 }));
       },
     });
-  });
-  const dark = useDark();
-  useEffect(() => stage?.look(dark), [stage, dark]);
+    game.current = playing;
+    const watch = new ResizeObserver(() => playing.resize());
+    watch.observe(el);
+    return () => {
+      watch.disconnect();
+      playing.free();
+    };
+  }, []);
+  useEffect(() => game.current!.look(dark), [dark]);
   useEffect(() => {
     if (streak <= best()) return;
     const save = setTimeout(() => put('prefs', { id: 'toss', best: streak }), SOON);
@@ -41,16 +49,18 @@ export function TossWidget({ on }: BodyProps) {
     };
   }, [streak, canvas]);
 
-  if (failed)
-    return (
-      <div className="w-ask">
-        <p>Paper toss needs 3D graphics.</p>
-        <span className="mut">They are switched off in this browser.</span>
-      </div>
-    );
   return (
     <div className="toss" data-still>
-      <canvas ref={canvas} aria-label="Paper toss. Flick upwards to throw." />
+      <canvas
+        ref={canvas}
+        tabIndex={0}
+        aria-label="Paper toss. Flick upwards to throw, or press Space to throw straight ahead."
+        onKeyDown={(e) => {
+          if (e.key !== ' ') return;
+          e.preventDefault();
+          game.current!.throwAt(0);
+        }}
+      />
       <span className="score">
         <b key={streak}>{streak}</b>
         <span>Best {Math.max(record, streak)}</span>
@@ -63,10 +73,10 @@ export function TossWidget({ on }: BodyProps) {
       </span>
       {said && (
         <strong key={said.n} className={cx('call', said.hit && 'hit')} role="status">
-          {said.hit ? (streak > 1 ? `${streak} in a row` : 'In') : 'Missed'}
+          {said.hit ? (streak > 1 ? `${streak} in a row` : 'In!') : 'Missed'}
         </strong>
       )}
-      {!thrown && <span className="w-hint">Flick the paper up. Mind the wind.</span>}
+      {!thrown && <span className="w-hint">Drag up and let go. Aim into the wind.</span>}
     </div>
   );
 }

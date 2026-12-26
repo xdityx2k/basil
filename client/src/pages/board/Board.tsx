@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { TEAM_BOARD, type BoardDoc } from '../../../../shared/model.ts';
 import { boardWith, MINE, placePages, saveBoard, useBoards, useThings } from '../../data/board.ts';
 import { useBasil } from '../../data/store.ts';
-import { go } from '../../nav.ts';
+import { go, useRoute } from '../../nav.ts';
+import { useFront } from '../../windows.ts';
 import { Bar, cx } from '../../parts/basics.tsx';
 import { Symbol } from '../../parts/icons.tsx';
 import { Editable } from '../../parts/text.tsx';
@@ -20,9 +21,11 @@ import { Page, Thing } from './Things.tsx';
 import { Tools } from './Tools.tsx';
 import { Zoom } from './Zoom.tsx';
 
-/** `place` is a board, or something on one: a page opens beside its board, anything else is looked at.
-    `on` is whether this is the screen you see. It listens to the keyboard only then. */
-export function Boards({ place, on }: { place: string; on: boolean }) {
+/** The place in the address is a board, or something on one: a page opens beside its board, anything else is looked at. */
+export function Boards() {
+  const place = useRoute().rest;
+  // It listens to the keyboard only while its window is in front.
+  const on = useFront() === 'notes';
   const boards = useBoards();
   // Null until it has arrived, which can be a moment after the board opens.
   const holder = useBasil(() => (place ? boardWith(place) : null));

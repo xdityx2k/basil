@@ -1,5 +1,5 @@
 // The pet and its food. Everything you report as done lands in its bowl, and a bigger piece of work is a bigger meal.
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent } from 'react';
 import { PETS, type PetKind, type Size } from '../../../../../shared/model.ts';
 import { moodOf, SIZES, type Mood } from '../../../../../shared/pet.ts';
 import { usePerson } from '../../../data/people.ts';
@@ -8,8 +8,7 @@ import { patch, put, useBasil } from '../../../data/store.ts';
 import { newId } from '../../../data/work.ts';
 import { cx, IconButton, Segments } from '../../../parts/basics.tsx';
 import type { BodyProps } from '../kinds.tsx';
-import type { PetStage } from '../pet/stage.ts';
-import { useStage } from '../useStage.ts';
+import { Bowl, Food, PetArt, type Doing } from '../pet/PetArt.tsx';
 
 const KIND_NAMES: Record<PetKind, string> = { cat: 'Cat', dog: 'Dog', rabbit: 'Rabbit', fox: 'Fox' };
 const NAMES: Record<PetKind, string> = { cat: 'Miso', dog: 'Biscuit', rabbit: 'Mochi', fox: 'Maple' };
@@ -37,7 +36,7 @@ function Adopt({ onDone }: { onDone: () => void }) {
       <div className="four" role="radiogroup" aria-label="Which pet">
         {PETS.map((k) => (
           <button type="button" key={k} role="radio" aria-checked={k === kind} aria-label={KIND_NAMES[k]} onClick={() => setKind(k)}>
-            <img src={`pets/${k}.webp`} alt="" draggable={false} />
+            <PetArt kind={k} />
           </button>
         ))}
       </div>
@@ -74,6 +73,13 @@ function useBody(on: boolean) {
   return bodyNow(pet);
 }
 
+/** How many bites a meal takes, and how long one is. */
+const BITES: Record<Size, number> = { 1: 4, 2: 6, 3: 9 };
+const BITE = 460;
+const FLIGHT = 620;
+const HAPPY = 1500;
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 function Living({ on, onChange }: { on: boolean; onChange: () => void }) {
   const pet = usePet()!;
   const body = useBody(on);
@@ -81,45 +87,98 @@ function Living({ on, onChange }: { on: boolean; onChange: () => void }) {
   const me = person(useBasil((s) => s.me)).id;
   const dishes = useDishes((who) => person(who).id === me);
   const [reporting, setReporting] = useState(false);
-  const asleep = isNight();
-  const { canvas, stage, failed } = useStage<PetStage>(on, async (el) => {
-    const { PetStage } = await import('../pet/stage.ts');
-    return new PetStage(el);
-  });
-  useEffect(() => void stage?.show(pet.kind), [stage, pet.kind]);
-  useEffect(() => stage?.feel({ weight: (body.weight - 50) / 50, full: body.full / 100, asleep }), [stage, body.weight, body.full, asleep]);
-  const toucher = useTouch(stage);
-
-  const feed = (d: Dish, from?: DOMRect) => {
-    const box = canvas.current?.getBoundingClientRect();
-    if (stage && box) {
-      const [x, y] = from ? [from.x + from.width / 2, from.y + from.height / 2] : [box.x + box.width / 2, box.bottom];
-      void stage.feed(d.size, { x: ((x - box.x) / box.width) * 2 - 1, y: 1 - ((y - box.y) / box.height) * 2 });
-    }
-    giveMeal(d);
-  };
+  const [doing, setDoing] = useState<Doing>('');
+  const [eating, setEating] = useState<Dish>();
+  /** How much is in the bowl, from 0 to 1. */
+  const [left, setLeft] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const flying = useRef<HTMLSpanElement>(null);
+  const { hearts, stroke } = useStroke();
   const mood = moodOf(body);
+  const asleep = isNight() && !doing;
+
+  /** The food flies into the bowl and is eaten bite by bite. The meal counts at once, so leaving early loses nothing. */
+  const feed = async (d: Dish, from?: DOMRect) => {
+    setEating(d);
+    setDoing('waiting');
+    const to = stage.current!.getBoundingClientRect();
+    const start = from ?? new DOMRect(to.x + to.width / 2, to.bottom + 30, 0, 0);
+    const [x, y] = [start.x + start.width / 2 - to.x - to.width / 2, start.y + start.height / 2 - to.bottom + 30];
+    flying.current?.animate(
+      [
+        { transform: `translate(${x}px, ${y}px) scale(0.7)`, opacity: 1 },
+        { transform: `translate(${x / 2}px, ${Math.min(y, 0) - 120}px) scale(1.25) rotate(150deg)`, opacity: 1, easing: 'ease-in' },
+        { transform: 'translate(0, -8px) scale(0.8) rotate(330deg)', opacity: 1 },
+      ],
+      { duration: FLIGHT, easing: 'ease-out' },
+    );
+    await wait(FLIGHT);
+    setLeft(1);
+    await wait(260);
+    setDoing('eating');
+    giveMeal(d);
+    const bites = BITES[d.size];
+    for (let i = 1; i <= bites; i++) {
+      await wait(BITE);
+      setLeft(1 - i / bites);
+    }
+    setDoing('happy');
+    await wait(HAPPY);
+    setDoing('');
+    setEating(undefined);
+  };
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--look-x', String(((e.clientX - box.x) / box.width) * 2 - 1));
+    e.currentTarget.style.setProperty('--look-y', String(((e.clientY - box.y) / box.height) * 2 - 0.9));
+    stroke(e);
+  };
   const shape = shapeWord(body.weight);
+  const state = asleep && mood !== 'starving' ? 'Asleep' : SAYS[mood];
   return (
     <div className="pet">
-      {failed ? (
-        <img className="still" src={`pets/${pet.kind}.webp`} alt="" draggable={false} />
-      ) : (
-        <canvas
-          ref={canvas}
-          data-still
-          aria-label={`${pet.name}, your ${KIND_NAMES[pet.kind].toLowerCase()}. Stroke it, or throw the ball.`}
-          {...toucher}
+      <div
+        className="stage"
+        ref={stage}
+        data-still
+        role="img"
+        aria-label={`${pet.name}, your ${KIND_NAMES[pet.kind].toLowerCase()}. ${state}.`}
+        onPointerMove={onMove}
+        onPointerDown={stroke}
+      >
+        <PetArt
+          kind={pet.kind}
+          weight={body.weight}
+          weak={mood === 'starving'}
+          asleep={asleep}
+          doing={hearts.length && !doing ? 'happy' : doing}
         />
-      )}
+        {(eating || mood === 'starving' || mood === 'hungry') && <Bowl kind={pet.kind} left={left} name={pet.name} />}
+        <span className="flying" ref={flying} style={{ opacity: 0 }}>
+          <Food kind={pet.kind} />
+        </span>
+        {doing === 'eating' &&
+          [-34, 28, -18, 40].map((to, i) => (
+            <i key={to} className="crumb" style={{ '--to': `${to}px`, animationDelay: `${0.3 + i * 0.11}s` } as CSSProperties} />
+          ))}
+        {(doing === 'happy' ? [-30, 6, 34] : hearts).map((to, i) => (
+          <i
+            key={to}
+            className="heart"
+            style={
+              { '--to': `${(to % 40) / 2}px`, left: `calc(50% + ${to % 60}px)`, top: 24, animationDelay: `${i * 0.12}s` } as CSSProperties
+            }
+          >
+            ♥
+          </i>
+        ))}
+        {asleep && <i className="zz">z</i>}
+      </div>
       <header>
         <button type="button" title="Change its name or kind" onClick={onChange}>
           <b>{pet.name}</b>
         </button>
-        <span className="mut">
-          {asleep && mood !== 'starving' ? 'Asleep' : SAYS[mood]}
-          {shape && `, ${shape}`}
-        </span>
+        <span className="mut one">{eating ? `Eating ${eating.what}` : `${state}${shape && `, ${shape}`}`}</span>
         <span
           className={cx('meter', mood)}
           role="meter"
@@ -136,7 +195,7 @@ function Living({ on, onChange }: { on: boolean; onChange: () => void }) {
           onClose={() => setReporting(false)}
           onDone={(d) => {
             setReporting(false);
-            feed(d);
+            void feed(d);
           }}
         />
       ) : (
@@ -148,9 +207,10 @@ function Living({ on, onChange }: { on: boolean; onChange: () => void }) {
                   type="button"
                   className={`dish z${d.size}`}
                   aria-label={`Feed it ${d.what}`}
-                  onClick={(e) => feed(d, e.currentTarget.getBoundingClientRect())}
+                  disabled={!!doing}
+                  onClick={(e) => void feed(d, e.currentTarget.getBoundingClientRect())}
                 >
-                  <img src={`pets/food-${pet.kind}.webp`} alt="" draggable={false} />
+                  <Food kind={pet.kind} />
                 </button>
                 <span className="tip">
                   {d.what}
@@ -161,39 +221,26 @@ function Living({ on, onChange }: { on: boolean; onChange: () => void }) {
           </ul>
           {dishes.length > 4 && <span className="mut">+{dishes.length - 4}</span>}
           {!dishes.length && <span className="mut grow">Finish something to feed {pet.name}.</span>}
-          <IconButton icon="plus" className="solid" label="Report something done" onClick={() => setReporting(true)} />
+          <IconButton icon="plus" className="solid" label="Report something done" disabled={!!doing} onClick={() => setReporting(true)} />
         </footer>
       )}
     </div>
   );
 }
 
-/** Pointer moves on the canvas: it watches you, a rub is a stroke, a press on the ball throws it. */
-function useTouch(stage?: PetStage) {
-  const last = useRef({ x: 0, y: 0 });
-  const at = (e: PointerEvent<HTMLCanvasElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    return { x: ((e.clientX - box.x) / box.width) * 2 - 1, y: 1 - ((e.clientY - box.y) / box.height) * 2 };
+/** Rubbing or pressing it brings out hearts. */
+function useStroke() {
+  const [hearts, setHearts] = useState<number[]>([]);
+  const last = useRef(0);
+  const stroke = (e: PointerEvent) => {
+    const pressed = e.type === 'pointerdown' || e.buttons > 0;
+    if (!pressed || Date.now() - last.current < 180) return;
+    last.current = Date.now();
+    const heart = Math.round(Math.random() * 1000) - 500;
+    setHearts((h) => [...h.filter((x) => x !== heart).slice(-5), heart]);
+    setTimeout(() => setHearts((h) => h.filter((x) => x !== heart)), 1200);
   };
-  return {
-    onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
-      if (!stage) return;
-      const p = at(e);
-      stage.look(p);
-      const far = Math.hypot(e.clientX - last.current.x, e.clientY - last.current.y);
-      e.currentTarget.style.cursor = stage.isOnBall(p.x, p.y) ? 'pointer' : stage.isOnPet(p.x, p.y) ? 'grab' : '';
-      if (far < 7) return;
-      last.current = { x: e.clientX, y: e.clientY };
-      if (stage.isOnPet(p.x, p.y) && (e.buttons || e.pointerType !== 'mouse')) stage.stroke();
-    },
-    onPointerDown(e: PointerEvent<HTMLCanvasElement>) {
-      if (!stage) return;
-      const p = at(e);
-      if (stage.isOnBall(p.x, p.y)) stage.throwBall();
-      else if (stage.isOnPet(p.x, p.y)) stage.poke();
-    },
-    onPointerLeave: () => stage?.look(null),
-  };
+  return { hearts, stroke };
 }
 
 const SIZE_OPTIONS = ([1, 2, 3] as Size[]).map((n) => ({ id: String(n), name: SIZES[n].name }));

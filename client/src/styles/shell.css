@@ -1,35 +1,24 @@
-/* desk, window and dock */
-.desk {
-  height: 100%;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  padding: 12px 12px 0;
-  background: light-dark(#c3ccb4, #1d2233) center/cover no-repeat;
-  background-image: url(/img/sage.webp);
+/* The desk: the wallpaper, and everything on it. */
+:root {
+  --wall: url(/img/day.webp);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .desk {
-    background-image: url(/img/dusk.webp);
+  :root:not([data-theme='light']) {
+    --wall: url(/img/night.webp);
   }
 }
-:root[data-theme='dark'] .desk {
-  background-image: url(/img/dusk.webp);
+:root[data-theme='dark'] {
+  --wall: url(/img/night.webp);
 }
-.win {
-  background: var(--bg);
-  border-radius: 18px;
-  /* Not hidden: that could still be scrolled by the browser when it brings a focused field into view. */
-  overflow: clip;
-  display: flex;
-  flex-direction: column;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.16),
-    0 24px 60px -18px rgba(20, 30, 10, 0.42);
+.desk {
+  height: 100%;
   position: relative;
+  background: light-dark(#8fa6f2, #1b1a4a) var(--wall) center/cover no-repeat;
 }
-/* search, new and you, at the end of every top strip */
+
+/* search, new and you, at the end of every top strip on a phone */
 .corner {
-  display: inline-flex;
+  display: none;
   align-items: center;
   gap: 2px;
   flex: none;
@@ -64,7 +53,6 @@
   margin-top: 12px;
 }
 
-/* The main screens lie on top of each other, each on a layer of its own that stays drawn. */
 .pages {
   flex: 1;
   display: flex;
@@ -72,6 +60,7 @@
   position: relative;
   min-height: 0;
 }
+/* Something that stays built and drawn behind what covers it, so showing it again is immediate. */
 .screen {
   position: absolute;
   inset: 0;
@@ -172,6 +161,12 @@ button,
   }
 }
 .warn {
+  position: absolute;
+  z-index: 12;
+  inset: 40px auto auto 50%;
+  translate: -50%;
+  border-radius: 99px;
+  box-shadow: var(--shadow);
   background: light-dark(#fff3c9, #463b15);
   font-size: 13px;
   padding: 7px 20px;

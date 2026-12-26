@@ -1,20 +1,22 @@
-/* the sidebar layout: no wallpaper, and the page nearly fills the window */
+/* the sidebar layout: no wallpaper, and one app nearly fills the page */
 .desk.sidebar-on {
-  grid-template: minmax(0, 1fr) auto / 256px minmax(0, 1fr);
-  padding: 0;
-  background: var(--side) !important;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 256px minmax(0, 1fr);
+  background: var(--side);
   transition: grid-template-columns 0.26s var(--ease);
 }
 .desk.sidebar-on.is-slim {
   grid-template-columns: 60px minmax(0, 1fr);
 }
-.sidebar-on .win {
+.sidebar-on :is(.win, .homescreen) {
+  grid-area: 1 / 2;
   margin: 8px 8px 8px 0;
   border-radius: 14px;
   box-shadow: 0 0 0 1px var(--line);
 }
-.sidebar-on .corner {
-  display: none;
+.sidebar-on .homescreen {
+  overflow: clip;
+  background: var(--wall) center/cover;
 }
 .sidebar {
   display: flex;

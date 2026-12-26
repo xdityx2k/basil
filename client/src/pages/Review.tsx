@@ -5,6 +5,7 @@ import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
 import { friendly, patch, useBasil } from '../data/store.ts';
 import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
+import { here } from '../windows.ts';
 import { AddLine, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
 import { DecisionBox, FeedbackItem, rootsOf, Verdict } from '../parts/feedback.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
@@ -31,7 +32,14 @@ export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
   const open = (n: number) => rounds[n] && go(`${t.id}~${n + 1}`);
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)) return;
+      if (
+        here().split('~')[0] !== t.id ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
+      )
+        return;
       if (e.key === 'ArrowLeft') open(i - 1);
       if (e.key === 'ArrowRight') open(i + 1);
     };

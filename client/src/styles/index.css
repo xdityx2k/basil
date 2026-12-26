@@ -1,6 +1,8 @@
 /* Later files win over earlier ones, so small.css, for phones, comes last. */
 @import './base.css';
 @import './shell.css';
+@import './window.css';
+@import './menubar.css';
 @import './dock.css';
 @import './sidebar.css';
 @import './controls.css';
@@ -15,5 +17,7 @@
 @import './settings.css';
 @import './people.css';
 @import './home.css';
+@import './pet.css';
+@import './toss.css';
 @import './overlay.css';
 @import './small.css';

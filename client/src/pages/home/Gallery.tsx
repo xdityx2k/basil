@@ -2,6 +2,7 @@ import { cx, IconButton } from '../../parts/basics.tsx';
 import { Icon, Symbol } from '../../parts/icons.tsx';
 import { Sheet } from '../../parts/overlay.tsx';
 import type { Kind, WidgetSize } from './kinds.tsx';
+import { PetArt } from './pet/PetArt.tsx';
 
 interface GalleryProps {
   kinds: Partial<Record<string, Kind>>;
@@ -22,7 +23,13 @@ export const Gallery = ({ kinds, have, onAdd, onClose }: GalleryProps) => (
         return (
           <li key={id}>
             <button type="button" className={cx(has && 'has')} aria-disabled={has} onClick={() => has || onAdd(id, kind!.sizes[0]!)}>
-              {id === 'pet' ? <img src="pets/fox.webp" width={52} height={52} alt="" /> : <Icon name={kind!.icon} size={52} />}
+              {id === 'pet' ? (
+                <span className="pet-pic">
+                  <PetArt kind="fox" />
+                </span>
+              ) : (
+                <Icon name={kind!.icon} size={52} />
+              )}
               <span className="grow">
                 <b>{kind!.name}</b>
                 <span className="mut">{kind!.about}</span>

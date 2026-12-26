@@ -1,6 +1,7 @@
 // Everything for the day on one screen: designs waiting for feedback, your own tasks, and what the team wants to finish.
 import { useState, type ReactNode } from 'react';
 import { stageOf, type Ticket } from '../../../shared/model.ts';
+import { useHour } from '../data/clock.ts';
 import { usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
@@ -15,8 +16,8 @@ import { showAll, showWaiting } from './Tickets.tsx';
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SHOWN = 3;
 
-/** `hour` is when this was drawn, so the greeting and the date keep up with the day. */
-export function Today({ hour: at }: { hour: number }) {
+export function Today() {
+  const at = useHour();
   const waiting = useBasil((s) => s.tickets).filter((t) => t.stage === 'feedback');
   const me = usePerson()(useBasil((s) => s.me));
   const hour = new Date(at).getHours();

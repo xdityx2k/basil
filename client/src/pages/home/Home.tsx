@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ke
 import type { Widget } from '../../../../shared/model.ts';
 import { get, put, useBasil } from '../../data/store.ts';
 import { toast } from '../../nav.ts';
+import { useFront, useShell } from '../../windows.ts';
 import { Corner, cx } from '../../parts/basics.tsx';
 import { Dots, Menu, MenuItem } from '../../parts/overlay.tsx';
 import { Symbol } from '../../parts/icons.tsx';
@@ -41,7 +42,10 @@ function useGrid() {
 
 const saveWidgets = (widgets: Widget[]) => put('prefs', { ...get().prefs.find((p) => p.id === 'home'), id: 'home', widgets });
 
-export function Home({ on }: { on: boolean }) {
+export function Home({ windowed }: { windowed: boolean }) {
+  const front = useFront();
+  // Behind a window that fills the screen, or any window when there is only room for one, nothing has to move.
+  const on = useShell((s) => (windowed ? !s.stack.some((x) => s.wins[x]?.big) : front === 'home'));
   const { box, grid } = useGrid();
   const saved = useBasil((s) => s.prefs.find((p) => p.id === 'home')?.widgets);
   const kinds = useKinds();
@@ -71,19 +75,32 @@ export function Home({ on }: { on: boolean }) {
     toast(`${kinds[id]!.name} is on your home screen`);
   };
   const rows = Math.max(rowsOf(shown), held ? 4 : 0);
+  // Columns that aren't used on the right don't push the rest off centre.
+  const used = Math.max(1, ...shown.map((w) => w.x + SPAN[w.size].w));
   const length = (n: number) => (grid ? n * grid.cell + (n - 1) * GAP : 0);
 
   return (
-    <section className={cx('homescreen', held && 'placing')} inert={!on} aria-label="Home">
+    <section className={cx('homescreen', held && 'placing', !on && 'resting')} inert={!on} aria-label="Desktop">
       <header>
-        <button type="button" className="ib" aria-label="Add a widget" title="Add a widget" onClick={() => setAdding(true)}>
+        <button type="button" className="ib add-w" aria-label="Add a widget" title="Add a widget" onClick={() => setAdding(true)}>
           <Symbol name="widgets" />
+          <span>Edit widgets</span>
         </button>
         <Corner />
       </header>
       <div className="grid-box" ref={box}>
         {grid && (
-          <ul className="widgets" style={{ width: length(grid.cols), height: length(rows), '--cell': `${grid.cell}px` } as CSSProperties}>
+          <ul
+            className="widgets"
+            style={
+              {
+                width: length(grid.cols),
+                translate: `${(length(grid.cols) - length(used)) / 2}px`,
+                height: length(rows),
+                '--cell': `${grid.cell}px`,
+              } as CSSProperties
+            }
+          >
             {shown.map((w) => (
               <Card
                 key={w.id}

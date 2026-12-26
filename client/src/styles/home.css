@@ -1,46 +1,11 @@
-/* The home screen lies in the same place as the window, right behind it. */
-.homescreen,
-.win {
-  grid-area: 1 / 1;
-}
-.dock {
-  grid-row: 2;
-}
-.sidebar-on :is(.homescreen, .win) {
-  grid-area: 1 / 2;
-}
-.win {
-  z-index: 2;
-  transform-origin: 50% 100%;
-  transition:
-    transform 0.32s var(--ease),
-    opacity 0.16s,
-    visibility 0s;
-}
-.at-home .win {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translateY(46px) scale(0.9);
-  transition:
-    transform 0.26s var(--ease),
-    opacity 0.16s,
-    visibility 0s 0.26s;
-}
+/* The desktop: widgets on the wallpaper, behind every window. */
 .homescreen {
   display: flex;
   flex-direction: column;
-  margin: -12px -12px 0;
 }
-.sidebar-on .homescreen {
-  margin: 8px 8px 8px 0;
-  border-radius: 14px;
-  overflow: clip;
-  background: light-dark(#c3ccb4, #1d2233) url(/img/sage.webp) center/cover;
-}
-.desk:not(.at-home) .homescreen {
-  visibility: hidden;
-  transition: visibility 0s 0.3s;
+.windowed .homescreen {
+  position: absolute;
+  inset: 32px 0 88px;
 }
 .homescreen > header {
   display: flex;
@@ -49,10 +14,30 @@
   gap: 2px;
   height: 46px;
   padding: 6px 14px 0;
+}
+.windowed .homescreen > header {
+  position: absolute;
+  right: 12px;
+  bottom: -76px;
+  z-index: 1;
+}
+.homescreen > header .ib {
   color: light-dark(#1d1d1f, #fff);
 }
-.homescreen > header .ib:hover {
-  background: light-dark(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.14));
+.add-w.ib {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 15px;
+  background: light-dark(rgba(255, 255, 255, 0.5), rgba(40, 40, 52, 0.5));
+  font-size: 13px;
+  font-weight: 500;
+}
+.add-w.ib:hover {
+  background: light-dark(rgba(255, 255, 255, 0.72), rgba(60, 60, 74, 0.7));
 }
 .grid-box {
   flex: 1;
@@ -61,42 +46,10 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  padding: 4px 0 10px;
+  padding: 16px 0 10px;
 }
 .widgets {
   position: relative;
-}
-
-/* the red button that closes a window */
-.shut {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 14px;
-  height: 14px;
-  margin-inline-end: 5px;
-  position: relative;
-  border-radius: 50%;
-  background: #ff5f57;
-  color: rgba(80, 0, 0, 0.75);
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.14);
-}
-.shut::after {
-  content: '';
-  position: absolute;
-  inset: -9px;
-}
-.shut .sym {
-  opacity: 0;
-}
-.shut:is(:hover, :focus-visible) .sym {
-  opacity: 1;
-}
-.shut:active {
-  background: #d9443d;
-}
-.sidebar-on .shut {
-  display: none;
 }
 
 /* one widget */
@@ -446,7 +399,7 @@
   background: rgba(255, 255, 255, 0.85);
   animation-duration: 4.6s;
 }
-.desk:not(.at-home) .homescreen * {
+.resting * {
   animation-play-state: paused;
 }
 @keyframes fall {
@@ -643,283 +596,6 @@
   font-weight: 600;
 }
 
-/* the pet */
-.w-pet > article {
-  padding: 0;
-  background: linear-gradient(light-dark(#fdf1df, #3d364c), light-dark(#f6d8b3, #2a2536));
-}
-.pet {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-.pet canvas,
-.pet .still {
-  position: absolute;
-  inset: 34px 0 40px;
-  width: 100%;
-  height: calc(100% - 74px);
-  touch-action: pan-y;
-}
-.pet .still {
-  object-fit: contain;
-}
-.pet > header {
-  position: relative;
-  pointer-events: none;
-  padding: 14px 16px 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0 8px;
-  align-items: baseline;
-}
-.pet > header button {
-  pointer-events: auto;
-  font-size: 16px;
-}
-.pet .mut {
-  color: light-dark(#6f5a41, #c2b8d3);
-  font-size: 13px;
-}
-.meter {
-  grid-column: 1 / -1;
-  width: 118px;
-  height: 7px;
-  margin-top: 5px;
-  border-radius: 4px;
-  overflow: hidden;
-  background: light-dark(rgba(90, 60, 20, 0.16), rgba(255, 255, 255, 0.16));
-}
-.meter i {
-  display: block;
-  height: 100%;
-  border-radius: 4px;
-  background: #43b36b;
-  transform-origin: 0 50%;
-  transition: transform 1.4s var(--ease);
-}
-.meter.hungry i {
-  background: #f0a32b;
-}
-.meter.starving i {
-  background: #e5483d;
-}
-.pet > footer {
-  position: relative;
-  margin-top: auto;
-  padding: 0 12px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pet > footer ul {
-  display: flex;
-  gap: 7px;
-}
-.pet > footer li {
-  position: relative;
-}
-.pet > footer li .tip {
-  left: 0;
-  transform: none;
-  max-width: 210px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.pet > footer li:is(:hover, :focus-within) .tip {
-  opacity: 1;
-}
-.pet .tip small {
-  display: block;
-  color: var(--mut);
-}
-.dish {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: light-dark(rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.14));
-  box-shadow: 0 3px 8px -4px rgba(60, 30, 0, 0.4);
-  transition: transform 0.24s var(--spring);
-  animation: rise 0.36s var(--spring) backwards;
-}
-.dish:hover {
-  transform: translateY(-3px) scale(1.08);
-}
-.dish img {
-  width: 24px;
-  height: 24px;
-}
-.dish.z2 img {
-  width: 31px;
-  height: 31px;
-}
-.dish.z3 img {
-  width: 40px;
-  height: 40px;
-}
-.pet .ib.solid {
-  background: var(--ink);
-  color: var(--bg);
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-}
-.report {
-  position: relative;
-  margin: auto 10px 10px;
-  padding: 12px 12px 10px;
-  border-radius: 18px;
-  background: var(--pop);
-  display: grid;
-  gap: 9px;
-  box-shadow: var(--shadow);
-  animation: rise 0.26s var(--spring);
-}
-.report .mut {
-  color: var(--mut);
-}
-.report .inp {
-  height: 34px;
-}
-.adopt {
-  flex: 1;
-  padding: 18px 16px 14px;
-  display: flex;
-  flex-direction: column;
-}
-.adopt h2 {
-  font-size: 19px;
-  margin: 0;
-}
-.adopt .mut {
-  color: light-dark(#6f5a41, #c2b8d3);
-}
-.four {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin: 10px 0;
-  min-height: 0;
-}
-.four button {
-  position: relative;
-  border-radius: 16px;
-  background: light-dark(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.07));
-  overflow: hidden;
-}
-.four img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  transition: transform 0.3s var(--spring);
-}
-.four button:hover img {
-  transform: scale(1.07);
-}
-.four [aria-checked='true'] {
-  background: light-dark(#fff, rgba(255, 255, 255, 0.17));
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
-/* paper toss */
-.w-toss > article {
-  padding: 0;
-}
-.w-toss .w-ask {
-  padding: 20px;
-}
-.toss {
-  flex: 1;
-  position: relative;
-  color: light-dark(#1d1d1f, #f5f5f5);
-}
-.toss canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-  cursor: grab;
-}
-.toss canvas:active {
-  cursor: grabbing;
-}
-.toss > :not(canvas) {
-  position: absolute;
-  pointer-events: none;
-}
-.score {
-  left: 18px;
-  top: 12px;
-  display: grid;
-  font-size: 13px;
-}
-.score b {
-  font-size: 40px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  animation: pop 0.34s var(--spring);
-}
-@keyframes pop {
-  from {
-    transform: scale(1.35);
-  }
-}
-.windy {
-  top: 18px;
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 5px 12px;
-  border-radius: 14px;
-  background: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.3));
-}
-.windy span {
-  display: grid;
-  transition: rotate 0.4s var(--spring);
-}
-.windy .left {
-  rotate: 180deg;
-}
-.toss .call {
-  top: 34%;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-size: 24px;
-  letter-spacing: -0.03em;
-  animation: call 1.1s var(--ease) forwards;
-}
-.toss .call.hit {
-  color: var(--good);
-}
-@keyframes call {
-  0% {
-    opacity: 0;
-    transform: translateY(12px) scale(0.8);
-  }
-  25%,
-  70% {
-    opacity: 1;
-    transform: none;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-14px);
-  }
-}
 .w-hint {
   left: 0;
   right: 0;
@@ -960,12 +636,4 @@
 .gallery .has {
   opacity: 0.5;
   cursor: default;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .sidebar-on .homescreen {
-    background-image: url(/img/dusk.webp);
-  }
-}
-:root[data-theme='dark'] .sidebar-on .homescreen {
-  background-image: url(/img/dusk.webp);
 }

@@ -2,6 +2,11 @@
 
 ## 9
 
+- Every app opens in a window of its own, like on a Mac. Drag, resize, zoom, minimise and close them, with several open at once. Right-click a tile in the dock to close its app. Windows remember where you put them on each computer.
+- A menu bar with New, Window, search, the time and you. New wallpapers for day and night.
+- Tickets has a list of projects and sprints down its side.
+- The four pets are redrawn, and you can watch them eat: food flies into the bowl and goes bite by bite.
+- Paper toss is rebuilt: drag to aim, let go to throw, and mind the fan. Neither needs 3D graphics any more.
 - Work nests: projects hold sprints, sprints hold tickets, tickets hold your own tasks. Every level is optional. One Part of menu on a ticket shows how they nest.
 - A project's page shows its sprints with their tickets. Several sprints can go on at once, and Overview shows them all.
 - The thread has three plain actions while a design is in review: Comment, Request iteration and Share feedback. Rounds are now called iterations.

@@ -247,6 +247,9 @@ fieldset:disabled .chip {
 }
 .sprintcard .hello {
   display: block;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
   margin: 3px 0 0;
 }
 .sprintcard .stagebar > span {
@@ -259,7 +262,7 @@ fieldset:disabled .chip {
   white-space: nowrap;
 }
 .num b {
-  font-size: 40px;
+  font-size: 32px;
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -386,6 +389,6 @@ fieldset:disabled .chip {
 /* Several sprints can go on at once */
 .sprintcards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
   gap: 14px;
 }

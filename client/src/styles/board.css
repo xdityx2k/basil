@@ -357,7 +357,7 @@
   box-shadow: -18px 0 40px -24px rgba(0, 0, 0, 0.35);
   z-index: 6;
 }
-@media (max-width: 1120px) {
+@container win (max-width: 1120px) {
   .corner-b {
     bottom: 82px;
   }

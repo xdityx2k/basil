@@ -1,0 +1,453 @@
+/* the pet */
+.w-pet > article {
+  padding: 0;
+  background: light-dark(#e4eeff, #262a45);
+}
+.pet {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 62% 15% at 50% 79%, light-dark(#fff, rgba(255, 255, 255, 0.16)) 98%, transparent),
+    linear-gradient(light-dark(#d5e6ff, #2b3158) 0 66%, light-dark(#c2d6fb, #232848) 66%);
+}
+.stage {
+  position: absolute;
+  inset: 46px 0 50px;
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  grid-template-rows: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+.stage > * {
+  grid-area: 1 / 1;
+}
+.stage .animal {
+  height: 100%;
+  overflow: visible;
+}
+.stage .bowl {
+  width: 104px;
+  margin-bottom: -10px;
+  overflow: visible;
+  z-index: 1;
+}
+.pile {
+  transition:
+    transform 0.34s var(--ease),
+    opacity 0.3s;
+}
+
+/* its body follows how well it eats */
+.animal .trunk {
+  transform-origin: 120px 216px;
+  transform: scaleX(var(--wide));
+  transition: transform 1.6s var(--ease);
+}
+.animal .face {
+  transform-origin: 120px 100px;
+  transform: scaleX(var(--cheeks));
+  transition: transform 1.6s var(--ease);
+}
+.animal .ground {
+  fill: #1c1030;
+  opacity: 0.16;
+}
+.animal .blush {
+  fill: #ff7f96;
+  opacity: 0.32;
+}
+.animal .ribs {
+  fill: none;
+  stroke: #1c1030;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.animal.weak .ribs {
+  opacity: 0.26;
+}
+.animal.weak {
+  filter: saturate(0.6);
+}
+.animal.weak .blush,
+.animal .open,
+.animal .tongue {
+  opacity: 0;
+}
+
+/* breathing, looking, blinking, wagging */
+.animal .head {
+  transform-origin: 120px 150px;
+  animation: breathe 3.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  to {
+    transform: translateY(2.4px);
+  }
+}
+.animal .gaze {
+  transform: translate(calc(var(--look-x, 0) * 2.6px), calc(var(--look-y, 0) * 2.4px));
+  transition: transform 0.12s;
+}
+.animal .eye {
+  transform-origin: 0 92px;
+  animation: blink 4.6s infinite;
+}
+@keyframes blink {
+  0%,
+  95%,
+  100% {
+    transform: none;
+  }
+  97.5% {
+    transform: scaleY(0.08);
+  }
+}
+.animal .tail {
+  transform-origin: 152px 200px;
+  animation: wag 2.2s ease-in-out infinite alternate;
+}
+.animal.dog .tail,
+.animal.happy .tail {
+  animation-duration: 0.34s;
+}
+.animal:is(.weak, .asleep) .tail {
+  animation-duration: 5s;
+}
+@keyframes wag {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+.animal .ear {
+  transform-origin: 84px 60px;
+  animation: flick 6.4s infinite;
+}
+@keyframes flick {
+  0%,
+  90%,
+  100% {
+    transform: none;
+  }
+  93% {
+    transform: rotate(-7deg);
+  }
+  96% {
+    transform: rotate(4deg);
+  }
+}
+.animal:is(.weak, .asleep) .ear {
+  animation: none;
+  transform: rotate(-16deg);
+}
+
+/* It sees the food coming, puts its head down to the bowl, chews, and is happy. */
+.animal.waiting .open,
+.animal.waiting .tongue {
+  opacity: 1;
+}
+.animal.waiting .head {
+  animation: perk 0.42s var(--spring) forwards;
+}
+@keyframes perk {
+  to {
+    transform: translateY(-7px);
+  }
+}
+.animal.eating .head {
+  animation:
+    lower 0.3s var(--ease) forwards,
+    munch 0.46s 0.3s ease-in-out infinite;
+}
+@keyframes lower {
+  to {
+    transform: translateY(42px) scale(1.03);
+  }
+}
+@keyframes munch {
+  0%,
+  100% {
+    transform: translateY(42px) scale(1.03);
+  }
+  50% {
+    transform: translateY(33px) scale(1.03) rotate(1.4deg);
+  }
+}
+.animal.eating .open {
+  opacity: 1;
+  transform-origin: 120px 120px;
+  animation: chew 0.23s ease-in-out infinite alternate;
+}
+.animal.eating .line {
+  opacity: 0;
+}
+@keyframes chew {
+  from {
+    transform: scale(1, 0.25);
+  }
+  to {
+    transform: scale(1.1, 1.1);
+  }
+}
+.animal.happy .head {
+  animation: bounce 0.44s ease-in-out 3 alternate;
+}
+.animal.happy .tongue {
+  opacity: 1;
+  animation: lick 0.5s ease-in-out 3 alternate;
+}
+@keyframes bounce {
+  to {
+    transform: translateY(-9px) rotate(2deg);
+  }
+}
+@keyframes lick {
+  from {
+    transform: translate(-5px, -4px);
+  }
+  to {
+    transform: translate(5px, 0);
+  }
+}
+
+/* what flies about: crumbs, hearts, and the letters of sleep */
+.crumb,
+.heart,
+.zz {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+.crumb {
+  bottom: 32px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: #e79a4c;
+  opacity: 0;
+  animation: crumb 0.46s ease-out infinite;
+}
+@keyframes crumb {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 1;
+    transform: translate(calc(var(--to) * 0.7), -26px) rotate(120deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--to), 8px) rotate(240deg);
+  }
+}
+.heart {
+  color: #ff4d6d;
+  font-size: 22px;
+  animation: heart 1.2s ease-out forwards;
+}
+@keyframes heart {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--to), -46px) scale(1.15);
+  }
+}
+.zz {
+  top: 6px;
+  left: 66%;
+  font-weight: 700;
+  font-size: 18px;
+  color: light-dark(#6d7fae, #aab6e6);
+  animation: heart 3s ease-out infinite;
+  --to: 14px;
+}
+
+/* its name and how full it is */
+.pet > header {
+  position: relative;
+  pointer-events: none;
+  padding: 13px 46px 0 16px;
+  display: grid;
+  grid-template-columns: auto 1fr 84px;
+  gap: 8px;
+  align-items: center;
+}
+.pet > header button {
+  pointer-events: auto;
+  font-size: 16px;
+}
+.pet .mut {
+  color: light-dark(#4f5e80, #b7c0e0);
+  font-size: 13px;
+}
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: light-dark(rgba(20, 40, 90, 0.13), rgba(255, 255, 255, 0.16));
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: #34b35a;
+  transform-origin: 0 50%;
+  transition: transform 1.4s var(--ease);
+}
+.meter.hungry i {
+  background: #f0a32b;
+}
+.meter.starving i {
+  background: #e5483d;
+}
+.pet > footer {
+  position: relative;
+  margin-top: auto;
+  padding: 0 12px 11px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pet > footer ul {
+  display: flex;
+  gap: 7px;
+}
+.pet > footer li {
+  position: relative;
+}
+.pet > footer li .tip {
+  left: 0;
+  transform: none;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pet > footer li:is(:hover, :focus-within) .tip {
+  opacity: 1;
+}
+.pet .tip small {
+  display: block;
+  color: var(--mut);
+}
+.dish {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: light-dark(#fff, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 2px 6px -3px rgba(20, 30, 80, 0.4);
+  transition: transform 0.24s var(--spring);
+  animation: rise 0.36s var(--spring) backwards;
+}
+.dish:not(:disabled):hover {
+  transform: translateY(-3px) scale(1.08);
+}
+.dish:disabled {
+  opacity: 0.55;
+}
+.dish svg {
+  width: 22px;
+}
+.dish.z2 svg {
+  width: 28px;
+}
+.dish.z3 svg {
+  width: 36px;
+}
+.flying {
+  position: absolute;
+  z-index: 3;
+  width: 46px;
+  pointer-events: none;
+}
+.pet .ib.solid {
+  background: var(--ink);
+  color: var(--bg);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.report {
+  position: relative;
+  margin: auto 10px 10px;
+  padding: 12px 12px 10px;
+  border-radius: 18px;
+  background: var(--pop);
+  display: grid;
+  gap: 9px;
+  box-shadow: var(--shadow);
+  animation: rise 0.26s var(--spring);
+  z-index: 3;
+}
+.report .mut {
+  color: var(--mut);
+}
+.report .inp {
+  height: 34px;
+}
+
+/* choosing one */
+.adopt {
+  flex: 1;
+  padding: 16px 16px 14px;
+  display: flex;
+  flex-direction: column;
+}
+.adopt h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.adopt .mut {
+  color: light-dark(#4f5e80, #b7c0e0);
+}
+.four {
+  flex: 1;
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+  min-height: 0;
+}
+.four button {
+  position: relative;
+  border-radius: 16px;
+  background: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.07));
+}
+.four .animal {
+  position: absolute;
+  inset: 5px 0 3px;
+  width: 100%;
+  height: calc(100% - 8px);
+}
+.four button:not(:hover, [aria-checked='true']) .animal * {
+  animation-play-state: paused;
+}
+.four [aria-checked='true'] {
+  background: light-dark(#fff, rgba(255, 255, 255, 0.17));
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.pet-pic {
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+  background: light-dark(#d5e6ff, #2b3158);
+}

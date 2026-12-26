@@ -1,4 +1,4 @@
-@media (max-width: 1100px) {
+@container win (max-width: 1100px) {
   .rev {
     grid-template-columns: minmax(0, 1fr) 316px;
   }
@@ -17,22 +17,18 @@
   .only-s.only-s {
     display: grid;
   }
-  .dock,
-  .sidebar {
-    display: none;
-  }
-  .desk,
-  .desk.sidebar-on {
+  .desk {
+    display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
-    padding: 0;
-    background-image: none !important;
-    background-color: var(--bg);
+    background: var(--bg);
   }
-  .win,
-  .sidebar-on .win {
-    margin: 0;
+  .desk > :is(.win, .homescreen) {
+    grid-area: 1 / 1;
     border-radius: 0;
     box-shadow: none;
+  }
+  .corner {
+    display: inline-flex;
   }
   .tabs {
     display: flex;
@@ -187,7 +183,7 @@
   .two .list .tags {
     margin-inline-start: 34px;
   }
-  .win:not(.full) .bar .t > .mut {
+  .win:not(:has(.rev)) .bar .t > .mut {
     display: none;
   }
   .shots.strip .pic {
@@ -259,15 +255,15 @@
     bottom: 0;
     background: var(--bg);
   }
-  .win.full .bar {
+  .win:has(.rev) .bar {
     flex-wrap: wrap;
     height: auto;
     padding-block: 8px;
   }
-  .win.full .bar .t {
+  .win:has(.rev) .bar .t {
     flex: 1 0 calc(100% - 60px);
   }
-  .win.full .bar > .grow {
+  .win:has(.rev) .bar > .grow {
     display: none;
   }
   .table.cmp {
@@ -408,19 +404,8 @@
   .line .by {
     display: none;
   }
-  .homescreen.homescreen {
-    margin: 0;
-    border-radius: 0;
-    background: light-dark(#c3ccb4, #1d2233) url(/img/sage.webp) center/cover;
-  }
-  :root[data-theme='dark'] .homescreen.homescreen {
-    background-image: url(/img/dusk.webp);
-  }
-  .homescreen .corner {
-    display: inline-flex;
-  }
-  .shut {
-    display: none;
+  .desk > .homescreen {
+    background: var(--wall) center/cover;
   }
   .grid-box {
     padding-bottom: 20px;
@@ -438,11 +423,6 @@
   .find.in {
     width: auto;
     flex: 1;
-  }
-}
-@media (max-width: 820px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .homescreen.homescreen {
-    background-image: url(/img/dusk.webp);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -1,9 +1,10 @@
 import { horizontalListSortingStrategy } from '@dnd-kit/sortable';
-import { useEffect, useRef, type RefObject } from 'react';
-import { press } from '../nav.ts';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { close, minimise, openApp, useShell } from '../windows.ts';
 import { cx } from './basics.tsx';
 import { Icon } from './icons.tsx';
-import { Badge, HOW_TO_MOVE, Sortable, SortableTile, useCount, useOpenOrDrag, useTiles } from './tiles.tsx';
+import { MenuItem } from './overlay.tsx';
+import { Badge, HOW_TO_MOVE, Sortable, SortableTile, useCount, useTiles } from './tiles.tsx';
 
 const SIZE = 54;
 /** How much larger the tile under the pointer gets, and how far to the sides its neighbours join in. */
@@ -93,34 +94,66 @@ function useWave(dock: RefObject<HTMLElement | null>, still: boolean, order: str
   }, [dock, still, order]);
 }
 
+/** What a right click on an open app offers. */
+function TileMenu({ app, onDone }: { app: string; onDone: () => void }) {
+  const menu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    menu.current!.querySelector('button')!.focus();
+    const away = (e: PointerEvent) => !menu.current?.contains(e.target as Node) && onDone();
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [onDone]);
+  const act = (f: (app: string) => void) => () => {
+    f(app);
+    onDone();
+  };
+  return (
+    <div className="menu up tile-menu" ref={menu} onKeyDown={(e) => e.key === 'Escape' && onDone()}>
+      <ul>
+        <MenuItem onClick={act(openApp)}>Show</MenuItem>
+        <MenuItem onClick={act(minimise)}>Minimise</MenuItem>
+        <MenuItem onClick={act(close)}>Close</MenuItem>
+      </ul>
+    </div>
+  );
+}
+
 export function Dock({ on }: { on: string }) {
   const { tiles, move } = useTiles();
   const count = useCount();
-  const { dragging, open, onDragging } = useOpenOrDrag();
+  const wins = useShell((s) => s.wins);
+  const [dragging, setDragging] = useState(false);
+  const [asked, setAsked] = useState('');
   const dock = useRef<HTMLElement>(null);
   useWave(dock, dragging, tiles.map((t) => t.id).join());
   return (
     <nav ref={dock} className={cx('dock', dragging && 'dragging')} aria-label="Main">
       <i className="shelf" />
       <ul>
-        <Sortable tiles={tiles} move={move} onDragging={onDragging} strategy={horizontalListSortingStrategy}>
+        <Sortable tiles={tiles} move={move} onDragging={setDragging} strategy={horizontalListSortingStrategy}>
           {tiles.map((t, i) => (
             <SortableTile key={t.id} id={t.id} onMove={(step) => move(t.id, i + step)}>
               <button
                 type="button"
-                className={cx('app', on === t.id && 'on')}
+                className={cx('app', wins[t.id] && 'running')}
+                data-app={t.id}
                 aria-label={count(t.id) ? `${t.name}, ${count(t.id)} new` : t.name}
                 aria-current={on === t.id ? 'page' : undefined}
                 aria-description={HOW_TO_MOVE}
-                {...press(() => open(t.id))}
+                onClick={() => openApp(t.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  if (wins[t.id]) setAsked(t.id);
+                }}
               >
                 <Icon name={t.icon} size={SIZE} />
                 <Badge n={count(t.id)} />
+                <i className="dot-on" />
               </button>
-              <i className="dot-on" />
               <span className="tip" aria-hidden="true">
                 {t.name}
               </span>
+              {asked === t.id && <TileMenu app={t.id} onDone={() => setAsked('')} />}
             </SortableTile>
           ))}
         </Sortable>

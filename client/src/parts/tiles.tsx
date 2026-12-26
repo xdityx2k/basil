@@ -5,7 +5,8 @@ import { CSS } from '@dnd-kit/utilities';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { AreaId } from '../../../shared/model.ts';
 import { put, useBasil, useLevel } from '../data/store.ts';
-import { go, here } from '../nav.ts';
+import { here, openApp } from '../windows.ts';
+import { go } from '../nav.ts';
 import { cx } from './basics.tsx';
 import type { SymbolName } from './icons.tsx';
 
@@ -69,8 +70,8 @@ export function useOpenOrDrag() {
   return {
     dragging,
     open(id: string) {
-      if (here() !== id) before.current = here();
-      go(id);
+      before.current = here();
+      openApp(id);
     },
     onDragging(on: boolean) {
       setDragging(on);

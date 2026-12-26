@@ -1,0 +1,48 @@
+/* the strip along the top of the desktop */
+.menubar {
+  position: absolute;
+  z-index: 11;
+  inset: 0 0 auto;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 14px;
+  font-size: 13.5px;
+  color: light-dark(#16161a, #fff);
+}
+.menubar > b {
+  font-weight: 650;
+  margin: 0 8px 0 9px;
+}
+.menubar .mb,
+.menubar .ib,
+.menubar .me {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+}
+.menubar .ib {
+  width: 32px;
+  padding: 0;
+  color: inherit;
+}
+.menubar .me {
+  padding: 0 5px;
+}
+.menubar .av {
+  width: 20px !important;
+  height: 20px !important;
+}
+.menubar :is(.mb, .ib, .me):is(:hover, [aria-expanded='true']) {
+  background: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.18));
+}
+.menubar time {
+  display: flex;
+  gap: 8px;
+  padding-inline-start: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.menubar .menu {
+  color: var(--ink);
+}
