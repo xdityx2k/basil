@@ -28,6 +28,7 @@ export type Who = string;
 
 export interface Ticket {
   id: string;
+  size?: Size;
   no: string;
   title: string;
   brief?: string;
@@ -236,8 +237,42 @@ export interface Task {
   tags?: string[];
   done: boolean;
   order: number;
+  size?: Size;
 }
-/** One person's own settings: 'dock' has the order of the tiles, 'look' has the layout. */
+/** How big a piece of work is: small, medium or large. */
+export type Size = 1 | 2 | 3;
+export const PETS = ['cat', 'dog', 'rabbit', 'fox'] as const;
+export type PetKind = (typeof PETS)[number];
+/** Finished work, eaten. */
+export interface Meal {
+  /** The ticket or task it was. */
+  id: string;
+  what: string;
+  size: Size;
+  at: string;
+}
+/** How the pet was at `at`. How it is now follows from the time since. */
+export interface Pet {
+  kind: PetKind;
+  name: string;
+  /** 0 is starving, 100 is full. */
+  full: number;
+  /** 0 is very thin, 50 is just right, 100 is round. */
+  weight: number;
+  at: string;
+  born: string;
+  meals: Meal[];
+}
+/** Something on the home screen, and the cell its top left corner is in. */
+export interface Widget {
+  id: string;
+  size: 's' | 'm' | 'l';
+  x: number;
+  y: number;
+}
+
+/** One person's own settings. 'dock' has the order of the tiles, 'look' the layout, 'home' the widgets, 'pet' the pet, 'toss' the best
+    score and 'weather' the place. */
 export interface Pref {
   id: string;
   order?: string[];
@@ -247,6 +282,12 @@ export interface Pref {
   slim?: boolean;
   /** Projects closed in the sidebar. */
   shut?: string[];
+  widgets?: Widget[];
+  pet?: Pet;
+  best?: number;
+  /** Where the weather is for: a name, and how the weather service knows it. */
+  place?: string;
+  key?: string;
 }
 
 /** Everyone on the team sees these. */

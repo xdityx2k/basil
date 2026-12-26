@@ -34,7 +34,8 @@ html,
 body,
 #app {
   height: 100%;
-  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior: none;
 }
 body {
   margin: 0;

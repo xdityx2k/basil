@@ -23,6 +23,12 @@ export function readConfig(env: Record<string, string | undefined> = process.env
       .filter(Boolean),
     tomatoUrl: env.TOMATO_WEBHOOK_URL || '',
     tomatoSecret: env.TOMATO_SECRET || '',
+    spotifyId: env.SPOTIFY_CLIENT_ID || '',
+    spotifySecret: env.SPOTIFY_CLIENT_SECRET || '',
+    spotifyAccounts: env.SPOTIFY_ACCOUNTS || 'https://accounts.spotify.com',
+    spotifyApi: env.SPOTIFY_API || 'https://api.spotify.com/v1',
+    weatherContact: env.WEATHER_CONTACT || '',
+    weatherApi: env.WEATHER_API || 'https://api.met.no/weatherapi/locationforecast/2.0/compact',
     /** Keep the database in memory. Used by the tests. */
     memory: env.BASIL_MEMORY === '1',
     quiet: env.BASIL_QUIET === '1',

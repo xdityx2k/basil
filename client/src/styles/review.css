@@ -79,7 +79,7 @@
   width: 100%;
   color: var(--mut);
 }
-.busy {
+.reading {
   position: absolute;
   top: 14px;
   left: 50%;

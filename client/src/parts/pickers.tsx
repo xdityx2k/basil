@@ -1,7 +1,18 @@
 // Choosing a stage, a person or tags.
 import { useState } from 'react';
-import { STAGES, stageOf, TEAMS, teamOf, type TeamId, type StageId, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
+import {
+  STAGES,
+  stageOf,
+  TEAMS,
+  teamOf,
+  type Size,
+  type TeamId,
+  type StageId,
+  type Tag as TagDoc,
+  type Who,
+} from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
+import { SIZES } from '../../../shared/pet.ts';
 import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf } from '../data/time.ts';
 import { addProject, ensureTag, inOrder, useTags } from '../data/work.ts';
@@ -71,6 +82,25 @@ export function PersonPicker({ value, onChange, disabled }: PickerProps<Who>) {
     </Menu>
   );
 }
+
+/** How big the work is. It is also how big a meal it makes. */
+export const SizePicker = ({ value, onChange, disabled }: { value?: Size; onChange: (v: Size) => void; disabled?: boolean }) => (
+  <Menu
+    disabled={disabled}
+    label={`Size: ${value ? SIZES[value].name : 'not set'}`}
+    button={value ? SIZES[value].name : <span className="mut">Not set</span>}
+  >
+    {(close) => (
+      <ul>
+        {([1, 2, 3] as const).map((n) => (
+          <MenuItem key={n} on={n === value} onClick={() => (onChange(n), close())}>
+            {SIZES[n].name}
+          </MenuItem>
+        ))}
+      </ul>
+    )}
+  </Menu>
+);
 
 /** Which team asked for the work. */
 export const TeamPicker = ({

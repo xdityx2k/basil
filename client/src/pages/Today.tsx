@@ -10,6 +10,7 @@ import { compose, go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Due, PickedUpWord, PickUpButton } from '../parts/PickedUp.tsx';
+import { SizePicker } from '../parts/pickers.tsx';
 import { showAll, showWaiting } from './Tickets.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
@@ -215,6 +216,9 @@ function TaskRow({ task: t }: { task: Task }) {
       <span className={cx('tx', t.done && 'done-t')}>{t.text}</span>
       <Tags ids={t.tags} />
       <span className="grow" />
+      <span className="act">
+        <SizePicker value={t.size ?? 1} onChange={(size) => patch('tasks', t.id, { size })} />
+      </span>
       {!t.done && (
         <button type="button" className="btn sml act" onClick={() => compose({ kind: 'ticket', title: t.text, tags: t.tags, task: t })}>
           Make ticket

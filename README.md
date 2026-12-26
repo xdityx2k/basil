@@ -66,6 +66,10 @@ There is no email sending. Invite and new password links are copied from Setting
 
 **Agents.** Settings, Agents and apps gives each agent its own MCP address, `/mcp/<token>`. The same token works as a `Bearer` header on `/mcp`. Tools: `list_tickets`, `get_ticket`, `list_decisions`, `list_projects`, `create_ticket`, `add_feedback`, `add_comment`, `move_ticket`, each behind a permission. The address holds a secret, so keep `/mcp/` paths out of proxy logs.
 
+**Weather.** Set `WEATHER_CONTACT` to an email or website. MET Norway's free service asks every app to say who it is.
+
+**Spotify.** Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and add `PUBLIC_URL/api/spotify/back` as a redirect address in Spotify's dashboard. Each person connects their own account from the home screen. Playing and pausing needs Spotify Premium.
+
 **Tomato.** This part needs your input, because it was written without seeing Tomato's API. When a ticket marked for Tomato changes, Basil sends this to `TOMATO_WEBHOOK_URL` and retries until it gets a 2xx:
 
 ```json
@@ -100,10 +104,14 @@ server/figma.ts        frames and comments
 server/whatsapp.ts     forwarded messages
 server/tomato.ts       tickets to and from Tomato
 server/mcp.ts          tools for agents
+server/weather.ts      the weather, kept until it changes
+server/spotify.ts      what each person is playing
+shared/pet.ts          how the pet eats, grows and gets hungry
 client/src/data/       the store every screen reads, and how it saves
 client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
 client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each screen
+client/src/pages/home/  the home screen: widgets, the pet, paper toss
 client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
 client/src/styles/     one file for each part of the interface
 client/public/icons/   the dock icons, modelled and drawn by tools/icons.py
@@ -118,5 +126,7 @@ client/public/icons/   the dock icons, modelled and drawn by tools/icons.py
 - The main screens stay drawn, stacked on top of each other, and only the front one is visible (`Screen` in `client/src/App.tsx`). Switching changes one opacity.
 - New and Search are built before anyone opens them.
 - The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
+- Three.js, the pet and the paper toss load only when their widgets are on the home screen, and stop drawing when a window covers them.
+- A class name that is styled on its own belongs to one part of the interface. A shared one once threw the boards half off the screen.
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
 - The icons are drawn once, ahead of time. To redraw them: `pip install bpy pillow && npm run icons`.

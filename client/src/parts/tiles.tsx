@@ -19,6 +19,7 @@ interface Tile {
   area?: AreaId;
 }
 export const TILES: Tile[] = [
+  { id: 'home', name: 'Home', icon: 'home', symbol: 'home' },
   { id: 'today', name: 'Today', icon: 'today', symbol: 'sun' },
   { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox', area: 'inbox' },
   { id: 'tickets', name: 'Tickets', icon: 'tickets', symbol: 'ticket', area: 'tickets' },

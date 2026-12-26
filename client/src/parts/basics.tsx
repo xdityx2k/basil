@@ -14,7 +14,7 @@ import {
 import { usePerson } from '../data/people.ts';
 import { isEarly, smallPicture } from '../data/pictures.ts';
 import { turnsOf, useTags, type Turn } from '../data/work.ts';
-import { compose, press, search } from '../nav.ts';
+import { compose, go, press, search } from '../nav.ts';
 import { Symbol, type SymbolName } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
 
@@ -56,6 +56,9 @@ export const Bar = ({
   children?: ReactNode;
 }) => (
   <header className="bar">
+    <button type="button" className="shut" aria-label="Close and go home" title="Close" onClick={() => go('home')}>
+      <Symbol name="x" size={9} weight={3.4} />
+    </button>
     {onBack && <IconButton icon="back" label="Back" onClick={onBack} />}
     {start}
     {title && (

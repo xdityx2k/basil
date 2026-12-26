@@ -1,5 +1,18 @@
 # Versions
 
+## 8
+
+- A home screen behind the window. The red button closes the window, and the dock opens it again. Widgets show tickets, tasks, the sprint, a board and more; add, move, resize and remove them.
+- A pet: a cat, dog, rabbit or fox. Work you finish becomes its food, and larger work is a larger meal. It gets thin when nothing gets done, and round when a lot does. Tickets and tasks have a size for this.
+- Paper toss, with wind and a best score.
+- Weather, and music from Spotify.
+- Fixed: dragging a board pulled the whole board half off the screen until you let go. It shared a class name with a label on the review page.
+- Scrolling over a board's tools moves the board, and never the page.
+
+### Going from 7 to 8
+
+Set `WEATHER_CONTACT` for the weather, and the two Spotify settings for music. Without them, those widgets say so. The database updates itself when Basil starts.
+
 ## 7
 
 - A review is a thread inside its ticket. Rounds, feedback, decisions and comments stand in the order they happened, and In review is one of the statuses. The separate Reviews screen is gone.

@@ -35,6 +35,8 @@ const MIGRATIONS = [
   // Version 5: teams, and what each person may see and change. An invite carries both.
   `ALTER TABLE users ADD COLUMN team text NOT NULL DEFAULT 'design', ADD COLUMN access jsonb;
    ALTER TABLE links ADD COLUMN gives jsonb`,
+  // Version 8: each person's own Spotify account. `token` is encrypted.
+  `CREATE TABLE spotify (user_id text PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE, token text NOT NULL)`,
 ];
 const LOCK = 'SELECT pg_advisory_xact_lock(724100)';
 

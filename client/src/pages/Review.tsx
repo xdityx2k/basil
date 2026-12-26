@@ -114,7 +114,7 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
         <div className="canvas">
           <div className={cx('table', compare && 'cmp')}>
             {busy && (
-              <p className="busy" role="status">
+              <p className="reading" role="status">
                 Working on it
               </p>
             )}

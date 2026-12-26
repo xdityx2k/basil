@@ -4,13 +4,16 @@ import { create } from 'zustand';
 import type { StageId, Task, TeamId, Who } from '../../shared/model.ts';
 
 // The screen changes first and the address follows a moment later, because changing the address makes the browser wait.
-const inAddress = () => decodeURIComponent(location.hash.slice(1)) || 'today';
+const inAddress = () => decodeURIComponent(location.hash.slice(1)) || 'home';
 let route = inAddress();
+/** The screen in the window. It stays there while the window is closed, so it is still there when the window opens again. */
+let inside = route === 'home' ? 'today' : route;
 let pending: number | undefined;
 let written = '';
 const listeners = new Set<() => void>();
 const show = (to: string) => {
   route = to;
+  if (to !== 'home') inside = to;
   listeners.forEach((f) => f());
 };
 const writeAddress = () => {
@@ -37,8 +40,10 @@ const listen = (f: () => void) => {
   listeners.add(f);
   return () => listeners.delete(f);
 };
+/** True while the window is closed and the home screen shows. */
+export const useHome = () => useSyncExternalStore(listen, () => route === 'home');
 export function useRoute() {
-  const [head = '', rest = ''] = useSyncExternalStore(listen, here).split('/');
+  const [head = '', rest = ''] = useSyncExternalStore(listen, () => inside).split('/');
   const [page = '', round] = head.split('~');
   return { page, rest, round: round ? Number(round) : null };
 }

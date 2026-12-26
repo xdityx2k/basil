@@ -20,7 +20,7 @@ export function PhoneBar({ on }: { on: string }) {
   return (
     <>
       {open && (
-        <div className="home" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <div className="launcher" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
           <p>Hold a tile to move it. The first four stay in the bar.</p>
           <ul>
             <Sortable tiles={tiles} move={move} strategy={rectSortingStrategy}>

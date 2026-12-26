@@ -395,7 +395,7 @@ export function listen(aids: Aids, mayChange: boolean) {
   const finish = (keep: boolean) => {
     gesture?.end(keep);
     gesture = null;
-    surface.classList.remove('busy');
+    surface.classList.remove('in-hand');
   };
   const spread = () => {
     const [a, b] = [...fingers.values()] as [PointerEvent, PointerEvent];
@@ -431,7 +431,7 @@ export function listen(aids: Aids, mayChange: boolean) {
       return;
     }
     fingers.set(e.pointerId, e);
-    surface.classList.add('busy');
+    surface.classList.add('in-hand');
     gesture?.move(e);
   };
   const onUp = (e: PointerEvent) => {
@@ -444,6 +444,7 @@ export function listen(aids: Aids, mayChange: boolean) {
     putDown('note', x, y);
   };
   const onWheel = (e: WheelEvent) => {
+    if ((e.target as Element).closest('.drawer')) return;
     e.preventDefault();
     setDesk({ following: '' });
     // Some mice count in lines instead of pixels.
@@ -466,7 +467,8 @@ export function listen(aids: Aids, mayChange: boolean) {
   surface.addEventListener('mousedown', (e) => !isWriting(e.target) && e.preventDefault(), { signal });
   surface.addEventListener('contextmenu', (e) => !isWriting(e.target) && e.preventDefault(), { signal });
   surface.addEventListener('dblclick', onDouble, { signal });
-  surface.addEventListener('wheel', onWheel, { signal, passive: false });
+  // Over the tools as well, or the browser would try to move the page or go back a page there.
+  surface.parentElement!.addEventListener('wheel', onWheel, { signal, passive: false });
   addEventListener('pointermove', onMove, { signal });
   addEventListener('pointerup', onUp, { signal });
   addEventListener('pointercancel', onUp, { signal });

@@ -39,6 +39,41 @@ export interface Company {
   leave(): void;
 }
 
+export interface Place {
+  name: string;
+  /** How the weather service knows it. */
+  key: string;
+}
+export type Sky = 'clear' | 'cloudy' | 'grey' | 'fog' | 'rain' | 'storm' | 'snow';
+export interface Weather {
+  /** Degrees Celsius. */
+  now: number;
+  feels?: number;
+  phrase: string;
+  sky: Sky;
+  day: boolean;
+  humidity?: number;
+  /** Kilometres an hour. */
+  wind?: number;
+}
+export interface Track {
+  uri: string;
+  name: string;
+  by: string;
+  url?: string;
+  cover?: string;
+  playing?: boolean;
+}
+export interface Spotify {
+  /** What is playing, or null when nothing is. */
+  now(): Promise<Track | null>;
+  search(words: string): Promise<Track[]>;
+  /** Where Basil may steer the player. Elsewhere, a song opens in Spotify. */
+  steer?(what: 'play' | 'pause' | 'next' | 'previous', uri?: string): Promise<unknown>;
+  /** Where to sign in first. Missing: signed in. */
+  signIn?: string;
+}
+
 export interface Backend {
   kind: 'server' | 'claude' | 'sample';
   start(): Promise<void> | void;
@@ -53,6 +88,14 @@ export interface Backend {
   setPerson?(id: string, change: Pick<Person, 'team' | 'access'>): Promise<unknown>;
   /** Joins the people on a board. `onPeers` hears everyone else whenever anyone moves. */
   company?(board: string, onPeers: (peers: Peer[]) => void): Company;
+  weather?: {
+    now(place: Place): Promise<Weather>;
+    /** Without it, the place is wherever this device is. */
+    find?(words: string): Promise<Place[]>;
+    /** Who has to be named for it. */
+    credit: { name: string; url: string };
+  };
+  spotify?: Spotify;
   desktop?: { installed: boolean; go: () => void };
   call?<T = Record<string, never>>(method: string, url: string, body?: unknown): Promise<T>;
 }
@@ -74,7 +117,7 @@ export interface State extends Lists {
   warning: string;
   /** Set when someone has to sign in first. */
   auth: { first: boolean } | null;
-  server: { figma?: boolean; whatsapp?: boolean; tomato?: boolean };
+  server: { figma?: boolean; whatsapp?: boolean; tomato?: boolean; weather?: boolean; spotify?: 'on' | 'off' };
   backend: Backend;
 }
 

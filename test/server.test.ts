@@ -13,6 +13,8 @@ let basil: Basil,
   outside: http.Server,
   tomatoDown = false,
   comments: object[] = [];
+const asked: http.IncomingHttpHeaders[] = [];
+const steered: string[] = [];
 const sent: { raw: string; sig: unknown }[] = [];
 const listen = (s: http.Server) =>
   new Promise<string>((r) => s.listen(0, '127.0.0.1', () => r(`http://127.0.0.1:${(s.address() as { port: number }).port}`)));
@@ -34,6 +36,41 @@ before(async () => {
         json({ id: 'TOM-900' });
       });
       return;
+    }
+    if (u.pathname === '/sky') {
+      asked.push(q.headers);
+      r.writeHead(200, { 'content-type': 'application/json', expires: new Date(Date.now() + 3_600_000).toUTCString() });
+      return r.end(
+        JSON.stringify({
+          properties: {
+            timeseries: [
+              {
+                time: '2026-12-26T00:00:00Z',
+                data: {
+                  instant: { details: { air_temperature: 21.4, wind_speed: 5, relative_humidity: 60 } },
+                  next_1_hours: { summary: { symbol_code: 'lightrainshowers_night' } },
+                },
+              },
+            ],
+          },
+        }),
+      );
+    }
+    if (u.pathname === '/api/token') {
+      let b = '';
+      q.on('data', (c) => (b += c));
+      q.on('end', () => {
+        const form = new URLSearchParams(b);
+        if (form.get('code') === 'bad') return json({}, 400);
+        json({ access_token: 'song', refresh_token: 'keep-me-safe', expires_in: 3600 });
+      });
+      return;
+    }
+    if (u.pathname.startsWith('/me/player')) {
+      if (q.headers.authorization !== 'Bearer song') return json({}, 401);
+      steered.push(`${q.method} ${u.pathname}`);
+      if (q.method !== 'GET') return r.writeHead(204).end();
+      return json({ is_playing: true, item: { uri: 'spotify:track:1', name: 'Kesariya', artists: [{ name: 'Arijit Singh' }] } });
     }
     if (u.pathname === '/pic.png') {
       r.writeHead(200);
@@ -69,6 +106,12 @@ before(async () => {
       FIGMA_WEBHOOK_PASSCODE: 'pass',
       WHATSAPP_APP_SECRET: 'wa',
       WHATSAPP_VERIFY_TOKEN: 'verify',
+      WEATHER_CONTACT: 'design@example.com',
+      WEATHER_API: `${o}/sky`,
+      SPOTIFY_CLIENT_ID: 'id',
+      SPOTIFY_CLIENT_SECRET: 'secret',
+      SPOTIFY_ACCOUNTS: o,
+      SPOTIFY_API: o,
       TOMATO_WEBHOOK_URL: o + '/tomato',
       TOMATO_SECRET: 'tom',
     }),
@@ -440,4 +483,46 @@ test('comments are always in your own name', async () => {
   assert.equal(said.who, miraId);
   assert.equal(said.health, 'good');
   assert.equal((await mira('PATCH', '/api/docs/comments/c1', { text: 'Edited' })).status, 200);
+});
+test('the weather comes from MET Norway, asked once and with our name', async () => {
+  assert.equal((await nobody('GET', '/api/weather?at=19.07,72.87')).status, 401);
+  assert.equal((await boss('GET', '/api/weather?at=here')).status, 400);
+  const w = (await boss('GET', '/api/weather?at=19.07,72.87')).body;
+  assert.deepEqual([w.now, w.sky, w.day, w.wind], [21.4, 'rain', false, 18]);
+  await boss('GET', '/api/weather?at=19.07,72.87');
+  assert.equal(asked.length, 1);
+  assert.match(asked[0]!['user-agent']!, /design@example\.com/);
+});
+test('Spotify: each person connects their own, and its key is kept encrypted', async () => {
+  const c = as((await nobody('POST', '/api/login', { email: 'boss@example.com', password: 'correct horse' })).cookie);
+  assert.equal((await c('GET', '/api/state')).body.server.spotify, 'off');
+  assert.equal((await c('GET', '/api/spotify/now')).status, 401);
+  assert.equal((await c('GET', '/api/spotify/back?code=ok&state=9999999999999.nope')).status, 400);
+  const state = new URL(basil.music!.signIn(bossId)).searchParams.get('state')!;
+  assert.equal((await c('GET', `/api/spotify/back?code=bad&state=${state}`)).status, 400);
+  await c('GET', `/api/spotify/back?code=ok&state=${state}`);
+  assert.equal((await c('GET', '/api/state')).body.server.spotify, 'on');
+  assert.equal((await c('GET', '/api/spotify/now')).body.track.by, 'Arijit Singh');
+  assert.equal((await c('POST', '/api/spotify/steer', { what: 'next' })).status, 200);
+  assert.equal((await c('POST', '/api/spotify/steer', { what: '../albums' })).status, 400);
+  assert.deepEqual(steered, ['GET /me/player/currently-playing', 'POST /me/player/next']);
+  const [row] = await basil.db.query('SELECT token FROM spotify');
+  assert(!row!.token.includes('keep-me-safe') && !Buffer.from(row!.token, 'base64').includes('keep-me-safe'));
+});
+test('home screen settings are kept, and nonsense is not', async () => {
+  const c = as((await nobody('POST', '/api/login', { email: 'boss@example.com', password: 'correct horse' })).cookie);
+  const pet = {
+    kind: 'fox',
+    name: 'Maple',
+    full: 58,
+    weight: 46,
+    at: 'now',
+    born: 'now',
+    meals: [{ id: 'k1', what: 'Icons', size: 3, at: 'now' }],
+  };
+  await c('PUT', '/api/docs/prefs/pet', { pet });
+  await c('PUT', '/api/docs/prefs/home', { widgets: [{ id: 'pet', size: 'l', x: 2, y: 0 }] });
+  const { prefs } = (await c('GET', '/api/state')).body.docs;
+  assert.deepEqual(prefs.find((p: { id: string }) => p.id === 'pet').pet, pet);
+  assert.equal(prefs.find((p: { id: string }) => p.id === 'home').widgets[0].x, 2);
 });

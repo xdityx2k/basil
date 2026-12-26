@@ -3,12 +3,12 @@
   flex: 1;
   position: relative;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 .surface {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
   touch-action: none;
   user-select: none;
   background-color: light-dark(#f6f6f4, #1b1b1b);
@@ -20,8 +20,8 @@
 .surface:is(.t-hand, .grab) {
   cursor: grab;
 }
-.surface:is(.t-hand, .grab).busy,
-.surface.t-select.busy:active:not(:has(.chosen)) {
+.surface:is(.t-hand, .grab).in-hand,
+.surface.t-select.in-hand:active:not(:has(.chosen)) {
   cursor: grabbing;
 }
 .world {
@@ -217,7 +217,7 @@
   max-width: calc(100% - 12px);
   z-index: 4;
 }
-.busy .chosen-bar {
+.in-hand .chosen-bar {
   visibility: hidden;
 }
 .chosen-bar .ghost {

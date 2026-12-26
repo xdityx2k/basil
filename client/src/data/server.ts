@@ -1,6 +1,19 @@
 // The Basil server: accounts, live updates over one event stream, files, Figma, WhatsApp, Tomato and agents.
 import { COLLS, FULL, type Capture, type Coll, type Docs, type Person } from '../../../shared/model.ts';
-import { extend, Friendly, get, receive, receiveOne, update, type Backend, type Peer, type State, type View } from './store.ts';
+import {
+  extend,
+  Friendly,
+  get,
+  receive,
+  receiveOne,
+  update,
+  type Backend,
+  type Peer,
+  type State,
+  type Track,
+  type View,
+  type Weather,
+} from './store.ts';
 
 interface Session {
   basil: true;
@@ -46,8 +59,23 @@ export async function serverBackend(): Promise<Backend | null> {
       warning: '',
       ready: true,
     });
+    if (all.server.spotify) extend({ spotify: spotify(all.server.spotify === 'on') });
+    if (all.server.weather)
+      extend({
+        weather: {
+          credit: { name: 'MET Norway', url: 'https://api.met.no' },
+          now: ({ key }) => call<Weather>('GET', `/api/weather?at=${encodeURIComponent(key)}`),
+        },
+      });
     if (all.server.figma) extend({ figma: (ref, options) => call<Capture>('POST', '/api/figma/capture', { ...ref, ...options }) });
   }
+  /** Spotify is one account for each person, so what it can do depends on whether you signed in. */
+  const spotify = (signedIn: boolean): Backend['spotify'] => ({
+    now: () => call<{ track: Track | null }>('GET', '/api/spotify/now').then((r) => r.track),
+    search: (words) => call<{ tracks: Track[] }>('GET', `/api/spotify/search?q=${encodeURIComponent(words)}`).then((r) => r.tracks),
+    steer: (what, uri) => call('POST', '/api/spotify/steer', { what, uri }),
+    ...(!signedIn && { signIn: '/api/spotify/sign-in' }),
+  });
   /* Who else is on the board you have open. Someone who hasn't moved for a while is taken to have left. */
   const GONE = 40_000;
   const EVERY = 60;

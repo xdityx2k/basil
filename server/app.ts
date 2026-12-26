@@ -26,7 +26,9 @@ import { live } from './live.ts';
 import { mcp, PERMS } from './mcp.ts';
 import { pictures } from './pictures.ts';
 import { isSigned, same } from './signing.ts';
+import { spotify } from './spotify.ts';
 import { tomato } from './tomato.ts';
+import { weather } from './weather.ts';
 import { receiveWhatsapp } from './whatsapp.ts';
 
 const DIST = path.join(import.meta.dirname, '../dist');
@@ -48,6 +50,8 @@ export async function createApp(cfg: Config) {
   const streams = live(store, () => boardsIn(store));
   const fig = figma(cfg, db, store, pics.save);
   const tom = tomato(cfg, db, store, async (who) => (await acc.userById(who))?.name ?? who ?? '');
+  const sky = weather(cfg);
+  const music = spotify(cfg, db);
   const agentCall = mcp(store, acc.people);
 
   const secure = cfg.publicUrl.startsWith('https:');
@@ -55,7 +59,7 @@ export async function createApp(cfg: Config) {
     'x-content-type-options': 'nosniff',
     'referrer-policy': 'same-origin',
     'content-security-policy':
-      "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      "default-src 'self'; img-src 'self' data: blob: https://i.scdn.co; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     ...(secure && { 'strict-transport-security': 'max-age=31536000' }),
   };
 
@@ -159,7 +163,7 @@ export async function createApp(cfg: Config) {
           me: publicView(me),
           people: people.map((p) => (me.role === 'admin' ? p : { ...p, email: undefined })),
           docs: Object.fromEntries(COLLS.map((c, i) => [c, visible(c, i)])),
-          server: { figma: !!fig, whatsapp: !!cfg.whatsappSecret, tomato: tom.on },
+          server: { figma: !!fig, whatsapp: !!cfg.whatsappSecret, tomato: tom.on, weather: !!sky, spotify: await music?.state(me.id) },
         };
       });
       api.get('/events', async (req, reply) => {
@@ -174,6 +178,33 @@ export async function createApp(cfg: Config) {
         });
         streams.add(reply.raw, actorOf(me));
       });
+
+      api.get('/weather', async (req) => {
+        await signedIn(req);
+        if (!sky) throw new Problem(404, 'The weather isn’t set up.');
+        return sky((req.query as Params).at ?? '');
+      });
+      await api.register(
+        async (part) => {
+          const player = () => {
+            if (!music) throw new Problem(404, 'Spotify isn’t set up.');
+            return music;
+          };
+          part.get('/sign-in', async (req, reply) => {
+            const me = await signedIn(req);
+            return reply.redirect(player().signIn(me.id));
+          });
+          part.get('/back', async (req, reply) => {
+            const me = await signedIn(req);
+            await player().signedIn(me.id, req.query as Params);
+            return reply.redirect('/');
+          });
+          part.get('/now', async (req) => ({ track: await player().now((await signedIn(req)).id) }));
+          part.get('/search', async (req) => ({ tracks: await player().search((await signedIn(req)).id, (req.query as Params).q ?? '') }));
+          part.post('/steer', async (req) => player().steer((await signedIn(req)).id, body(req)));
+        },
+        { prefix: '/spotify' },
+      );
 
       /* Every document is saved through here, so nobody can pretend to be someone else. */
       function collOf(req: FastifyRequest) {
@@ -398,6 +429,6 @@ export async function createApp(cfg: Config) {
   app.addHook('onClose', () => db.close());
 
   await app.ready();
-  return { app, db, store, acc, fig, tom };
+  return { app, db, store, acc, fig, tom, music };
 }
 export type Basil = Awaited<ReturnType<typeof createApp>>;

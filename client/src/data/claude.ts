@@ -23,6 +23,11 @@ import {
   NEWCOMERS,
   type Backend,
   type Peer,
+  type Place,
+  type Sky,
+  type Spotify,
+  type Track,
+  type Weather,
   type State,
   type View,
 } from './store.ts';
@@ -159,7 +164,9 @@ export async function claudeBackend(): Promise<Backend | null> {
 
       optional.assets.then((a) => a && extend({ upload: async (file) => `/_blob/${(await a.upload(file)).id}` }));
       optional.sample.then((s) => s && extend({ ai: (prompt) => s.json(prompt) }));
-      optional.mcp.then((m) => m && extend({ figma: (ref, options) => readFigma(m, ref, options) }));
+      optional.mcp.then(
+        (m) => m && extend({ figma: (ref, options) => readFigma(m, ref, options), weather: accuWeather(m), spotify: spotify(m) }),
+      );
       optional.room.then((r) => r && extend({ company: (board, onPeers) => companyIn(r, board, onPeers) }));
       optional.desktop.then(
         async (d) => {
@@ -267,11 +274,6 @@ function watchPeople(
   });
 }
 
-const FIGMA_ERRORS: Record<string, string> = {
-  needs_reauth: 'Your Figma connector needs you to sign in again in Claude’s settings.',
-  server_not_connected: 'Connect Figma in Claude’s settings first, then try again.',
-  denied: 'Basil needs your permission to read from Figma.',
-};
 /** The people who have the same board open, through the page's own live channel. Everything heard there is checked before use. */
 function companyIn(room: Room, board: string, onPeers: (peers: Peer[]) => void) {
   const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -311,6 +313,99 @@ function companyIn(room: Room, board: string, onPeers: (peers: Peer[]) => void) 
   };
 }
 
+/** Uses one of the person's own connectors, and says what to do when it can't. */
+const ask = (mcp: Mcp, server: string, tool: string, input: object, otherwise = `${server} didn’t answer. Try again in a moment.`) =>
+  mcp.callTool(server, tool, input).catch((e) => {
+    const says: Record<string, string> = {
+      needs_reauth: `Your ${server} connector needs you to sign in again in Claude’s settings.`,
+      server_not_connected: `Connect ${server} in Claude’s settings first, then try again.`,
+      denied: `Basil needs your permission to read from ${server}.`,
+    };
+    throw new Friendly(says[e?.code] ?? otherwise);
+  });
+
+interface AccuPlace {
+  name?: string;
+  locationKey?: string | number;
+}
+interface AccuNow {
+  isDayTime?: boolean;
+  iconCode?: number;
+  phrase?: string;
+  temperature?: string;
+  temperatureValue?: number;
+  realFeel?: string | number;
+}
+/** AccuWeather numbers its pictures of the sky: https://developer.accuweather.com/weather-icons */
+function skyOf(icon = 0): Sky {
+  if ([1, 2, 3, 33, 34, 35].includes(icon)) return 'clear';
+  if ([4, 5, 6, 36, 37, 38].includes(icon)) return 'cloudy';
+  if (icon === 11) return 'fog';
+  if ([15, 16, 17, 41, 42].includes(icon)) return 'storm';
+  if ([12, 13, 14, 18, 26, 39, 40].includes(icon)) return 'rain';
+  return (icon >= 19 && icon <= 29) || icon === 43 || icon === 44 ? 'snow' : 'grey';
+}
+const degrees = (v: unknown) => {
+  const n = parseFloat(String(v ?? ''));
+  return Number.isFinite(n) ? n : undefined;
+};
+const accuWeather = (mcp: Mcp): Backend['weather'] => ({
+  credit: { name: 'AccuWeather', url: 'https://www.accuweather.com' },
+  async find(query) {
+    const { results = [] } = parse<{ results: AccuPlace[] }>(
+      await ask(mcp, 'AccuWeather', 'widgets-search-claude', { queryParams: { query } }),
+    );
+    return results.flatMap((r) => (r.name && r.locationKey ? [{ name: r.name, key: String(r.locationKey) }] : [])).slice(0, 5);
+  },
+  async now({ key }: Place): Promise<Weather> {
+    const queryParams = { locationKey: key, unit: 'metric', lang: 'en' };
+    const { currentConditions: c } = parse<{ currentConditions: AccuNow }>(
+      await ask(mcp, 'AccuWeather', 'widgets-current-claude', { queryParams }),
+    );
+    const now = degrees(c?.temperatureValue ?? c?.temperature);
+    if (!c || now == null) throw new Friendly('AccuWeather has nothing for that place right now.');
+    return { now, feels: degrees(c.realFeel), phrase: String(c.phrase ?? ''), sky: skyOf(c.iconCode), day: c.isDayTime !== false };
+  },
+});
+
+interface SpotifyThing {
+  uri?: string;
+  entity_type?: string;
+  name?: string;
+  creators?: { name?: string }[];
+  artists?: { name?: string }[];
+  url?: string;
+  is_playing?: boolean;
+}
+const trackOf = (t: SpotifyThing): Track[] =>
+  t.uri && t.name
+    ? [
+        {
+          uri: t.uri,
+          name: t.name,
+          by: (t.creators ?? t.artists ?? []).flatMap((c) => c.name ?? []).join(', '),
+          url: t.url?.startsWith('https://open.spotify.com/') ? t.url : undefined,
+          playing: t.is_playing !== false,
+        },
+      ]
+    : [];
+/** Claude's Spotify connector can look things up, but not press play. */
+const spotify = (mcp: Mcp): Spotify => ({
+  async now() {
+    const got = parse<SpotifyThing & { item?: SpotifyThing; track?: SpotifyThing; entities?: SpotifyThing[] }>(
+      await ask(mcp, 'Spotify', 'get_currently_playing', {}),
+    );
+    const playing = got.item ?? got.track ?? got.entities?.[0] ?? got;
+    return trackOf({ ...playing, is_playing: got.is_playing ?? playing.is_playing })[0] ?? null;
+  },
+  async search(prompt) {
+    const { entities = [] } = parse<{ entities: SpotifyThing[] }>(
+      await ask(mcp, 'Spotify', 'search', { prompt, language: 'en-US', limit: 6 }),
+    );
+    return entities.flatMap(trackOf);
+  },
+});
+
 interface FigmaFrame {
   original_width?: number;
   original_height?: number;
@@ -331,9 +426,13 @@ interface FigmaThread {
 /** Reads a frame and its comments through the person's own Figma connector. */
 async function readFigma(mcp: Mcp, ref: FigmaRef, { picture, comments }: { picture: boolean; comments: boolean }): Promise<Capture> {
   const call = (tool: string, input: object) =>
-    mcp.callTool('Figma', tool, { fileKey: ref.key, nodeId: ref.node, ...input }).catch((e) => {
-      throw new Friendly(FIGMA_ERRORS[e?.code] ?? 'Figma didn’t answer. Check that you can open that frame, then try again.');
-    });
+    ask(
+      mcp,
+      'Figma',
+      tool,
+      { fileKey: ref.key, nodeId: ref.node, ...input },
+      'Figma didn’t answer. Check that you can open that frame, then try again.',
+    );
   const [shot, thread] = await Promise.all([
     picture ? call('get_screenshot', { maxDimension: 4096, enableBase64Response: true }) : null,
     comments ? call('get_comments', {}) : null,

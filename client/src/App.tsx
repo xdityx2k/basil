@@ -2,7 +2,7 @@ import { Activity, memo, startTransition, useEffect, useState, type ReactNode } 
 import { useLook, useTheme } from './data/look.ts';
 import { useBasil } from './data/store.ts';
 import { useProject, useRounds, useTicket } from './data/work.ts';
-import { closeOverlay, compose, go, search, useRoute, useUi, type Draft } from './nav.ts';
+import { closeOverlay, compose, go, search, useHome, useRoute, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
 import { Dock } from './parts/Dock.tsx';
@@ -13,6 +13,7 @@ import { Sidebar } from './parts/Sidebar.tsx';
 import { useMayOpen } from './parts/tiles.tsx';
 import { Auth } from './pages/Auth.tsx';
 import { Boards } from './pages/board/Board.tsx';
+import { Home } from './pages/home/Home.tsx';
 import { Inbox } from './pages/Inbox.tsx';
 import { Overview } from './pages/Overview.tsx';
 import { ProjectPage } from './pages/Project.tsx';
@@ -33,16 +34,18 @@ export function App() {
   const ticket = useTicket(page);
   const rounds = useRounds(page);
   const { layout, slim } = useLook();
+  const home = useHome();
   useTheme();
   useShortcuts(ready && !auth);
   if (auth) return <Auth first={auth.first} />;
 
   const reviewing = !!ticket && !!round && rounds.length > 0;
-  const tile = ticket ? 'tickets' : (MOVED[page] ?? page);
+  const tile = home ? 'home' : ticket ? 'tickets' : (MOVED[page] ?? page);
   return (
-    <div className={cx('desk', layout === 'sidebar' && 'sidebar-on', slim && 'is-slim', tile === 'notes' && 'on-wall')}>
+    <div className={cx('desk', layout === 'sidebar' && 'sidebar-on', slim && 'is-slim', tile === 'notes' && 'on-wall', home && 'at-home')}>
       {layout === 'sidebar' && <Sidebar on={tile} page={page} />}
-      <main className={cx('win', reviewing && 'full')}>
+      {ready && <Home on={home} />}
+      <main className={cx('win', reviewing && 'full')} inert={home}>
         {warning && (
           <p className="warn" role="status">
             {warning}
@@ -124,8 +127,8 @@ function Pages() {
       {!ticket && !project && !known && (
         <div className="load">
           <p>That isn’t here, or you don’t have access to it.</p>
-          <button type="button" className="btn" onClick={() => go('today')}>
-            Go to Today
+          <button type="button" className="btn" onClick={() => go('home')}>
+            Go home
           </button>
         </div>
       )}

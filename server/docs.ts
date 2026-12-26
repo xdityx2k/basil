@@ -1,6 +1,6 @@
 // Tickets, rounds, notes and the rest: small JSON documents, checked on the way in.
 // Private ones carry their owner's id and are only ever read back for that person.
-import { HEALTH, SHAPES as SHAPE_IDS, STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
+import { HEALTH, PETS, SHAPES as SHAPE_IDS, STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 /* What each kind of document may hold. Anything else is dropped. */
@@ -95,6 +95,17 @@ const item = {
   by: str(120),
   at: str(40),
 };
+const size: Check = (v) => (v === 1 || v === 2 || v === 3 ? v : undefined);
+const pet = shape({
+  kind: one(...PETS),
+  name: str(40),
+  full: num,
+  weight: num,
+  at: str(40),
+  born: str(40),
+  meals: list(shape({ id, what: str(300), size, at: str(40) }), 60),
+});
+const widget = shape({ id, size: one('s', 'm', 'l'), x: num, y: num });
 const stage = one(...STAGES.map((s) => s.id));
 
 const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
@@ -117,6 +128,7 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
     open: list(shape({ text: str(500), done: bool }), 200),
     at: str(40),
     by: str(120),
+    size,
   },
   rounds: {
     t: id,
@@ -162,8 +174,19 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   mynotes: note,
   items: item,
   myitems: item,
-  tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num },
-  prefs: { order: list(id, 30), layout: one('dock', 'sidebar'), theme: one('auto', 'light', 'dark'), slim: bool, shut: list(id, 200) },
+  tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num, size },
+  prefs: {
+    order: list(id, 30),
+    layout: one('dock', 'sidebar'),
+    theme: one('auto', 'light', 'dark'),
+    slim: bool,
+    shut: list(id, 200),
+    widgets: list(widget, 40),
+    pet,
+    best: num,
+    place: str(120),
+    key: str(80),
+  },
 };
 
 export interface Change {

@@ -9,7 +9,7 @@ import { AddLine, Bar, Check, cx, HealthMark, IconButton, Switch } from '../part
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { PickedUp } from '../parts/PickedUp.tsx';
-import { DuePicker, PersonPicker, ProjectPicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { DuePicker, PersonPicker, ProjectPicker, SizePicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Editable } from '../parts/text.tsx';
 import { NextRound } from './NextRound.tsx';
 
@@ -79,6 +79,9 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
                 </Prop>
                 <Prop name="Needed by">
                   <DuePicker none="No date" value={t.due} onChange={(due) => save({ due })} />
+                </Prop>
+                <Prop name="Size">
+                  <SizePicker value={t.size} onChange={(size) => save({ size })} />
                 </Prop>
                 {(isDesigner || !!t.tags?.length) && (
                   <Prop name="Tags">

@@ -23,6 +23,10 @@ COLOURS = {
 }
 # The top and bottom colour of each icon's tile.
 TILES = {
+    "home": ("#8fe0ff", "#2b9df4"),
+    "toss": ("#c9d3e2", "#7488a6"),
+    "music": ("#ff7a8a", "#f5264f"),
+    "weather": ("#59b7ff", "#1c62e0"),
     "today": ("#ffffff", "#e4e9f2"),
     "inbox": ("#5cc8ff", "#0a6cf5"),
     "tickets": ("#ffd84d", "#ff9500"),
@@ -190,6 +194,44 @@ def rounded(w, h, r):
 # --- the icons ----------------------------------------------------------------------------------------------------------
 
 
+def home():
+    box((1.9, 1.5, 1.35), "white", (0, 0.1, -0.35), bevel=0.09)
+    plate([(-1.35, 0), (0, 1.18), (1.35, 0)], 1.9, "red", (0, 0.1, 0.24), bevel=0.12)
+    box((0.3, 0.34, 0.7), "coral", (0.72, 0.42, 1.05), bevel=0.05)
+    box((0.56, 0.14, 0.86), "blue", (-0.36, -0.68, -0.58), bevel=0.06)
+    ball(0.055, "lemon", (-0.2, -0.77, -0.6))
+    box((0.52, 0.14, 0.5), "lemon", (0.46, -0.68, -0.3), bevel=0.06)
+    box((2.6, 2.2, 0.18), "mint", (0, 0, -1.1), bevel=0.09)
+
+
+def toss():
+    bin_height = 1.7
+    rod(0.72, bin_height, "ink", (0.1, 0, -0.35), bevel=0.05, top=0.98)
+    ring(0.98, 0.09, "silver", (0.1, 0, 0.5))
+    rod(0.9, 0.02, "grey", (0.1, 0, 0.52), bevel=0.0)
+    for x, y, z, r in ((-0.2, -0.1, 0.62, 0.42), (0.5, 0.2, 0.6, 0.4), (-0.85, -0.5, 1.6, 0.44)):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=r)
+        paper = finish(bpy.context.object, "white", (x, y, z), (20, 40, 10))
+        for i, v in enumerate(paper.data.vertices):
+            v.co *= 0.82 + 0.3 * abs(math.sin(i * 12.9898) * 43758.5453 % 1)
+        for face in paper.data.polygons:
+            face.use_smooth = False
+
+
+def music():
+    for x in (-0.62, 0.72):
+        rod(0.42, 0.34, "white", (x, 0, -0.85 + (x > 0) * 0.16), (90, 18, 0), 0.13)
+        box((0.17, 0.26, 1.85), "white", (x + 0.32, 0, 0.12 + (x > 0) * 0.16), bevel=0.07)
+    box((1.52, 0.3, 0.42), "white", (0.37, 0, 1.0), (0, -7, 0), 0.09)
+
+
+def weather():
+    ball(0.86, "yellow", (0.62, 0.5, 0.5))
+    for x, z, r in ((-0.95, -0.42, 0.52), (-0.3, -0.05, 0.78), (0.5, -0.2, 0.62), (1.05, -0.5, 0.42)):
+        ball(r, "white", (x, -0.2, z))
+    box((2.3, 0.9, 0.62), "white", (0.05, -0.2, -0.63), bevel=0.29)
+
+
 def today():
     lean = -10
     box((2.4, 0.36, 2.3), "white", (0, 0.1, 0), (lean, 0, 0), 0.16)
@@ -325,7 +367,7 @@ def agents():
     ball(0.22, "yellow", (0, 0, 1.35))
 
 
-ICONS = {f.__name__: f for f in (today, inbox, tickets, overview, notes, settings, basil, agents)}
+ICONS = {f.__name__: f for f in (home, toss, music, weather, today, inbox, tickets, overview, notes, settings, basil, agents)}
 
 
 # --- the tile -----------------------------------------------------------------------------------------------------------
