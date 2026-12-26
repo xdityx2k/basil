@@ -1,12 +1,11 @@
-// Projects: what the team is making, who is on it, and how it is going.
+// One project: what it is for, who is on it, its tickets and its boards.
 import { TEAM_BOARD, type Project } from '../../../shared/model.ts';
 import { addBoard, useBoards } from '../data/board.ts';
 import { patch, useBasil, useLevel } from '../data/store.ts';
-import { shortDate } from '../data/time.ts';
-import { addProject, coverOf, isActive, removeProject, roundsOf, useGoing } from '../data/work.ts';
+import { isActive, removeProject, useGoing } from '../data/work.ts';
 import { compose, go, press, toast } from '../nav.ts';
 import { Activity } from '../parts/Activity.tsx';
-import { Avatars, Bar, cx, HealthMark, Picture, plural, ProjectMark, StageBar } from '../parts/basics.tsx';
+import { Bar, cx, HealthMark, ProjectMark, StageBar } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { DuePicker, PeoplePicker } from '../parts/pickers.tsx';
@@ -17,85 +16,7 @@ import { Line } from './Tickets.tsx';
 
 const COLOURS = [1, 2, 3, 4, 5, 6, 7];
 
-export function Projects({ id }: { id: string }) {
-  const project = useBasil((s) => s.projects.find((p) => p.id === id));
-  return project ? <ProjectPage key={project.id} project={project} /> : <ProjectList />;
-}
-
-function ProjectList() {
-  const projects = useBasil((s) => s.projects);
-  const mayMake = useLevel('tickets') === 2;
-  const [open, done] = [projects.filter((p) => !p.done), projects.filter((p) => p.done)];
-  const make = () => go(`projects/${addProject('New project').id}`);
-  return (
-    <>
-      <Bar title="Projects">
-        {mayMake && (
-          <button type="button" className="btn pri" onClick={make}>
-            New project
-          </button>
-        )}
-      </Bar>
-      <div className="body">
-        <div className="page wide">
-          <div className="projects">
-            {open.map((p) => (
-              <ProjectCard key={p.id} project={p} />
-            ))}
-          </div>
-          {!projects.length && <p className="empty">A project keeps tickets, people and boards for one piece of work together.</p>}
-          {done.length > 0 && (
-            <section>
-              <h2>Finished</h2>
-              <div className="projects">
-                {done.map((p) => (
-                  <ProjectCard key={p.id} project={p} />
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      </div>
-    </>
-  );
-}
-function ProjectCard({ project: p }: { project: Project }) {
-  const tickets = useBasil((s) => s.tickets).filter((t) => t.project === p.id);
-  const going = useGoing()(p);
-  const covers = tickets
-    .flatMap((t) => {
-      const cover = coverOf(roundsOf(t.id));
-      return cover ? [{ cover, phone: t.phone }] : [];
-    })
-    .sort((a, b) => (a.cover.at < b.cover.at ? 1 : -1))
-    .slice(0, 3);
-  return (
-    <button type="button" className="project" {...press(() => go(`projects/${p.id}`))}>
-      <span className={cx('covers', `n${covers.length}`)}>
-        {covers.map(({ cover, phone }) => (
-          <Picture key={cover.id} round={cover} phone={phone} />
-        ))}
-        {!covers.length && <ProjectMark project={p} />}
-      </span>
-      <span className="row tight">
-        <ProjectMark project={p} />
-        <b className="one grow">{p.name}</b>
-        {!p.done && going && <HealthMark health={going.health} />}
-      </span>
-      <span className="mut two-l">{p.about}</span>
-      <StageBar tickets={tickets} />
-      <span className="foot">
-        <span className="mut grow">
-          {plural(tickets.length, 'ticket')}
-          {p.due && !p.done && `, needed by ${shortDate(p.due)}`}
-        </span>
-        <Avatars who={p.team} size={24} most={4} />
-      </span>
-    </button>
-  );
-}
-
-function ProjectPage({ project: p }: { project: Project }) {
+export function ProjectPage({ project: p }: { project: Project }) {
   const tickets = useBasil((s) => s.tickets).filter((t) => t.project === p.id);
   const boards = useBoards().filter((b) => b.board.project === p.id);
   const mayChange = useLevel('tickets') === 2;
@@ -104,14 +25,14 @@ function ProjectPage({ project: p }: { project: Project }) {
   const save = (change: Partial<Project>) => patch('projects', p.id, change);
   const remove = () => {
     const undo = removeProject(p);
-    go('projects');
+    go('tickets');
     toast(`${p.name} deleted. Its tickets are still there.`, 'Undo', undo);
   };
   const [open, done] = [tickets.filter((t) => t.stage !== 'done'), tickets.filter((t) => t.stage === 'done')];
   return (
     <>
       <Bar
-        onBack={() => go('projects')}
+        onBack={() => go('tickets')}
         start={
           <span className="row tight">
             <ProjectMark project={p} />
@@ -158,7 +79,7 @@ function ProjectPage({ project: p }: { project: Project }) {
                   <PeoplePicker value={p.team} disabled={!mayChange} onChange={(team) => save({ team })} />
                 </Prop>
                 <Prop name="Needed by">
-                  <DuePicker value={p.due} onChange={(due) => save({ due })} />
+                  <DuePicker none="No date" value={p.due} onChange={(due) => save({ due })} />
                 </Prop>
                 <Prop name="Colour">
                   <span className="dots">

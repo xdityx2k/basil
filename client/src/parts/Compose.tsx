@@ -1,22 +1,62 @@
-// One place to make anything: a ticket, a private task or a post-it. People from other teams use it to ask for design work.
+// One place to make anything. A ticket stands on its own: a project or a sprint is made the same way, and only when it helps.
 import { useState } from 'react';
 import type { StageId, TeamId, Who } from '../../../shared/model.ts';
 import { addItem, MINE, NOTE_SIZE } from '../data/board.ts';
-import { drop, useBasil, useLevel } from '../data/store.ts';
-import { addTask, makeTicket, readTags } from '../data/work.ts';
+import { drop, get, useBasil, useLevel } from '../data/store.ts';
+import { addProject, addSprint, addTask, makeTicket, nextSprint, readTags } from '../data/work.ts';
 import { closeOverlay, go, toast, type Draft, type Kind } from '../nav.ts';
 import { Segments, Switch } from './basics.tsx';
+import { DayPicker } from './Calendar.tsx';
 import { Icon } from './icons.tsx';
 import { Sheet } from './overlay.tsx';
-import { DuePicker, PersonPicker, ProjectPicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
+import { DuePicker, PeoplePicker, PersonPicker, ProjectPicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
 import { GrowingText } from './text.tsx';
+import { showSprint } from '../pages/Tickets.tsx';
 
-const KINDS: { id: Kind; name: string; prompt: string; button: string; about?: string }[] = [
-  { id: 'ticket', name: 'Ticket', prompt: 'What needs designing?', button: 'Create ticket' },
+interface KindOf {
+  id: Kind;
+  name: string;
+  prompt: string;
+  /** What to ask for under the title, for the kinds that have more to say. */
+  more?: string;
+  button: string;
+  about?: string;
+}
+const KINDS: KindOf[] = [
+  { id: 'ticket', name: 'Ticket', prompt: 'What needs designing?', more: 'Add a brief', button: 'Create ticket' },
   { id: 'task', name: 'My task', prompt: 'What do you want to do?', button: 'Add task', about: 'Only you see your tasks.' },
   { id: 'note', name: 'Post-it', prompt: 'What’s on your mind?', button: 'Add post-it', about: 'It goes on your own board.' },
+  {
+    id: 'project',
+    name: 'Project',
+    prompt: 'What is the team making?',
+    more: 'What is it for?',
+    button: 'Create project',
+    about: 'Keeps tickets for one goal together.',
+  },
+  {
+    id: 'sprint',
+    name: 'Sprint',
+    prompt: 'Sprint name',
+    more: 'What should be true when it ends?',
+    button: 'Create sprint',
+    about: 'What the team will finish by a date.',
+  },
 ];
-const REQUEST = { prompt: 'What do you need from design?', button: 'Send to design', about: 'A designer picks it up from here.' };
+const REQUEST: KindOf = {
+  id: 'ticket',
+  name: 'Ticket',
+  prompt: 'What do you need from design?',
+  more: 'Who is it for, and what should it do for them?',
+  button: 'Send to design',
+  about: 'A designer picks it up from here.',
+};
+/** What each level of access to tickets may make. */
+const MAY_MAKE: Kind[][] = [
+  ['task', 'note'],
+  ['ticket', 'task', 'note'],
+  ['ticket', 'task', 'note', 'project', 'sprint'],
+];
 
 export function Compose({ draft }: { draft: Draft }) {
   const level = useLevel('tickets');
@@ -25,7 +65,7 @@ export function Compose({ draft }: { draft: Draft }) {
   const isDesigner = level === 2;
   const [kind, setKind] = useState<Kind>(draft.kind ?? (level ? 'ticket' : 'task'));
   const [title, setTitle] = useState(draft.title ?? '');
-  const [brief, setBrief] = useState(draft.brief ?? '');
+  const [text, setText] = useState(draft.brief ?? '');
   const [tags, setTags] = useState(draft.tags ?? []);
   // Left alone, a new ticket is yours. This waits in the background from before Basil knows who you are.
   const [chosen, setChosen] = useState<Who>();
@@ -37,15 +77,21 @@ export function Compose({ draft }: { draft: Draft }) {
   const [project, setProject] = useState(draft.project ?? '');
   const [sprint, setSprint] = useState(draft.sprint ?? '');
   const [tomato, setTomato] = useState(false);
+  const [people, setPeople] = useState<Who[]>();
+  const coming = nextSprint(useBasil((s) => s.sprints));
+  const [dates, setDates] = useState<{ from: string; to: string }>();
+  const days = dates ?? { from: coming.from, to: coming.to };
 
-  const isTicket = kind === 'ticket';
-  const { prompt, button, about } = isTicket && !isDesigner ? { ...REQUEST } : KINDS.find((k) => k.id === kind)!;
-  const ready = !!title.trim();
+  const { prompt, more, button, about } = kind === 'ticket' && !isDesigner ? REQUEST : KINDS.find((k) => k.id === kind)!;
+  // A sprint already has a name.
+  const name = title.trim() || (kind === 'sprint' ? coming.name : '');
+  const backwards = kind === 'sprint' && days.from > days.to;
+  const ready = !!name && !backwards;
 
   const saveTicket = () => {
-    const read = isDesigner ? readTags(title) : { title: title.trim(), ids: [] };
+    const read = isDesigner ? readTags(name) : { title: name, ids: [] };
     if (!read.title) return;
-    const common = { title: read.title, brief: brief.trim(), from, due };
+    const common = { title: read.title, brief: text.trim(), from, due };
     const t = makeTicket(
       isDesigner
         ? { ...common, tags: [...new Set([...tags, ...read.ids])], who, stage, project, sprint, tom: tomato ? 'TOM' : '' }
@@ -54,29 +100,78 @@ export function Compose({ draft }: { draft: Draft }) {
     if (draft.task) drop('tasks', draft.task.id);
     toast(isDesigner ? `${t.no} created` : 'Sent to the design team', 'Open', () => go(t.id));
   };
+  const make: Record<Kind, () => void> = {
+    ticket: saveTicket,
+    task() {
+      addTask(name, tags);
+      toast('Added to your tasks');
+    },
+    note() {
+      const note = addItem(MINE, { kind: 'note', text: name, ...NOTE_SIZE });
+      toast('Added to your board', 'Open', () => go(`notes/${note.id}`));
+    },
+    project() {
+      const p = addProject(name, { about: text.trim(), due, team: people ?? [get().me] });
+      go(`projects/${p.id}`);
+    },
+    sprint() {
+      showSprint(addSprint({ name, goal: text.trim(), ...days }).id);
+    },
+  };
   const save = () => {
     if (!ready) return;
-    if (isTicket) saveTicket();
-    else if (kind === 'task') {
-      addTask(title, tags);
-      toast('Added to your tasks');
-    } else {
-      const note = addItem(MINE, { kind: 'note', text: title.trim(), ...NOTE_SIZE });
-      toast('Added to your board', 'Open', () => go(`notes/${note.id}`));
-    }
+    make[kind]();
     closeOverlay();
+  };
+
+  const chips: Partial<Record<Kind, React.ReactNode>> = {
+    ticket: (
+      <>
+        {isDesigner && draft.stage && <StagePicker value={stage} onChange={setStage} />}
+        {isDesigner && <PersonPicker value={who} onChange={setChosen} />}
+        <TeamPicker value={from} onChange={setTeam} />
+        <DuePicker value={due} onChange={setDue} />
+        {isDesigner && (
+          <>
+            <TagPicker ids={tags} onChange={setTags} />
+            <label className="chip lbl">
+              <Icon name="tomato" size={20} />
+              Tomato
+              <Switch on={tomato} label="Show in Tomato" onClick={() => setTomato(!tomato)} />
+            </label>
+            <ProjectPicker value={project} onChange={setProject} />
+            <SprintPicker value={sprint} onChange={setSprint} />
+          </>
+        )}
+      </>
+    ),
+    task: isDesigner && <TagPicker ids={tags} onChange={setTags} />,
+    project: (
+      <>
+        <PeoplePicker value={people ?? [me]} onChange={setPeople} />
+        <DuePicker value={due} onChange={setDue} />
+      </>
+    ),
+    sprint: (
+      <>
+        <DayPicker name="Starts" fixed value={days.from} onChange={(from) => setDates({ ...days, from })} />
+        <span className="mut">to</span>
+        <DayPicker name="Ends" fixed value={days.to} onChange={(to) => setDates({ ...days, to })} />
+        {backwards && <span className="red">It ends before it starts.</span>}
+      </>
+    ),
   };
 
   return (
     <Sheet label="New" className="comp" glass onClose={closeOverlay}>
       {!draft.task && (
-        <Segments label="What to make" value={kind} options={level ? KINDS : KINDS.filter((k) => k.id !== 'ticket')} onChange={setKind} />
+        <Segments label="What to make" value={kind} options={KINDS.filter((k) => MAY_MAKE[level]!.includes(k.id))} onChange={setKind} />
       )}
       <GrowingText
         data-first
         className="c-title"
         aria-label="Title"
-        placeholder={prompt}
+        placeholder={kind === 'sprint' ? coming.name : prompt}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
@@ -85,34 +180,17 @@ export function Compose({ draft }: { draft: Draft }) {
           save();
         }}
       />
-      {isTicket && (
+      {more && (
         <GrowingText
           rows={3}
           className="c-brief"
-          aria-label="Brief"
-          placeholder={isDesigner ? 'Add a brief' : 'Who is it for, and what should it do for them?'}
-          value={brief}
-          onChange={(e) => setBrief(e.target.value)}
+          aria-label={kind === 'ticket' ? 'Brief' : more}
+          placeholder={more}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
         />
       )}
-      {kind !== 'note' && (
-        <div className="row wrap">
-          {isTicket && isDesigner && draft.stage && <StagePicker value={stage} onChange={setStage} />}
-          {isTicket && isDesigner && <ProjectPicker value={project} onChange={setProject} />}
-          {isTicket && isDesigner && <SprintPicker value={sprint} onChange={setSprint} />}
-          {isTicket && isDesigner && <PersonPicker value={who} onChange={setChosen} />}
-          {isTicket && <TeamPicker value={from} onChange={setTeam} />}
-          {isTicket && <DuePicker value={due} onChange={setDue} />}
-          {isDesigner && <TagPicker ids={tags} onChange={setTags} />}
-          {isTicket && isDesigner && (
-            <label className="chip lbl">
-              <Icon name="tomato" size={20} />
-              Tomato
-              <Switch on={tomato} label="Show in Tomato" onClick={() => setTomato(!tomato)} />
-            </label>
-          )}
-        </div>
-      )}
+      {chips[kind] && <div className="row wrap">{chips[kind]}</div>}
       <div className="row foot-r">
         <span className="grow mut">{about}</span>
         <button type="button" className="btn" onClick={closeOverlay}>

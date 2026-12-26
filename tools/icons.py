@@ -1,4 +1,4 @@
-"""Models Basil's dock icons in Blender, in Tal's black and cream style, and saves them to client/public/icons.
+"""Models Basil's dock icons in Blender, in full colour like the icons on a Mac, and saves them to client/public/icons.
 
     pip install bpy pillow && python tools/icons.py [name ...]
 """
@@ -15,7 +15,23 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 OUT = Path(__file__).parent.parent / "client/public/icons"
 RENDER = 640
 SAVED = 256
-BLACK, CREAM = "black", "cream"
+COLOURS = {
+    "white": "#ffffff", "silver": "#dfe4ec", "grey": "#8d95a3", "ink": "#22252e",
+    "red": "#ff3b30", "coral": "#ff7a5c", "yellow": "#ffc700", "lemon": "#ffe04a", "pink": "#ff5fa0",
+    "sky": "#4cb8ff", "blue": "#0a7cff", "navy": "#123a8f", "violet": "#8b5cf6", "mint": "#5fdc9a",
+    "leaf": "#2fae4e", "forest": "#168a3c", "teal": "#13b8b0",
+}
+# The top and bottom colour of each icon's tile.
+TILES = {
+    "today": ("#ffffff", "#e4e9f2"),
+    "inbox": ("#5cc8ff", "#0a6cf5"),
+    "tickets": ("#ffd84d", "#ff9500"),
+    "overview": ("#9d8bff", "#5a35e0"),
+    "notes": ("#4fe3d0", "#0a9fb0"),
+    "settings": ("#e9edf3", "#a3abb9"),
+    "basil": ("#f3ffe9", "#b9edb0"),
+    "agents": ("#ff9ccb", "#f0357f"),
+}
 
 
 # --- the studio ---------------------------------------------------------------------------------------------------------
@@ -32,21 +48,30 @@ def studio():
     scene.view_settings.view_transform = "Standard"
     world = scene.world = bpy.data.worlds.new("room")
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (1, 0.985, 0.96, 1)
+    world.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = 0.42
-    material(BLACK, (0.013, 0.013, 0.014), 0.36)
-    material(CREAM, (0.87, 0.835, 0.765), 0.46)
+    for name, colour in COLOURS.items():
+        material(name, colour)
     light((-4.2, -3.4, 6.2), 4.5, 560)
     light((5, -3, 2.4), 3, 130)
     light((1, 5, 5), 4, 260)
 
 
-def material(name, colour, roughness):
+def linear(colour):
+    """A web colour as the renderer counts light."""
+    parts = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+
+
+def material(name, colour):
+    """Smooth plastic under a thin clear coat."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     shader = m.node_tree.nodes["Principled BSDF"]
-    shader.inputs["Base Color"].default_value = (*colour, 1)
-    shader.inputs["Roughness"].default_value = roughness
+    shader.inputs["Base Color"].default_value = (*linear(colour), 1)
+    shader.inputs["Roughness"].default_value = 0.38
+    shader.inputs["Coat Weight"].default_value = 0.5
+    shader.inputs["Coat Roughness"].default_value = 0.12
 
 
 def light(at, size, power):
@@ -166,36 +191,27 @@ def rounded(w, h, r):
 
 
 def today():
-    lean = -12
-    box((2.5, 0.34, 2.3), BLACK, (0, 0.1, 0), (lean, 0, 0), 0.15)
-    box((2.2, 0.16, 1.74), CREAM, (0, -0.14, -0.13), (lean, 0, 0), 0.07)
+    lean = -10
+    box((2.4, 0.36, 2.3), "white", (0, 0.1, 0), (lean, 0, 0), 0.16)
+    box((2.44, 0.42, 0.66), "red", (0, -0.05, 0.86), (lean, 0, 0), 0.16)
     for x in (-0.62, 0.62):
-        ring(0.2, 0.062, CREAM, (x, 0.29, 1.12), (0, 90, 0))
-    rod(0.33, 0.12, BLACK, (0, -0.27, -0.16), (90 + lean, 0, 0))
+        rod(0.12, 0.62, "silver", (x, -0.02, 1.26), (lean, 0, 0), 0.06)
+    rod(0.38, 0.16, "yellow", (0, -0.2, -0.3), (90 + lean, 0, 0), 0.06)
     for i in range(8):
         a = math.radians(i * 45)
-        x, z = 0.57 * math.cos(a), 0.57 * math.sin(a)
-        box((0.2, 0.1, 0.095), BLACK, (x, -0.27 + z * 0.21, -0.16 + z), (lean, -i * 45, 0), 0.045)
+        x, z = 0.63 * math.cos(a), 0.63 * math.sin(a)
+        box((0.2, 0.12, 0.11), "yellow", (x, -0.2 + z * 0.18, -0.3 + z), (lean, -i * 45, 0), 0.05)
 
 
 def inbox():
-    box((2.7, 1.9, 0.2), BLACK, (0, 0, -0.75), bevel=0.09)
-    for x in (-1.27, 1.27):
-        box((0.18, 1.9, 0.8), BLACK, (x, 0, -0.45), bevel=0.08)
-    box((2.7, 0.18, 0.8), BLACK, (0, 0.86, -0.45), bevel=0.08)
-    box((2.7, 0.18, 0.46), BLACK, (0, -0.86, -0.6), bevel=0.08)
-    box((2.1, 0.22, 1.5), CREAM, (0, 0.08, 0.35), (-10, 0, 0), 0.09)
-    tube([(-0.9, 0.52), (0, -0.12), (0.9, 0.52)], 0.05, BLACK, (0, -0.05, 0.42), (80, 0, 0))
-
-
-def projects():
-    back = [*arc(-1.17, -0.8, 0.13, 180, 270), *arc(1.17, -0.8, 0.13, 270, 360), *arc(1.17, 0.62, 0.13, 0, 90)]
-    back += [(0.02, 0.75), (-0.2, 1.0), *arc(-1.17, 0.87, 0.13, 90, 180)]
-    plate(back, 0.24, BLACK, (0, 0.34, 0), bevel=0.07)
-    box((2.1, 0.12, 1.6), CREAM, (0.02, 0.12, 0.22), (0, -3, 0), 0.05)
-    box((2.1, 0.12, 1.5), CREAM, (0, -0.06, 0.1), bevel=0.05)
-    box((2.66, 0.24, 1.5), BLACK, (0, -0.42, -0.2), (17, 0, 0), 0.11)
-    box((0.62, 0.1, 0.17), CREAM, (-0.72, -0.71, 0.1), (17, 0, 0), 0.05)
+    box((2.7, 1.9, 0.22), "white", (0, 0, -0.78), bevel=0.1)
+    for x in (-1.26, 1.26):
+        box((0.2, 1.9, 0.86), "white", (x, 0, -0.45), bevel=0.09)
+    box((2.7, 0.2, 0.86), "white", (0, 0.86, -0.45), bevel=0.09)
+    box((2.7, 0.2, 0.5), "white", (0, -0.86, -0.62), bevel=0.09)
+    box((2.1, 0.24, 1.5), "lemon", (0, 0.08, 0.38), (-10, 0, 0), 0.1)
+    tube([(-0.9, 0.52), (0, -0.12), (0.9, 0.52)], 0.055, "coral", (0, -0.06, 0.45), (80, 0, 0))
+    ball(0.33, "red", (0.98, -0.12, 1.12))
 
 
 def ticket_shape(w=2.6, h=1.5, notch=0.24, r=0.17):
@@ -212,53 +228,53 @@ def star(points=5, big=0.42, small=0.2):
 
 
 def tickets():
-    plate(ticket_shape(), 0.26, CREAM, (0.2, 0.36, 0.42), (90, -20, 0), 0.08)
-    plate(ticket_shape(), 0.28, BLACK, (-0.06, -0.06, -0.12), (90, 8, 0), 0.09)
-    plate(star(), 0.2, CREAM, (-0.42, -0.24, -0.07), (90, 8, 0), 0.05)
+    plate(ticket_shape(), 0.28, "pink", (0.22, 0.38, 0.44), (90, -20, 0), 0.09)
+    plate(ticket_shape(), 0.3, "white", (-0.06, -0.06, -0.12), (90, 8, 0), 0.1)
+    plate(star(), 0.22, "red", (-0.42, -0.26, -0.07), (90, 8, 0), 0.06)
     for i in range(4):
         z = 0.46 - i * 0.31
-        ball(0.055, CREAM, (0.52 + z * 0.14, -0.2, z - 0.18))
-
-
-def reviews():
-    bubble = [*arc(0.86, 0.5, 0.5, 0, 90), *arc(-0.86, 0.5, 0.5, 90, 180), *arc(-0.86, -0.36, 0.5, 180, 262)]
-    bubble += [(-0.8, -1.2), (-0.74, -1.24), (-0.05, -0.86), *arc(0.86, -0.36, 0.5, 270, 360)]
-    plate(bubble, 0.62, BLACK, bevel=0.2)
-    tube([(-0.55, 0.08), (-0.13, -0.32), (0.62, 0.46)], 0.135, CREAM, (0, -0.33, 0))
+        ball(0.06, "grey", (0.52 + z * 0.14, -0.21, z - 0.18))
 
 
 def overview():
     for x in (-0.68, 0.68):
-        rod(0.6, 1.15, BLACK, (x, 0.2, 0), (90, 0, 0), 0.1)
-        rod(0.42, 0.7, BLACK, (x * 0.86, 1.0, 0), (90, 0, 0), 0.08)
-        rod(0.66, 0.34, CREAM, (x, -0.46, 0), (90, 0, 0), 0.1)
-        rod(0.47, 0.1, BLACK, (x, -0.63, 0), (90, 0, 0), 0.03)
-        ball(0.085, CREAM, (x - 0.16, -0.68, 0.18))
-    box((0.5, 0.7, 0.36), BLACK, (0, 0.3, 0.02), bevel=0.1)
-    rod(0.19, 0.42, CREAM, (0, 0.2, 0.32), (90, 0, 0), 0.06)
+        rod(0.6, 1.15, "white", (x, 0.2, 0), (90, 0, 0), 0.1)
+        rod(0.42, 0.7, "silver", (x * 0.86, 1.0, 0), (90, 0, 0), 0.08)
+        rod(0.67, 0.36, "lemon", (x, -0.46, 0), (90, 0, 0), 0.11)
+        rod(0.5, 0.12, "navy", (x, -0.63, 0), (90, 0, 0), 0.04)
+        rod(0.4, 0.06, "sky", (x, -0.68, 0), (90, 0, 0), 0.02)
+        ball(0.1, "white", (x - 0.15, -0.71, 0.17))
+    box((0.5, 0.7, 0.36), "silver", (0, 0.3, 0.02), bevel=0.1)
+    rod(0.2, 0.42, "coral", (0, 0.2, 0.32), (90, 0, 0), 0.06)
 
 
 def notes():
-    box((2.3, 2.3, 0.3), BLACK, (0, 0, -0.55), bevel=0.1)
-    for i in range(3):
-        box((2.02, 2.02, 0.17), CREAM, (0, 0, -0.3 + i * 0.18), (0, 0, (-3, 2, 0)[i]), 0.045)
+    for i, colour in enumerate(("sky", "pink", "lemon")):
+        box((2.2, 2.2, 0.22), colour, (0, 0, -0.5 + i * 0.25), (0, 0, (-14, 9, 0)[i]), 0.06)
     tilt = (0, 62, 35)
     along = Vector((math.sin(math.radians(62)) * math.cos(math.radians(35)), math.sin(math.radians(62)) * math.sin(math.radians(35)), 0.47))
     middle = Vector((0.2, -0.1, 0.92))
-    rod(0.2, 1.5, BLACK, middle, tilt, 0.03)
-    rod(0.2, 0.26, CREAM, middle + along * 0.9, tilt, 0.06)
-    rod(0.0, 0.42, CREAM, middle - along * 0.96, tilt, 0.0, top=0.2)
-    rod(0.0, 0.16, BLACK, middle - along * 1.1, tilt, 0.0, top=0.078)
+    rod(0.21, 1.5, "blue", middle, tilt, 0.03)
+    rod(0.215, 0.14, "silver", middle + along * 0.82, tilt, 0.03)
+    rod(0.21, 0.26, "coral", middle + along * 1.0, tilt, 0.07)
+    rod(0.0, 0.42, "white", middle - along * 0.96, tilt, 0.0, top=0.21)
+    rod(0.0, 0.16, "ink", middle - along * 1.1, tilt, 0.0, top=0.082)
+
+
+def gear(teeth, inner, outer):
+    outline, step = [], 360 / teeth
+    for i in range(teeth):
+        a = step * i
+        outline += arc(0, 0, inner, a - step * 0.5, a - step * 0.29, 4) + arc(0, 0, outer, a - step * 0.2, a + step * 0.2, 6)
+        outline += arc(0, 0, inner, a + step * 0.29, a + step * 0.5, 4)
+    return outline
 
 
 def settings():
-    teeth, outline = 8, []
-    for i in range(teeth):
-        a = 360 / teeth * i
-        outline += arc(0, 0, 0.98, a - 22.5, a - 13, 4) + arc(0, 0, 1.36, a - 9.5, a + 9.5, 6) + arc(0, 0, 0.98, a + 13, a + 22.5, 4)
-    plate(outline, 0.62, BLACK, bevel=0.1)
-    ring(0.52, 0.17, CREAM, (0, -0.28, 0), (90, 0, 0))
-    rod(0.4, 0.1, BLACK, (0, -0.3, 0), (90, 0, 0), 0.03)
+    plate(gear(10, 1.08, 1.4), 0.5, "grey", bevel=0.09)
+    rod(0.95, 0.2, "ink", (0, -0.2, 0), (90, 0, 0), 0.04)
+    plate(gear(8, 0.6, 0.8), 0.3, "white", (0, -0.36, 0), bevel=0.07)
+    rod(0.26, 0.14, "blue", (0, -0.54, 0), (90, 0, 0), 0.05)
 
 
 def leaf(colour, at, turn, size):
@@ -292,31 +308,31 @@ def leaf(colour, at, turn, size):
 
 
 def basil():
-    leaf(CREAM, (0, 0, -0.35), (62, 0, 4), 1.02)
-    leaf(BLACK, (-0.06, -0.12, -0.42), (52, 0, 68), 0.9)
-    leaf(BLACK, (0.08, -0.12, -0.42), (52, 0, -58), 0.9)
-    tube([(0.1, -1.35), (0.06, -0.95), (0, -0.4)], 0.095, BLACK)
+    leaf("mint", (0, 0, -0.35), (62, 0, 4), 1.02)
+    leaf("leaf", (-0.06, -0.12, -0.42), (52, 0, 68), 0.9)
+    leaf("forest", (0.08, -0.12, -0.42), (52, 0, -58), 0.9)
+    tube([(0.1, -1.35), (0.06, -0.95), (0, -0.4)], 0.095, "forest")
 
 
 def agents():
-    box((2.1, 1.5, 1.75), BLACK, bevel=0.46)
-    box((1.62, 0.2, 1.0), CREAM, (0, -0.72, 0.02), bevel=0.09)
+    box((2.1, 1.5, 1.75), "white", bevel=0.46)
+    box((1.62, 0.2, 1.0), "ink", (0, -0.72, 0.02), bevel=0.09)
     for x in (-0.38, 0.38):
-        rod(0.17, 0.12, BLACK, (x, -0.84, 0.05), (90, 0, 0), 0.05)
+        rod(0.18, 0.12, "sky", (x, -0.84, 0.05), (90, 0, 0), 0.05)
     for x in (-1.1, 1.1):
-        rod(0.34, 0.24, CREAM, (x, 0, 0), (0, 90, 0), 0.09)
-    rod(0.06, 0.5, BLACK, (0, 0, 1.05))
-    ball(0.2, CREAM, (0, 0, 1.35))
+        rod(0.34, 0.24, "yellow", (x, 0, 0), (0, 90, 0), 0.09)
+    rod(0.07, 0.5, "silver", (0, 0, 1.05))
+    ball(0.22, "yellow", (0, 0, 1.35))
 
 
-ICONS = {f.__name__: f for f in (today, inbox, projects, tickets, reviews, overview, notes, settings, basil, agents)}
+ICONS = {f.__name__: f for f in (today, inbox, tickets, overview, notes, settings, basil, agents)}
 
 
 # --- the tile -----------------------------------------------------------------------------------------------------------
 
 
-def tile(size):
-    """A cream tile with the corners of a Mac icon, lit from above."""
+def tile(size, top, bottom):
+    """A coloured tile with the corners of a Mac icon, lit from above."""
     big = size * 2
     c = big / 2
     r = c * 0.965
@@ -326,26 +342,27 @@ def tile(size):
     ImageDraw.Draw(mask).polygon([(side(math.cos(a)), side(math.sin(a))) for a in edge], fill=255)
     mask = mask.resize((size, size), Image.LANCZOS)
     shade = Image.linear_gradient("L").resize((size, size))
-    face = Image.composite(Image.new("RGB", (size, size), "#e3ddd0"), Image.new("RGB", (size, size), "#fdfbf6"), shade)
+    face = Image.composite(Image.new("RGB", (size, size), bottom), Image.new("RGB", (size, size), top), shade)
     inner = mask.filter(ImageFilter.GaussianBlur(size / 90))
     rim = ImageChops.subtract(mask, ImageChops.offset(inner, 0, round(size / 70)))
-    face.paste("#ffffff", mask=rim)
+    face.paste("#ffffff", mask=rim.point(lambda v: v * 0.6))
     face.putalpha(mask)
     return face
 
 
-def compose(render):
+def compose(render, colours):
     o = Image.open(render).convert("RGBA")
     o = o.crop(o.getbbox())
     room = round(RENDER * 0.76)
     scale = min(room / o.width, room / o.height)
     o = o.resize((round(o.width * scale), round(o.height * scale)), Image.LANCZOS)
     at = ((RENDER - o.width) // 2, (RENDER - o.height) // 2)
-    icon = tile(RENDER)
+    icon = tile(RENDER, *colours)
     shadow = Image.new("L", (RENDER, RENDER))
     shadow.paste(o.getchannel("A").point(lambda v: v * 0.42), (at[0], at[1] + 26))
+    shade = [int(colours[1][i : i + 2], 16) // 4 for i in (1, 3, 5)]
     shadow = ImageChops.multiply(shadow.filter(ImageFilter.GaussianBlur(20)), icon.getchannel("A"))
-    icon.alpha_composite(Image.merge("RGBA", [Image.new("L", shadow.size, v) for v in (52, 44, 30)] + [shadow]))
+    icon.alpha_composite(Image.merge("RGBA", [Image.new("L", shadow.size, v) for v in shade] + [shadow]))
     icon.alpha_composite(o, at)
     return icon.resize((SAVED, SAVED), Image.LANCZOS)
 
@@ -358,4 +375,4 @@ if __name__ == "__main__":
             ICONS[name]()
             picture = Path(scratch) / f"{name}.png"
             shoot(picture)
-            compose(picture).save(OUT / f"{name}.webp", quality=92, method=6)
+            compose(picture, TILES[name]).save(OUT / f"{name}.webp", quality=92, method=6)

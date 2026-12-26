@@ -142,7 +142,7 @@ export const HealthMark = ({ health, children }: { health: Health; children?: Re
   </span>
 );
 
-const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'changes asked', open: 'in feedback', approved: 'approved' };
+const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'changes asked', open: 'in review', approved: 'approved' };
 /** How many times a design went around: one dot for each round, the last one showing where it stands. */
 export function Cycles({ rounds, word }: { rounds: Round[]; word?: boolean }) {
   const turns = turnsOf(rounds);

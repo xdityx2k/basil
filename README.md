@@ -1,6 +1,6 @@
 # Basil
 
-A tracker for the design team: goals, private tasks, tickets and requests from other teams, design reviews with comments from Figma, a log of every decision, projects and sprints, an overview of how the work is going, and shared boards with post-its.
+A tracker for the design team: goals, private tasks, tickets and requests from other teams, a thread in each ticket with its design rounds, feedback, comments from Figma and decisions, optional projects and sprints, an overview of how the work is going, and shared boards with post-its.
 
 | Part      | Built with                                   |
 | --------- | -------------------------------------------- |
@@ -60,7 +60,7 @@ There is no email sending. Invite and new password links are copied from Setting
 
 ## Connect things
 
-**Figma.** Set `FIGMA_TOKEN`. Pasting a frame link in a review saves a picture of the frame and its comments. Basil then checks files on open tickets every few minutes and pins new comments on the right round. Comments elsewhere in those files go to the inbox. Basil never writes to Figma. Tokens expire, so plan to renew it.
+**Figma.** Set `FIGMA_TOKEN`. Pasting a frame link when you share a round saves a picture of the frame and its comments. Basil then checks files on open tickets every few minutes and pins new comments on the right round. Comments elsewhere in those files go to the inbox. Basil never writes to Figma. Tokens expire, so plan to renew it.
 
 **WhatsApp.** Set the three `WHATSAPP_` values and point a Cloud API webhook at `/hooks/whatsapp`. People forward messages to that number and they land in the inbox. Meta's API can't join an existing group. Until this is set up, people paste messages into the inbox.
 

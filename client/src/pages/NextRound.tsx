@@ -9,10 +9,9 @@ import { plural } from '../parts/basics.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
 import { Sheet } from '../parts/overlay.tsx';
 
-export function NextRound({ ticket, onClose }: { ticket?: Ticket; onClose: () => void }) {
-  const tickets = useBasil((s) => s.tickets);
+export function NextRound({ ticket, onClose }: { ticket: Ticket; onClose: () => void }) {
   const canRead = useBasil((s) => !!s.backend.figma);
-  const [id, setId] = useState(ticket?.id ?? tickets.find((t) => t.stage !== 'done')?.id ?? '');
+  const { id } = ticket;
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -23,11 +22,11 @@ export function NextRound({ ticket, onClose }: { ticket?: Ticket; onClose: () =>
   const start = (round?: Partial<Round>) => {
     const r = addRound(id, round);
     onClose();
-    go(`${id}~${n}`);
+    go(id);
     return r;
   };
   const capture = async () => {
-    if (!isFrame || !id || busy) return;
+    if (!isFrame || busy) return;
     const figma = url.trim();
     if (!canRead) {
       start({ figma });
@@ -40,7 +39,7 @@ export function NextRound({ ticket, onClose }: { ticket?: Ticket; onClose: () =>
       const comments = await captureFigma(r);
       toast(comments ? `Captured with ${plural(comments, 'comment')}` : 'Captured. There are no comments on it yet.');
       onClose();
-      go(`${id}~${n}`);
+      go(id);
     } catch (e) {
       drop('rounds', r.id);
       setError(friendly(e, 'That didn’t work. Try again.'));
@@ -59,19 +58,9 @@ export function NextRound({ ticket, onClose }: { ticket?: Ticket; onClose: () =>
 
   return (
     <Sheet label="New round" onClose={onClose}>
-      <h2>{ticket ? `Round ${n} of ${ticket.title}` : 'Start a review'}</h2>
-      {!ticket && (
-        <label className="lab">
-          Ticket
-          <select value={id} onChange={(e) => setId(e.target.value)}>
-            {tickets.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <h2>
+        Round {n} of {ticket.title}
+      </h2>
       <label className="lab">
         Figma frame
         <input
@@ -95,14 +84,14 @@ export function NextRound({ ticket, onClose }: { ticket?: Ticket; onClose: () =>
       )}
       <FileInput ref={file} onPick={addPicture} />
       <div className="row wrap">
-        <button type="button" className="btn" disabled={!id || !!busy} onClick={() => file.current!.click()}>
+        <button type="button" className="btn" disabled={!!busy} onClick={() => file.current!.click()}>
           Use a picture
         </button>
-        <button type="button" className="btn" disabled={!id || !!busy} onClick={() => start()}>
+        <button type="button" className="btn" disabled={!!busy} onClick={() => start()}>
           Start empty
         </button>
         <span className="grow" />
-        <button type="button" className="btn pri" disabled={!isFrame || !id || !!busy} onClick={capture}>
+        <button type="button" className="btn pri" disabled={!isFrame || !!busy} onClick={capture}>
           {busy || 'Capture'}
         </button>
       </div>

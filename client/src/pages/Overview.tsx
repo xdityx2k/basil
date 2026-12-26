@@ -1,5 +1,6 @@
 // What the whole team is working on: the sprint, every project, what is going through revisions, and who has what.
 // It shows how the work is going, not how much anyone does.
+import { useState } from 'react';
 import { create } from 'zustand';
 import { pickedAt, type Project, type Ticket } from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
@@ -9,30 +10,47 @@ import { ago, dayMonth, shortDate, span } from '../data/time.ts';
 import { coverOf, isActive, isWaiting, roundsOf, sprintNow, turnsOf, useFeedback, useGoing, useRounds } from '../data/work.ts';
 import { go, press } from '../nav.ts';
 import { Avatar, Avatars, Bar, cx, HealthMark, Picture, plural, ProjectMark, Ring, Segments, StageBar } from '../parts/basics.tsx';
+import { Symbol } from '../parts/icons.tsx';
 import { PickUpButton } from '../parts/PickedUp.tsx';
+import { DecisionLog } from './Decisions.tsx';
 import { showSprint, sprintWord } from './Tickets.tsx';
 import { Timeline, TimelineControls } from './Timeline.tsx';
 
-const useView = create<{ view: 'now' | 'time' }>()(() => ({ view: 'now' }));
+type View = 'now' | 'time' | 'decisions';
+const VIEWS: { id: View; name: string }[] = [
+  { id: 'now', name: 'Now' },
+  { id: 'time', name: 'Timeline' },
+  { id: 'decisions', name: 'Decisions' },
+];
+/** Kept while Basil is open. Decisions have an address of their own. */
+const useView = create<{ view: View }>()(() => ({ view: 'now' }));
 
-export function Overview({ hour }: { hour: number }) {
-  const { view } = useView();
+export function Overview({ hour, decisions }: { hour: number; decisions: boolean }) {
+  const kept = useView((s) => s.view);
+  const view = decisions ? 'decisions' : kept;
+  const [query, setQuery] = useState('');
+  const show = (next: View) => {
+    if (next !== 'decisions') useView.setState({ view: next });
+    go(next === 'decisions' ? 'decisions' : 'team');
+  };
   return (
     <>
       <Bar title="Overview">
         {view === 'time' && <TimelineControls />}
-        <Segments
-          label="View"
-          value={view}
-          options={[
-            { id: 'now', name: 'Now' },
-            { id: 'time', name: 'Timeline' },
-          ]}
-          onChange={(v) => useView.setState({ view: v })}
-        />
+        {view === 'decisions' && (
+          <div className="find in">
+            <Symbol name="search" size={16} />
+            <input placeholder="Search" aria-label="Search decisions" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+        )}
+        <Segments label="View" value={view} options={VIEWS} onChange={show} />
       </Bar>
       <div className="body">
-        <div className="page wide">{view === 'time' ? <Timeline hour={hour} /> : <Now />}</div>
+        {view === 'decisions' ? (
+          <DecisionLog query={query.trim().toLowerCase()} />
+        ) : (
+          <div className="page wide">{view === 'time' ? <Timeline hour={hour} /> : <Now />}</div>
+        )}
       </div>
     </>
   );
@@ -48,18 +66,20 @@ function Now() {
   return (
     <div className="over-v">
       <SprintCard tickets={tickets} />
-      <section>
-        <h2>Projects</h2>
-        <ul className="ov-projects">
-          {projects.map((p) => (
-            <ProjectRow key={p.id} project={p} tickets={tickets.filter((t) => t.project === p.id)} />
-          ))}
-        </ul>
-      </section>
+      {projects.length > 0 && (
+        <section>
+          <h2>Projects</h2>
+          <ul className="ov-projects">
+            {projects.map((p) => (
+              <ProjectRow key={p.id} project={p} tickets={tickets.filter((t) => t.project === p.id)} />
+            ))}
+          </ul>
+        </section>
+      )}
       {revising.length > 0 && (
         <section>
           <h2>
-            Going through revisions <span className="mut">{revising.length}</span>
+            In review and revision <span className="mut">{revising.length}</span>
           </h2>
           <div className="revising">
             {revising.map((t) => (
@@ -134,7 +154,7 @@ function ProjectRow({ project: p, tickets }: { project: Project; tickets: Ticket
   );
 }
 
-const TURN = { changed: 'Changed', asked: 'Changes asked', open: 'Getting feedback', approved: 'Approved' } as const;
+const TURN = { changed: 'Changed', asked: 'Changes asked', open: 'In review', approved: 'Approved' } as const;
 function Revising({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   const project = useBasil((s) => s.projects.find((p) => p.id === t.project));
@@ -143,12 +163,12 @@ function Revising({ ticket: t }: { ticket: Ticket }) {
   const turns = turnsOf(rounds);
   const toDecide = useFeedback(last.id).filter((f) => f.ok == null).length;
   return (
-    <button type="button" className="revise" onPointerEnter={() => warm(last)} {...press(() => go(`${t.id}~${rounds.length}`))}>
+    <button type="button" className="revise" onPointerEnter={() => warm(last)} {...press(() => go(t.id))}>
       <Picture round={coverOf(rounds)} phone={t.phone} />
       <span className="cap">
         <span className="mut row tight">
-          <ProjectMark project={project} />
-          <span className="one">{project?.name ?? 'No project'}</span>
+          {project && <ProjectMark project={project} />}
+          <span className="one">{project?.name ?? t.no}</span>
         </span>
         <b className="two-l">{t.title}</b>
         <span className="track-r" aria-hidden="true">

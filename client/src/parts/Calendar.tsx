@@ -102,18 +102,20 @@ interface DayProps {
   onChange: (day: string) => void;
   /** What it says while no day is chosen, and what it is for. */
   name: string;
+  /** What the button says while there is no date. */
+  none?: string;
   /** Whether it can be emptied again. */
   fixed?: boolean;
   disabled?: boolean;
 }
-export const DayPicker = ({ value = '', onChange, name, fixed, disabled }: DayProps) => (
+export const DayPicker = ({ value = '', onChange, name, none = name, fixed, disabled }: DayProps) => (
   <Menu
     disabled={disabled}
     label={value ? `${name}: ${shortDate(value)}` : name}
     button={
       <>
         <Symbol name="calendar" size={16} />
-        {value ? shortDate(value) : name}
+        {value ? shortDate(value) : none}
       </>
     }
   >

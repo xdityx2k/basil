@@ -4,8 +4,8 @@ import { STAGES, TEAMS, type Sprint, type TeamId, type Ticket } from '../../../s
 import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf, daysBetween } from '../data/time.ts';
-import { coverOf, inOrder, isWaiting, sprintNow, useGoing, useRounds } from '../data/work.ts';
-import { go, press } from '../nav.ts';
+import { coverOf, inOrder, isWaiting, useGoing, useRounds } from '../data/work.ts';
+import { compose, go, press } from '../nav.ts';
 import {
   Avatar,
   Bar,
@@ -28,7 +28,7 @@ import { Due, PickedUpWord } from '../parts/PickedUp.tsx';
 import { SprintSheet } from '../parts/SprintSheet.tsx';
 import { TicketBoard } from './TicketBoard.tsx';
 
-/** Which tickets: 'now' for the sprint that is on, a sprint, the backlog or all of them. */
+/** Which tickets: all of them, the ones in no sprint, or the ones in a sprint. */
 type Scope = string;
 type Group = 'stage' | 'project' | 'person';
 interface View {
@@ -44,16 +44,17 @@ interface View {
 }
 const NO_FILTER = { tag: '', who: '', from: '', project: '', waiting: false } as const;
 /** Kept while Basil is open, so coming back shows the same view. */
-const useView = create<View>()(() => ({ scope: 'now', view: 'board', group: 'stage', ...NO_FILTER }));
+const useView = create<View>()(() => ({ scope: 'all', view: 'board', group: 'stage', ...NO_FILTER }));
 function showTickets(change: Partial<View>) {
   useView.setState({ ...NO_FILTER, ...change });
   go('tickets');
 }
+export const showAll = () => showTickets({ scope: 'all' });
 export const showWaiting = () => showTickets({ scope: 'all', waiting: true });
 export const showSprint = (scope: string) => showTickets({ scope });
 
 const GROUPS: { id: Group; name: string }[] = [
-  { id: 'stage', name: 'Stage' },
+  { id: 'stage', name: 'Status' },
   { id: 'project', name: 'Project' },
   { id: 'person', name: 'Designer' },
 ];
@@ -63,9 +64,8 @@ export function Tickets() {
   const person = usePerson();
   const all = useBasil((s) => s.tickets);
   const sprints = useBasil((s) => s.sprints);
-  const now = sprintNow(sprints);
-  const sprint = scope === 'now' ? now : sprints.find((s) => s.id === scope);
-  const inScope = sprint ? all.filter((t) => t.sprint === sprint.id) : scope === 'backlog' ? all.filter((t) => !t.sprint) : all;
+  const sprint = sprints.find((s) => s.id === scope);
+  const inScope = sprint ? all.filter((t) => t.sprint === sprint.id) : scope === 'none' ? all.filter((t) => !t.sprint) : all;
   const shown = inScope
     .filter(
       (t) =>
@@ -137,71 +137,79 @@ export function Tickets() {
   );
 }
 
-/* Sprints */
+/* Projects and sprints */
+const MAKE = [
+  { kind: 'project', name: 'New project' },
+  { kind: 'sprint', name: 'New sprint' },
+] as const;
 function ScopePicker({ sprint, scope }: { sprint?: Sprint; scope: Scope }) {
   const sprints = inOrder(useBasil((s) => s.sprints));
   const mayMake = useLevel('tickets') === 2;
-  const [making, setMaking] = useState(false);
+  const projects = useBasil((s) => s.projects).filter((p) => !p.done);
   const today = dayOf();
-  const name = sprint?.name ?? (scope === 'backlog' ? 'Backlog' : 'All tickets');
+  const name = sprint?.name ?? (scope === 'none' ? 'Not in a sprint' : 'All tickets');
   const word = (s: Sprint) => (s.to < today ? 'Ended' : s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`);
   return (
-    <>
-      <Menu
-        className="title-menu"
-        label={`Showing ${name}`}
-        button={
+    <Menu
+      className="title-menu"
+      label={`Showing ${name}`}
+      button={
+        <>
+          <h1>{name}</h1>
+          <Symbol name="down" size={14} />
+        </>
+      }
+    >
+      {(close) => {
+        const pick = (next: Scope) => () => {
+          useView.setState({ scope: next });
+          close();
+        };
+        return (
           <>
-            <h1>{name}</h1>
-            <Symbol name="down" size={14} />
-          </>
-        }
-      >
-        {(close) => {
-          const pick = (next: Scope) => () => {
-            useView.setState({ scope: next });
-            close();
-          };
-          return (
-            <>
-              <ul>
-                <MenuItem on={!sprint && scope !== 'backlog'} onClick={pick('all')}>
-                  All tickets
+            <ul>
+              <MenuItem on={!sprint && scope !== 'none'} onClick={pick('all')}>
+                All tickets
+              </MenuItem>
+            </ul>
+            {projects.length > 0 && <h3>Projects</h3>}
+            <ul>
+              {projects.map((p) => (
+                <MenuItem key={p.id} onClick={() => (go(`projects/${p.id}`), close())}>
+                  <ProjectMark project={p} />
+                  {p.name}
                 </MenuItem>
-                <MenuItem on={scope === 'backlog'} onClick={pick('backlog')}>
-                  Backlog
+              ))}
+            </ul>
+            {sprints.length > 0 && <h3>Sprints</h3>}
+            <ul>
+              {sprints.toReversed().map((s) => (
+                <MenuItem key={s.id} on={s === sprint} onClick={pick(s.id)}>
+                  <Symbol name="sprint" size={16} />
+                  {s.name}
+                  <span className="mut">{word(s)}</span>
                 </MenuItem>
-              </ul>
-              {sprints.length > 0 && <h3>Sprints</h3>}
-              <ul className="scr">
-                {sprints.toReversed().map((s) => (
-                  <MenuItem key={s.id} on={s === sprint} onClick={pick(s.id)}>
-                    {s.name}
-                    <span className="mut">{word(s)}</span>
+              ))}
+              {sprints.length > 0 && (
+                <MenuItem on={scope === 'none'} onClick={pick('none')}>
+                  Not in a sprint
+                </MenuItem>
+              )}
+            </ul>
+            {mayMake && (
+              <ul className="last">
+                {MAKE.map(({ kind, name }) => (
+                  <MenuItem key={kind} onClick={() => (close(), compose({ kind }))}>
+                    <Symbol name="plus" size={16} />
+                    {name}
                   </MenuItem>
                 ))}
               </ul>
-              {mayMake && (
-                <ul className="last">
-                  <MenuItem onClick={() => (setMaking(true), close())}>
-                    <Symbol name="plus" size={16} />
-                    New sprint
-                  </MenuItem>
-                </ul>
-              )}
-            </>
-          );
-        }}
-      </Menu>
-      {making && (
-        <SprintSheet
-          onDone={(made) => {
-            setMaking(false);
-            if (made) useView.setState({ scope: made });
-          }}
-        />
-      )}
-    </>
+            )}
+          </>
+        );
+      }}
+    </Menu>
   );
 }
 /** "Starts in 3 days", "5 days left", "Ended 2 Jan". */

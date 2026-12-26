@@ -10,7 +10,7 @@ import { compose, go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Due, PickedUpWord, PickUpButton } from '../parts/PickedUp.tsx';
-import { showWaiting } from './Tickets.tsx';
+import { showAll, showWaiting } from './Tickets.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SHOWN = 3;
@@ -42,7 +42,7 @@ export function Today({ hour: at }: { hour: number }) {
             </div>
           )}
           {n > SHOWN && (
-            <button type="button" className="ghost" {...press(() => go('reviews'))}>
+            <button type="button" className="ghost" {...press(showAll)}>
               See all {n}
             </button>
           )}
@@ -62,12 +62,7 @@ function Waiting({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   const person = usePerson();
   return (
-    <button
-      type="button"
-      className="shot"
-      onPointerEnter={() => warm(rounds.at(-1))}
-      {...press(() => go(rounds.length ? `${t.id}~${rounds.length}` : t.id))}
-    >
+    <button type="button" className="shot" onPointerEnter={() => warm(rounds.at(-1))} {...press(() => go(t.id))}>
       <Picture round={coverOf(rounds)} phone={t.phone} />
       <span className="cap">
         <b>{t.title}</b>

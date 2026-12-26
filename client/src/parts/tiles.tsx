@@ -21,9 +21,7 @@ interface Tile {
 export const TILES: Tile[] = [
   { id: 'today', name: 'Today', icon: 'today', symbol: 'sun' },
   { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox', area: 'inbox' },
-  { id: 'projects', name: 'Projects', icon: 'projects', symbol: 'folder', area: 'tickets' },
   { id: 'tickets', name: 'Tickets', icon: 'tickets', symbol: 'ticket', area: 'tickets' },
-  { id: 'reviews', name: 'Reviews', icon: 'reviews', symbol: 'review', area: 'reviews' },
   { id: 'team', name: 'Overview', icon: 'overview', symbol: 'overview', area: 'team' },
   { id: 'notes', name: 'Boards', icon: 'notes', symbol: 'note' },
   { id: 'settings', name: 'Settings', icon: 'settings', symbol: 'gear' },
@@ -33,7 +31,6 @@ export function useMayOpen() {
   const levels: Partial<Record<AreaId, number>> = {
     inbox: useLevel('inbox'),
     tickets: useLevel('tickets'),
-    reviews: useLevel('reviews'),
     team: useLevel('team'),
   };
   return (id: string) => {

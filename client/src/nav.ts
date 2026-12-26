@@ -56,7 +56,7 @@ export const press = (show: () => void) => ({
 });
 
 /* What is open on top of the page, and the message at the bottom. */
-export type Kind = 'ticket' | 'task' | 'note';
+export type Kind = 'ticket' | 'task' | 'note' | 'project' | 'sprint';
 export interface Draft {
   kind?: Kind;
   title?: string;

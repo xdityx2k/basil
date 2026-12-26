@@ -19,7 +19,7 @@ interface PickerProps<T> {
 export const StagePicker = ({ value, onChange, disabled }: PickerProps<StageId>) => (
   <Menu
     disabled={disabled}
-    label={`Stage: ${stageOf(value).name}`}
+    label={`Status: ${stageOf(value).name}`}
     button={
       <>
         <Ring stage={value} />
@@ -95,10 +95,11 @@ export const TeamPicker = ({
   </Menu>
 );
 
-export const DuePicker = (props: { value?: string; onChange: (v: string) => void; disabled?: boolean }) => (
+export const DuePicker = (props: { value?: string; onChange: (v: string) => void; none?: string; disabled?: boolean }) => (
   <DayPicker name="Needed by" {...props} />
 );
 
+/* A ticket can be in a project, in a sprint, in both or in neither. Until it is, these only offer it, quietly. */
 export function ProjectPicker({ value = '', onChange, disabled }: Partial<PickerProps<string>> & { onChange: (v: string) => void }) {
   const projects = useBasil((s) => s.projects);
   const mayMake = useLevel('tickets') === 2;
@@ -107,6 +108,7 @@ export function ProjectPicker({ value = '', onChange, disabled }: Partial<Picker
   return (
     <Menu
       disabled={disabled}
+      className={cx('chip', !project && 'offer')}
       label={`Project: ${project?.name ?? 'none'}`}
       button={
         <>
@@ -165,18 +167,19 @@ export function SprintPicker({ value = '', onChange, disabled }: Partial<PickerP
   return (
     <Menu
       disabled={disabled}
-      label={`Sprint: ${sprint?.name ?? 'backlog'}`}
+      className={cx('chip', !sprint && 'offer')}
+      label={`Sprint: ${sprint?.name ?? 'none'}`}
       button={
         <>
           <Symbol name="sprint" size={16} />
-          {sprint?.name ?? 'Backlog'}
+          {sprint?.name ?? 'Sprint'}
         </>
       }
     >
       {(close) => (
         <ul>
           <MenuItem on={!sprint} onClick={() => (onChange(''), close())}>
-            Backlog
+            No sprint
           </MenuItem>
           {sprints
             .filter((s) => s.to >= today || s === sprint)

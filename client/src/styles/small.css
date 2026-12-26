@@ -197,12 +197,19 @@
   .n-title {
     font-size: 28px;
   }
-  .rounds {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-    gap: 18px 12px;
+  .post-in.beside {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .rnd .pic {
-    height: 140px;
+  .post-in.beside .post-pic {
+    width: 190px;
+  }
+  .post-top .word,
+  .thread > header .cyc {
+    display: none;
+  }
+  .comp > .seg button {
+    padding: 0 10px;
+    font-size: 13px;
   }
   .split {
     grid-template-columns: minmax(0, 1fr);

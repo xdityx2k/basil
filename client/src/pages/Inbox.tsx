@@ -99,7 +99,7 @@ function Reader({ message: m }: { message: Message }) {
   };
   const toFeedback = (t: Ticket) => {
     addFeedback(roundsOf(t.id).at(-1) ?? addRound(t.id), m.text, { who: m.who, src: m.src });
-    finish(`Added to ${t.title}`, 'Open', () => go(`${t.id}~${roundsOf(t.id).length}`));
+    finish(`Added to ${t.title}`, 'Open', () => go(t.id));
   };
   // The ticket it is about comes first, then the ones in feedback.
   const rank = (t: Ticket) => (t.id === m.fb ? 2 : t.stage === 'feedback' ? 1 : 0);

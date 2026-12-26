@@ -1,7 +1,7 @@
 import { Activity, memo, startTransition, useEffect, useState, type ReactNode } from 'react';
 import { useLook, useTheme } from './data/look.ts';
 import { useBasil } from './data/store.ts';
-import { useRounds, useTicket } from './data/work.ts';
+import { useProject, useRounds, useTicket } from './data/work.ts';
 import { closeOverlay, compose, go, search, useRoute, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
@@ -15,16 +15,15 @@ import { Auth } from './pages/Auth.tsx';
 import { Boards } from './pages/board/Board.tsx';
 import { Inbox } from './pages/Inbox.tsx';
 import { Overview } from './pages/Overview.tsx';
-import { Projects } from './pages/Projects.tsx';
+import { ProjectPage } from './pages/Project.tsx';
 import { Review } from './pages/Review.tsx';
-import { Reviews } from './pages/Reviews.tsx';
 import { Settings } from './pages/Settings.tsx';
 import { TicketPage } from './pages/Ticket.tsx';
 import { Tickets } from './pages/Tickets.tsx';
 import { Today } from './pages/Today.tsx';
 
 /** Older addresses still open the right screen. */
-const MOVED: Record<string, string> = { tasks: 'today', decisions: 'reviews' };
+const MOVED: Record<string, string> = { tasks: 'today', decisions: 'team', reviews: 'tickets', projects: 'tickets' };
 
 export function App() {
   const ready = useBasil((s) => s.ready);
@@ -39,7 +38,7 @@ export function App() {
   if (auth) return <Auth first={auth.first} />;
 
   const reviewing = !!ticket && !!round && rounds.length > 0;
-  const tile = reviewing ? 'reviews' : ticket ? 'tickets' : (MOVED[page] ?? page);
+  const tile = ticket ? 'tickets' : (MOVED[page] ?? page);
   return (
     <div className={cx('desk', layout === 'sidebar' && 'sidebar-on', slim && 'is-slim', tile === 'notes' && 'on-wall')}>
       {layout === 'sidebar' && <Sidebar on={tile} page={page} />}
@@ -71,8 +70,6 @@ function useSpareTime() {
 const TodayPage = memo(Today);
 const InboxPage = memo(Inbox);
 const TicketsPage = memo(Tickets);
-const ReviewsPage = memo(Reviews);
-const ProjectsPage = memo(Projects);
 const OverviewPage = memo(Overview);
 const BoardsPage = memo(Boards);
 const SettingsPage = memo(Settings);
@@ -91,16 +88,17 @@ function Pages() {
   const spare = useSpareTime();
   const mayOpen = useMayOpen();
 
-  const main = ticket ? '' : (MOVED[page] ?? page);
+  const found = useProject(page === 'projects' ? rest : '');
+  const project = mayOpen('tickets') ? found : undefined;
+
+  const main = ticket || project ? '' : (MOVED[page] ?? page);
   const inside = (id: string) => (main === id ? rest : '');
   const hour = new Date().setMinutes(0, 0, 0);
   const screens: Record<string, ReactNode> = {
     today: <TodayPage hour={hour} />,
     inbox: <InboxPage id={inside('inbox')} />,
-    projects: <ProjectsPage id={inside('projects')} />,
     tickets: <TicketsPage />,
-    reviews: <ReviewsPage tab={page === 'decisions' ? 'decisions' : 'reviews'} />,
-    team: <OverviewPage hour={hour} />,
+    team: <OverviewPage hour={hour} decisions={page === 'decisions'} />,
     notes: <BoardsPage on={main === 'notes'} place={inside('notes')} />,
     settings: <SettingsPage tab={inside('settings')} />,
   };
@@ -122,7 +120,8 @@ function Pages() {
         ) : (
           <TicketPage key={ticket.id} ticket={ticket} />
         ))}
-      {!ticket && !known && (
+      {project && <ProjectPage key={project.id} project={project} />}
+      {!ticket && !project && !known && (
         <div className="load">
           <p>That isn’t here, or you don’t have access to it.</p>
           <button type="button" className="btn" onClick={() => go('today')}>

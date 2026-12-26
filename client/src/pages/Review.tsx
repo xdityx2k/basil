@@ -1,13 +1,12 @@
-// One round on the table: the design with its feedback pinned on it, what was decided, and a way back to every earlier round.
+// One round up close: the design with its feedback pinned on it, and a way back to every earlier round.
 import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
 import { figmaRef, type Feedback, type Round, type Ticket } from '../../../shared/model.ts';
-import { usePerson } from '../data/people.ts';
 import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
-import { drop, friendly, get, patch, put, useBasil } from '../data/store.ts';
-import { now, when } from '../data/time.ts';
-import { addFeedback, captureFigma, moveTicket, useFeedback, useRounds } from '../data/work.ts';
+import { friendly, patch, useBasil } from '../data/store.ts';
+import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
-import { AddLine, Avatar, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
+import { AddLine, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
+import { DecisionBox, FeedbackItem, rootsOf, Verdict } from '../parts/feedback.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
@@ -69,7 +68,7 @@ interface RoundViewProps {
 }
 function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, film }: RoundViewProps) {
   const feedback = useFeedback(r.id);
-  const roots = feedback.filter((f) => !f.re || !feedback.some((x) => x.id === f.re));
+  const roots = rootsOf(feedback);
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -154,7 +153,7 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
                 Feedback <span className="mut">{roots.length || ''}</span>
               </h3>
               {roots.map((f, k) => (
-                <Item
+                <FeedbackItem
                   key={f.id}
                   feedback={f}
                   n={k + 1}
@@ -178,34 +177,6 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
 }
 
 /* The top strip */
-function Verdict({ ticket: t, round: r, n }: { ticket: Ticket; round: Round; n: number }) {
-  const settle = (status: 'approved' | 'changes') => {
-    const undo = () => {
-      patch('rounds', r.id, { status: r.status ?? '', said: r.said ?? null });
-      undoMove();
-    };
-    patch('rounds', r.id, { status, said: { who: get().me, at: now() } });
-    const undoMove = moveTicket(t, status === 'approved' ? 'done' : 'refine');
-    toast(status === 'approved' ? `Round ${n} approved and handed off` : 'Changes asked for', 'Undo', undo);
-  };
-  if (r.status === 'approved')
-    return (
-      <span className="okd">
-        <Symbol name="check" size={16} weight={2.4} />
-        Approved
-      </span>
-    );
-  return (
-    <>
-      <button type="button" className="btn" onClick={() => settle('changes')}>
-        Ask for changes
-      </button>
-      <button type="button" className="btn pri" onClick={() => settle('approved')}>
-        Approve
-      </button>
-    </>
-  );
-}
 function FigmaMenu({
   round: r,
   busy,
@@ -433,103 +404,4 @@ function useCentred(strip: RefObject<HTMLDivElement | null>, at: number) {
     const el = box.children[at] as HTMLElement | undefined;
     if (el) box.scrollLeft = el.offsetLeft - box.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
   }, [strip, at]);
-}
-
-/* The side panel */
-/** One quiet line until there is a decision to keep. */
-function DecisionBox({ round: r }: { round: Round }) {
-  const rounds = useRounds(r.t);
-  const picked = rounds.findIndex((x) => x.id === r.pick);
-  return (
-    <section className="dec">
-      <h3>Decision</h3>
-      <Editable
-        className="dn"
-        label="Decision"
-        placeholder="Write what you decided"
-        value={r.dec}
-        onSave={(dec) => patch('rounds', r.id, { dec })}
-      />
-      {(r.dec || r.why) && (
-        <Editable
-          multiline
-          className="mut"
-          label="Why"
-          placeholder="And why?"
-          value={r.why}
-          onSave={(why) => patch('rounds', r.id, { why })}
-        />
-      )}
-      {picked >= 0 && (
-        <button type="button" className="ghost" onClick={() => go(`${r.t}~${picked + 1}`)}>
-          Went with round {picked + 1}
-        </button>
-      )}
-    </section>
-  );
-}
-
-function Item({
-  feedback: f,
-  n,
-  replies,
-  chosen,
-  onChoose,
-}: {
-  feedback: Feedback;
-  n: number;
-  replies: Feedback[];
-  chosen: boolean;
-  onChoose: () => void;
-}) {
-  const person = usePerson();
-  const save = (change: Partial<Feedback>) => patch('feedback', f.id, change);
-  const remove = () => {
-    drop('feedback', f.id);
-    toast('Feedback deleted', 'Undo', () => put('feedback', f));
-  };
-  return (
-    <article data-id={f.id} className={cx('fb', chosen && 'on')} onClick={onChoose}>
-      <header>
-        {f.x != null ? <span className="pin still">{n}</span> : <Avatar who={f.who} />}
-        <b>{person(f.who).name}</b>
-        <span className="mut">
-          {f.src !== 'review' && `${f.src}, `}
-          {when(f.at)}
-        </span>
-        <span className="grow" />
-        <IconButton icon="x" size={14} className="act" label="Delete this feedback" onClick={remove} />
-      </header>
-      <p>{f.text}</p>
-      {replies.map((r) => (
-        <p className="re" key={r.id}>
-          <b>{person(r.who).first}</b> {r.text}
-        </p>
-      ))}
-      {f.ok == null ? (
-        <div className="row tight">
-          <button type="button" className="btn sml" onClick={() => save({ ok: true })}>
-            Changed it
-          </button>
-          <button type="button" className="btn sml" onClick={() => save({ ok: false })}>
-            Kept it
-          </button>
-        </div>
-      ) : (
-        <div className="out">
-          <button type="button" className={cx(f.ok && 'yes')} title="Decide again" onClick={() => save({ ok: null })}>
-            {f.ok ? 'Changed' : 'Kept'}
-          </button>
-          <Editable
-            multiline
-            className="mut"
-            label="What was done about it"
-            placeholder={f.ok ? 'What changed because of it?' : 'Why did it stay?'}
-            value={f.did}
-            onSave={(did) => save({ did })}
-          />
-        </div>
-      )}
-    </article>
-  );
 }

@@ -138,15 +138,12 @@
   max-width: 1240px;
 }
 /* Anything you can press answers the press itself. */
-:is(.card, .shot, .rnd, .project, .revise, .wallcard > button, .sprintcard):active {
+:is(.card, .shot, .post-pic, .revise, .wallcard > button, .sprintcard):active {
   transform: scale(0.985);
 }
 button,
 .card {
   touch-action: manipulation;
-}
-.rnd.new .pic::after {
-  display: none;
 }
 .tk-main > section + section,
 .page > section + section {

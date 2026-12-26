@@ -5,7 +5,7 @@ import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf, longDay } from '../data/time.ts';
 import { ensureTag, inOrder } from '../data/work.ts';
-import { go, press } from '../nav.ts';
+import { compose, go, press } from '../nav.ts';
 import { AddLine, Avatar, Corner, cx, IconButton, plural, Ring, Tag } from '../parts/basics.tsx';
 import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
 import { LAYOUTS, THEMES } from '../parts/MeMenu.tsx';
@@ -129,11 +129,11 @@ function Sprints() {
   const sprints = inOrder(useBasil((s) => s.sprints)).toReversed();
   const tickets = useBasil((s) => s.tickets);
   const mayChange = useLevel('tickets') === 2;
-  const [open, setOpen] = useState<Sprint | 'new'>();
+  const [open, setOpen] = useState<Sprint>();
   const today = dayOf();
   return (
     <>
-      <p className="mut">A sprint is a stretch of time with a goal. Tickets that aren’t in one wait in the backlog.</p>
+      <p className="mut">A sprint is a stretch of time with a goal. A ticket only needs one if it helps you plan.</p>
       <div className="group">
         {sprints.map((s) => (
           <button type="button" className="person" key={s.id} disabled={!mayChange} onClick={() => setOpen(s)}>
@@ -151,11 +151,11 @@ function Sprints() {
         {!sprints.length && <p className="mut none-yet">No sprints yet</p>}
       </div>
       {mayChange && (
-        <button type="button" className="btn pri" onClick={() => setOpen('new')}>
+        <button type="button" className="btn pri" onClick={() => compose({ kind: 'sprint' })}>
           New sprint
         </button>
       )}
-      {open && <SprintSheet sprint={open === 'new' ? undefined : open} onDone={() => setOpen(undefined)} />}
+      {open && <SprintSheet sprint={open} onDone={() => setOpen(undefined)} />}
     </>
   );
 }

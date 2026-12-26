@@ -1,5 +1,17 @@
 # Versions
 
+## 7
+
+- A review is a thread inside its ticket. Rounds, feedback, decisions and comments stand in the order they happened, and In review is one of the statuses. The separate Reviews screen is gone.
+- One box writes everything: feedback on the round in review, or a comment.
+- Projects and sprints are optional. New makes them the same way as a ticket, and a ticket can be in a project, a sprint, both or neither. They open from the title of Tickets, so Projects is no longer a screen of its own.
+- Every decision is under Overview, Decisions.
+- New dock icons in full colour.
+
+### Going from 6 to 7
+
+Nothing to do. Tickets, rounds, projects and sprints stay as they are. Old addresses such as `#reviews` and `#decisions` still open the right place.
+
 ## 6
 
 - Boards work like Miro and FigJam: drag anywhere to move around, throw, pinch or scroll, zoom to a map. Post-its, text, shapes, connectors that stay attached, sections that carry what is on them, drawing, pictures and stickers. Any number of boards, each shared with the team or by name, to look or to edit. You see who is there, their pointers, and can follow them.

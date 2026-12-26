@@ -23,7 +23,7 @@ export const Icon = ({ name, size = 40 }: { name: string; size?: number }) => (
   <img className="icon" src={`icons/${name}.webp`} width={size} height={size} alt="" decoding="sync" draggable={false} />
 );
 
-const ICONS = 'agents basil figma inbox notes overview projects reviews settings tickets today tomato whatsapp'.split(' ');
+const ICONS = 'agents basil figma inbox notes overview settings tickets today tomato whatsapp'.split(' ');
 /** Fetches every icon once, so none of them can appear late. */
 const fetched = ICONS.map((name) => Object.assign(new Image(), { src: `icons/${name}.webp` }));
 void fetched;

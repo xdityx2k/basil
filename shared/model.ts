@@ -3,7 +3,7 @@
 export const STAGES = [
   { id: 'brief', name: 'Brief', tomato: 'Backlog' },
   { id: 'explore', name: 'Exploring', tomato: 'In design' },
-  { id: 'feedback', name: 'In feedback', tomato: 'In review' },
+  { id: 'feedback', name: 'In review', tomato: 'In review' },
   { id: 'refine', name: 'Refining', tomato: 'In design' },
   { id: 'done', name: 'Handed off', tomato: 'Ready to build' },
 ] as const;

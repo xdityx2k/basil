@@ -18,7 +18,7 @@ import {
   type Who,
 } from '../../../shared/model.ts';
 import { drop, Friendly, get, patch, put, useBasil } from './store.ts';
-import { dayOf, now } from './time.ts';
+import { addDays, dayOf, now } from './time.ts';
 import { withThumb } from './pictures.ts';
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -131,6 +131,14 @@ export function removeSprint(s: Sprint) {
   };
 }
 export const inOrder = (sprints: Sprint[]) => sprints.toSorted((a, b) => (a.from < b.from ? -1 : 1));
+const TWO_WEEKS = 13;
+/** What the sprint after the last one would be: the next number, starting the day after it ends. */
+export function nextSprint(sprints: Sprint[]): Omit<Sprint, 'id'> {
+  const last = inOrder(sprints).at(-1);
+  const from = last && last.to >= dayOf() ? addDays(last.to, 1) : dayOf();
+  const number = Math.max(0, ...sprints.map((s) => Number(s.name.match(/\d+/)?.[0] ?? 0))) + 1;
+  return { name: `Sprint ${number}`, from, to: addDays(from, TWO_WEEKS) };
+}
 export const sprintNow = (sprints: Sprint[], day = dayOf()) => sprints.find((s) => s.from <= day && s.to >= day);
 
 export const addComment = (on: string, text: string, health?: Health) =>

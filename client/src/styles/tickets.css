@@ -222,56 +222,6 @@ h2 + .stagebar {
   display: grid;
   gap: 4px;
 }
-.rounds {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
-  gap: 22px 14px;
-  margin-top: 14px;
-}
-.rnd {
-  display: grid;
-  align-content: start;
-}
-.rnd .pic {
-  height: 168px;
-  border-radius: 14px;
-  margin-bottom: 9px;
-  transition: box-shadow 0.06s;
-}
-.rnd:hover .pic {
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.rnd .mut {
-  font-size: 13px;
-}
-.rnd.new .pic {
-  display: grid;
-  place-items: center;
-  background: var(--fill);
-  color: var(--mut);
-}
-.why {
-  margin-top: 8px;
-}
-.why button {
-  display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  width: calc(100% + 24px);
-  margin: 0 -12px;
-  padding: 11px 12px;
-  border-radius: 12px;
-}
-.why button:hover {
-  background: var(--fill);
-}
-.why span span {
-  display: block;
-}
-.why b {
-  font-size: 15px;
-  letter-spacing: -0.012em;
-}
-
 /* One ticket or project: the work on the left, what is known about it on the right. */
 .tk-top {
   grid-column: 1;
@@ -456,4 +406,133 @@ h2 + .stagebar {
   background: var(--ink) !important;
   color: var(--bg) !important;
   scale: 1.04;
+}
+
+/* A round in a thread: one line, or the design with everything said about it. */
+.thread > header {
+  gap: 14px;
+  min-height: 34px;
+}
+.post {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 11px;
+  padding: 5px 0;
+}
+.post > .av {
+  margin-top: 12px;
+}
+.post > div {
+  border-radius: 18px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.14s;
+}
+.post:not(.open) > div:hover {
+  background: var(--fill);
+}
+.post-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 7px 14px 7px 8px;
+  border-radius: inherit;
+}
+.post.open .post-top {
+  padding-inline-start: 16px;
+}
+.post-top .mini {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+.post-top .grow {
+  min-width: 0;
+}
+.post-top .grow > span {
+  display: block;
+}
+.post-top .grow > .row {
+  display: flex;
+}
+.post-top .dec-l {
+  font-weight: 500;
+}
+.post-top .word {
+  flex: none;
+  font-size: 13px;
+  color: var(--mut);
+}
+.post-top > .sym {
+  flex: none;
+  color: var(--mut);
+  transition: transform 0.2s var(--ease);
+}
+.post.open .post-top > .sym {
+  transform: rotate(90deg);
+}
+.post-in {
+  display: grid;
+  gap: 18px;
+  padding: 4px 16px 16px;
+}
+.post-in.beside {
+  grid-template-columns: 208px minmax(0, 1fr);
+  align-items: start;
+}
+.post-in > fieldset {
+  display: grid;
+  gap: 6px;
+}
+.post-pic {
+  position: relative;
+}
+.post-pic .pic {
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.post-pic .pic img {
+  height: auto;
+  max-height: 460px;
+}
+.post-pic > span:last-child {
+  position: absolute;
+  inset-inline-end: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px 0 9px;
+  border-radius: 15px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(20, 20, 22, 0.82);
+}
+.post .fb {
+  margin: 0 -8px;
+  padding: 8px;
+}
+.post .dec {
+  margin: 8px 0 0;
+}
+.verdict {
+  margin-top: 8px;
+}
+.saybox .as {
+  font-size: 13px;
+  color: var(--mut);
+}
+/* Something a ticket can have but does not need. */
+.chip.offer {
+  color: var(--mut);
+}
+.rail dd {
+  flex-wrap: wrap;
+}
+.rail .offer + .offer,
+.rail .menu-wrap:has(.offer) {
+  flex: none;
 }
