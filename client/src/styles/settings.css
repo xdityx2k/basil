@@ -1,0 +1,131 @@
+/* decisions and settings */
+.log section {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 !important;
+}
+.log time {
+  padding-top: 23px;
+  font-size: 14px;
+}
+.log button {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  width: 100%;
+  padding: 20px 16px;
+  border-radius: 20px;
+}
+.log button:hover {
+  background: var(--fill);
+}
+.log .txt {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+}
+.log b {
+  font-size: 21px;
+  line-height: 1.22;
+  letter-spacing: -0.024em;
+}
+.log .txt > .mut {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.ba {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mut);
+  flex: none;
+}
+.ba .pic {
+  width: 116px;
+  height: 104px;
+  border-radius: 13px;
+}
+.ba.both .pic:first-child {
+  opacity: 0.55;
+}
+.set {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px 32px 80px;
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.set > * {
+  width: 100%;
+}
+.set > .btn {
+  width: auto;
+}
+.set section {
+  display: grid;
+  gap: 12px;
+}
+.set section + section {
+  margin-top: 22px;
+}
+.group {
+  border-radius: 18px;
+  background: var(--fill);
+  padding: 2px 16px;
+}
+.group > div {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 64px;
+  padding: 9px 0;
+}
+.group > div + div {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.group.thin > div {
+  min-height: 44px;
+  padding: 0;
+}
+.group .grow {
+  display: grid;
+}
+.group .off {
+  opacity: 0.55;
+}
+.group .chip {
+  background: var(--pop);
+}
+.group .btn {
+  background: var(--pop);
+}
+.ag {
+  flex-wrap: wrap;
+}
+.perm {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding-inline-start: 53px;
+}
+.perm label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  cursor: pointer;
+}
+.perm input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.stack {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}

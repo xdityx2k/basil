@@ -1,62 +1,80 @@
-import { useState, type KeyboardEvent } from 'react';
-import { useBasil } from '../data/store.ts';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { pageText } from '../data/board.ts';
+import { useBasil, useLevel } from '../data/store.ts';
 import { useDecisions } from '../data/work.ts';
-import { compose, go, useUi, type Kind } from '../nav.ts';
-import { cx } from './basics.tsx';
-import { TILES } from './Dock.tsx';
-import { Icon, Symbol } from './icons.tsx';
+import { closeOverlay, compose, go, type Kind } from '../nav.ts';
+import { cx, Ring } from './basics.tsx';
+import { Symbol, type SymbolName } from './icons.tsx';
 import { Sheet } from './overlay.tsx';
+import { TILES, useMayOpen } from './tiles.tsx';
 
 interface Row {
   key: string;
-  icon: string;
+  mark: ReactNode;
   name: string;
   detail?: string;
   run: () => void;
 }
+const MOST = 8;
+const symbol = (name: SymbolName) => <Symbol name={name} size={19} />;
 
 function useResults(query: string): Row[] {
-  const { tickets, notes, mynotes, tasks } = useBasil();
+  const { tickets, notes, mynotes, items, myitems, tasks } = useBasil();
   const decisions = useDecisions();
-  const q = query.trim().toLowerCase();
+  const mayOpen = useMayOpen();
+  const mayAsk = useLevel('tickets') > 0;
+  const typed = query.trim();
+  const q = typed.toLowerCase();
   const has = (...v: (string | undefined)[]) => v.join(' ').toLowerCase().includes(q);
-  const found: Row[] = tickets
+  const ticketRows = tickets
     .filter((t) => has(t.title, t.no))
-    .map((t) => ({ key: t.id, icon: 'tickets', name: t.title, detail: t.no, run: () => go(t.id) }));
-  if (!q) return found.toReversed().slice(0, 8);
+    .toSorted((a, b) => (a.at < b.at ? 1 : -1))
+    .map((t) => ({ key: t.id, mark: <Ring stage={t.stage} size={17} />, name: t.title, detail: t.no, run: () => go(t.id) }));
+  if (!q) return ticketRows.slice(0, MOST);
 
-  for (const t of tasks)
-    if (!t.done && has(t.text)) found.push({ key: t.id, icon: 'tasks', name: t.text, detail: 'My task', run: () => go('today') });
-  for (const n of [...mynotes, ...notes])
-    if (has(n.title, ...n.blocks.map((b) => b.x)))
-      found.push({ key: n.id, icon: 'notes', name: n.title || 'New note', detail: 'Note', run: () => go(`notes/${n.id}`) });
-  for (const d of decisions)
-    if (has(d.round.dec, d.round.why))
-      found.push({
+  const found: Row[] = [
+    ...TILES.filter((t) => has(t.name) && mayOpen(t.id)).map((t) => ({
+      key: t.id,
+      mark: symbol(t.symbol),
+      name: t.name,
+      run: () => go(t.id),
+    })),
+    ...ticketRows,
+    ...tasks
+      .filter((t) => !t.done && has(t.text))
+      .map((t) => ({ key: t.id, mark: symbol('todo'), name: t.text, detail: 'My task', run: () => go('today') })),
+    ...[...mynotes, ...notes]
+      .filter((n) => has(n.title, pageText(n)))
+      .map((n) => ({ key: n.id, mark: symbol('page'), name: n.title || 'New page', detail: 'Page', run: () => go(`notes/${n.id}`) })),
+    ...[...myitems, ...items]
+      .filter((i) => i.text && has(i.text))
+      .map((i) => ({ key: i.id, mark: symbol('note'), name: i.text!, detail: 'On the board', run: () => go(`notes/${i.id}`) })),
+    ...decisions
+      .filter((d) => has(d.round.dec, d.round.why))
+      .map((d) => ({
         key: d.round.id,
-        icon: 'decisions',
+        mark: symbol('review'),
         name: d.round.dec!,
         detail: d.ticket.title,
         run: () => go(`${d.ticket.id}~${d.n}`),
-      });
-  for (const t of TILES) if (has(t.name)) found.push({ key: t.id, icon: t.id, name: t.name, run: () => go(t.id) });
-  const make = (kind: Kind, icon: string, name: string): Row => ({
+      })),
+  ];
+  const make = (kind: Kind, name: string): Row => ({
     key: `new-${kind}`,
-    icon,
-    name: `${name}: ${query.trim()}`,
-    run: () => compose({ kind, title: query.trim() }),
+    mark: symbol('plus'),
+    name: `${name}: ${typed}`,
+    run: () => compose({ kind, title: typed }),
   });
-  return [...found.slice(0, 7), make('ticket', 'tickets', 'New ticket'), make('task', 'tasks', 'New task')];
+  return [...found.slice(0, MOST), ...(mayAsk ? [make('ticket', 'New ticket')] : []), make('task', 'New task')];
 }
 
 export function Search() {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const rows = useResults(query);
-  const close = () => useUi.setState({ searching: false });
   const run = (r?: Row) => {
     if (!r) return;
-    close();
+    closeOverlay();
     r.run();
   };
   const onKeyDown = (e: KeyboardEvent) => {
@@ -67,7 +85,7 @@ export function Search() {
     else run(rows[at]);
   };
   return (
-    <Sheet label="Search" className="pal" onClose={close}>
+    <Sheet label="Search" className="pal" onClose={closeOverlay}>
       <div className="pq">
         <Symbol name="search" size={20} />
         <input
@@ -86,7 +104,7 @@ export function Search() {
         {rows.map((r, i) => (
           <li key={r.key}>
             <button type="button" className={cx(i === at && 'on')} onMouseMove={() => i !== at && setAt(i)} onClick={() => run(r)}>
-              <Icon name={r.icon} size={28} />
+              <span className="mark">{r.mark}</span>
               <span className="grow one">{r.name}</span>
               <span className="mut nw">{r.detail}</span>
             </button>

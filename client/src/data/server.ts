@@ -1,5 +1,5 @@
 // The Basil server: accounts, live updates over one event stream, files, Figma, WhatsApp, Tomato and agents.
-import { COLLS, type Capture, type Coll, type Docs, type Person } from '../../../shared/model.ts';
+import { COLLS, FULL, type Capture, type Coll, type Docs, type Person } from '../../../shared/model.ts';
 import { extend, Friendly, get, receive, receiveOne, update, type Backend, type State } from './store.ts';
 
 interface Session {
@@ -37,7 +37,15 @@ export async function serverBackend(): Promise<Backend | null> {
   async function load() {
     const all = await call<Everything>('GET', '/api/state');
     COLLS.forEach((c) => receive(c, all.docs[c]));
-    update({ people: all.people, me: all.me.id, admin: all.me.role === 'admin', server: all.server, warning: '', ready: true });
+    update({
+      people: all.people,
+      me: all.me.id,
+      access: all.me.access ?? FULL,
+      admin: all.me.role === 'admin',
+      server: all.server,
+      warning: '',
+      ready: true,
+    });
     if (all.server.figma) extend({ figma: (ref, options) => call<Capture>('POST', '/api/figma/capture', { ...ref, ...options }) });
   }
   function listen() {
@@ -65,6 +73,7 @@ export async function serverBackend(): Promise<Backend | null> {
     },
     update: (coll, id, part) => call('PATCH', `/api/docs/${coll}/${encodeURIComponent(id)}`, part),
     del: (coll, id) => call('DELETE', `/api/docs/${coll}/${encodeURIComponent(id)}`),
+    setPerson: (id, change) => call('PATCH', `/api/people/${id}`, change),
     upload: async (file) => (await call<{ url: string }>('POST', '/api/files', file)).url,
     async start() {
       if (!session.user) return update({ auth: { first: session.first }, ready: true });

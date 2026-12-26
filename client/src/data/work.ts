@@ -1,6 +1,18 @@
 // What tickets, rounds, feedback, tags and tasks mean to each other, and the actions that touch more than one of them.
 import { useMemo } from 'react';
-import { figmaRef, type Feedback, type Message, type Round, type Tag, type Task, type Ticket } from '../../../shared/model.ts';
+import {
+  figmaRef,
+  movedTo,
+  pickedAt,
+  type Feedback,
+  type Message,
+  type Round,
+  type StageId,
+  type Tag,
+  type Task,
+  type Ticket,
+  type Who,
+} from '../../../shared/model.ts';
 import { drop, Friendly, get, patch, put, useBasil } from './store.ts';
 import { now } from './time.ts';
 import { withThumb } from './pictures.ts';
@@ -74,9 +86,16 @@ export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
 export function makeTicket(t: Partial<Ticket> & { title: string }) {
   const no = `DSN-${Math.max(0, ...get().tickets.map((x) => Number(x.no.replace(/\D/g, '')) || 0)) + 1}`;
   const { me } = get();
+  // Work that starts past the brief is already in someone’s hands.
+  const started = !!t.stage && t.stage !== 'brief';
+  const at = now();
   return put('tickets', {
-    who: me,
+    who: '',
+    picked: started ? at : null,
     stage: 'brief',
+    log: started ? [{ s: t.stage!, at }] : [],
+    from: 'design',
+    due: '',
     brief: '',
     tags: [],
     tom: '',
@@ -84,10 +103,31 @@ export function makeTicket(t: Partial<Ticket> & { title: string }) {
     ...t,
     id: newId('dsn-'),
     no,
-    at: now(),
+    at,
     by: me,
   });
 }
+/** Puts a ticket back where it was before a move or a hand-over. */
+const restore = (t: Ticket) => () => patch('tickets', t.id, { stage: t.stage, who: t.who, picked: pickedAt(t) || null, log: t.log ?? [] });
+/* These three change who has a ticket or where it is, and return a way to undo that. */
+export function moveTicket(t: Ticket, stage: StageId) {
+  patch('tickets', t.id, movedTo(t, stage, get().me, now()));
+  return restore(t);
+}
+export function pickUp(t: Ticket) {
+  patch('tickets', t.id, { who: get().me, picked: now() });
+  return restore(t);
+}
+/** A new designer has to pick it up themselves. */
+export function handTo(t: Ticket, who: Who) {
+  patch('tickets', t.id, { who, picked: null });
+  return restore(t);
+}
+/** The last time it changed stage, or was picked up. */
+export const stageSince = (t: Ticket) => t.log?.at(-1)?.at || pickedAt(t) || t.at;
+export const isActive = (t: Ticket) => !!pickedAt(t) && t.stage !== 'done';
+export const isWaiting = (t: Ticket) => !pickedAt(t) && t.stage !== 'done';
+
 /** Removes a ticket with its rounds and feedback, and returns a way to bring everything back. */
 export function removeTicket(t: Ticket) {
   const rounds = roundsOf(t.id);
@@ -114,7 +154,8 @@ export function addRound(ticket: string, more: Partial<Round> = {}) {
     at: now(),
     by: get().me,
   });
-  patch('tickets', ticket, { stage: 'feedback' });
+  const t = get().tickets.find((x) => x.id === ticket);
+  if (t && t.stage !== 'feedback') moveTicket(t, 'feedback');
   return r;
 }
 export const addFeedback = (r: Round, text: string, more: Partial<Feedback> = {}) =>

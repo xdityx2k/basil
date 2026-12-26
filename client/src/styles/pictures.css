@@ -1,0 +1,95 @@
+/* pictures */
+.pic {
+  display: block;
+  overflow: hidden;
+  background: #f1f1ef;
+  position: relative;
+}
+.pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+} /* A flat tint, not a blend: browsers would mix blended pixels again on every frame. */
+.pic::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 10, 0.045);
+  pointer-events: none;
+}
+.pic.tall img {
+  object-position: 50% 7%;
+}
+.pic.low img {
+  object-position: 50% 42%;
+}
+.pic.blank {
+  display: grid;
+  place-items: center;
+  color: #6b6b6e;
+  font-size: 13px;
+  padding: 8px;
+  text-align: center;
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 30px 24px;
+}
+.page > section > .shots {
+  margin-top: 16px;
+}
+.shot {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.shot .pic {
+  aspect-ratio: 4/3;
+  border-radius: 18px;
+}
+.shot:hover .pic {
+  opacity: 0.93;
+}
+.shot .pic.tall {
+  padding: 26px 0 0;
+}
+.shot .pic.tall img {
+  width: min(64%, 250px);
+  margin: 0 auto;
+  height: calc(100% + 60px);
+  object-position: top;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.07),
+    0 18px 34px -12px rgba(0, 0, 0, 0.24);
+}
+.cap {
+  display: grid;
+  gap: 1px;
+  padding: 0 2px;
+}
+.cap b {
+  font-size: 15px;
+  letter-spacing: -0.014em;
+}
+.shot .pic.tall::after {
+  display: none;
+}
+.shots.strip {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.shots.strip .pic {
+  aspect-ratio: auto;
+  height: clamp(180px, 27vh, 280px);
+}
+.shots.strip .pic.tall img {
+  width: 210px;
+  height: 460px;
+}
+.shots.small {
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+}

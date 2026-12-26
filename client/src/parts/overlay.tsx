@@ -53,12 +53,16 @@ export function Menu({
   label,
   className = 'chip',
   end,
+  up,
+  disabled,
   children,
 }: {
   button: ReactNode;
   label?: string;
   className?: string;
   end?: boolean;
+  up?: boolean;
+  disabled?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -76,10 +80,17 @@ export function Menu({
   };
   return (
     <span className="menu-wrap" ref={box} onKeyDown={onKeyDown}>
-      <button type="button" className={className} aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={className}
+        aria-label={label}
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
         {button}
       </button>
-      {open && <div className={cx('menu', end && 'end')}>{children(() => setOpen(false))}</div>}
+      {open && <div className={cx('menu', end && 'end', up && 'up')}>{children(() => setOpen(false))}</div>}
     </span>
   );
 }

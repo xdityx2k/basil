@@ -1,10 +1,11 @@
 // Fills an empty Basil with example tickets, so there is something to look at. Does nothing if any ticket exists.
+import { recent } from '../shared/sample.ts';
 import fs from 'node:fs';
 import { SHARED } from '../shared/model.ts';
 import type { Store } from './docs.ts';
 
 export async function fillDemo(store: Store) {
-  const sample = JSON.parse(fs.readFileSync(new URL('../client/public/data/sample.json', import.meta.url), 'utf8'));
+  const sample = JSON.parse(recent(fs.readFileSync(new URL('../client/public/data/sample.json', import.meta.url), 'utf8')));
   const names = new Map<string, string>(sample.people.map((p: { id: string; name: string }) => [p.id, p.name]));
   const day = new Date().toLocaleDateString('en-CA');
   return store.change(async (w) => {

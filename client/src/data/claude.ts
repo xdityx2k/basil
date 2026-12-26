@@ -1,5 +1,17 @@
 // Basil as a Claude artifact: shared data in the artifact's database, private things in each person's own corner of it.
-import { MINE, SHARED, isMine, type Capture, type Coll, type Docs, type FigmaRef, type Person } from '../../../shared/model.ts';
+import {
+  FULL,
+  MINE,
+  SHARED,
+  isMine,
+  readAccess,
+  teamOf,
+  type Capture,
+  type Coll,
+  type Docs,
+  type FigmaRef,
+  type Person,
+} from '../../../shared/model.ts';
 import { extend, Friendly, get, receive, reuse, update, useBasil, type Backend, type State } from './store.ts';
 import { now } from './time.ts';
 
@@ -73,7 +85,9 @@ export async function claudeBackend(): Promise<Backend | null> {
         ? `data/users/${uid}/lists/notes`
         : c === 'prefs'
           ? `data/users/${uid}/lists/prefs`
-          : c;
+          : c === 'myitems'
+            ? `data/users/${uid}/lists/items`
+            : c;
   const write = (c: Coll, id: string, f: (d: DocRef) => Promise<void>) =>
     isMine(c) && !uid ? null : f(db.doc(`${place(c)}/${id}`)).catch(refused);
 
@@ -81,6 +95,12 @@ export async function claudeBackend(): Promise<Backend | null> {
     kind: 'claude',
     set: (c, id, data) => write(c, id, (d) => d.set(data)),
     update: (c, id, part) => write(c, id, (d) => d.update(part)),
+    // Kept apart from 'members', which everyone may write to about themselves.
+    setPerson: (id, change) =>
+      db
+        .doc('config/access')
+        .set({ value: { ...allowedTo, [id]: change } })
+        .catch(refused),
     del: (c, id) => write(c, id, (d) => d.delete()),
     start() {
       // The first screen needs these. The rest fills in as it arrives.
@@ -131,7 +151,7 @@ export async function claudeBackend(): Promise<Backend | null> {
 /* The team's work as this device last saw it, so Basil opens on something real while the database answers.
    Private tasks and notes are never kept here. */
 const KEPT_AT = 'basil:last';
-const KEPT = [...SHARED, 'prefs', 'people', 'me'] as const;
+const KEPT = [...SHARED, 'prefs', 'people', 'me', 'access'] as const;
 function showKept() {
   try {
     const kept: Partial<State> | null = JSON.parse(localStorage.getItem(KEPT_AT) ?? 'null');
@@ -163,6 +183,9 @@ function refused(e: { code?: string }) {
   throw e;
 }
 
+type Allowed = Record<string, Pick<Person, 'team' | 'access'>>;
+let allowedTo: Allowed = {};
+
 /** The team is a list the owner wrote, plus everyone who has opened the page. */
 function watchPeople(
   db: Database,
@@ -179,8 +202,13 @@ function watchPeople(
   const show = () => {
     const known = base.map((p) => ({ ...p, name: names[p.uid ?? ''] || p.name, role: members.find((m) => m.id === p.uid)?.role }));
     const others = members.filter((m) => !base.some((p) => p.uid === m.id)).map((m) => ({ id: m.id, uid: m.id, name: names[m.id] ?? '' }));
-    const people = [...known, ...others];
-    update({ people: reuse(get().people, people), me: people.find((p) => p.uid === uid)?.id || uid || get().me });
+    const people = [...known, ...others].map((p) => {
+      const given = allowedTo[p.id];
+      return { ...p, team: teamOf(given?.team).id, access: given?.access ? readAccess(given.access) : FULL };
+    });
+    const mine = people.find((p) => p.uid === uid);
+
+    update({ people: reuse(get().people, people), me: mine?.id || uid || get().me, access: mine?.access ?? FULL });
   };
   const findNames = async () => {
     const ids = [...new Set([uid, ...base.map((p) => p.uid ?? ''), ...members.map((m) => m.id)])].filter(Boolean);
@@ -194,6 +222,10 @@ function watchPeople(
     void findNames();
     arrived();
   }, lost);
+  db.doc('config/access').onSnapshot((s) => {
+    allowedTo = (s.exists && (s.data().value as Allowed)) || {};
+    show();
+  });
   db.collection('members').onSnapshot((s) => {
     members = read(s);
     show();

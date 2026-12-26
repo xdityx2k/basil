@@ -1,0 +1,192 @@
+/* tickets */
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(214px, 1fr));
+  gap: 6px;
+  padding: 4px 12px 16px;
+  min-height: 100%;
+  width: max-content;
+  min-width: 100%;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 0 6px 60px;
+  border-radius: 14px;
+  transition: background 0.06s;
+  width: 100%;
+}
+.col.over {
+  background: var(--fill);
+}
+.col > header,
+.rows header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline-start: 4px;
+}
+.card {
+  display: grid;
+  gap: 7px;
+  padding: 12px 13px 11px;
+  background: var(--pop);
+  border-radius: 14px;
+  cursor: default;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.card:hover {
+  background: light-dark(#fbfbfa, #303032);
+}
+.card {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.card.gone {
+  opacity: 0.35;
+}
+.card.lifted {
+  cursor: grabbing;
+  rotate: 1.5deg;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 22px 44px -14px rgba(0, 0, 0, 0.4);
+}
+.card .pic {
+  height: 124px;
+  margin: -7px -8px 3px;
+  border-radius: 9px;
+}
+.card b {
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  margin-top: 2px;
+}
+.rows {
+  padding: 0 14px 40px;
+}
+.rows section + section {
+  margin-top: 18px;
+}
+.rows header {
+  padding-inline-start: 10px;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 11px;
+}
+.line:hover {
+  background: var(--fill);
+}
+.line .no {
+  width: 58px;
+  font-size: 13px;
+}
+.line b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+.pic.mini {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex: none;
+}
+.pic.mini.blank {
+  font-size: 0;
+}
+.rd {
+  width: 64px;
+  text-align: end;
+  font-size: 13px;
+}
+
+.h-title {
+  font-size: 34px;
+  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.lead {
+  font-size: 16px;
+  line-height: 1.5;
+  margin-top: 10px;
+  max-width: 62ch;
+  color: var(--mut);
+}
+.props {
+  margin-top: 18px;
+  gap: 8px;
+}
+.tom {
+  width: 250px;
+  padding: 6px 8px;
+  display: grid;
+  gap: 4px;
+}
+.rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+  gap: 22px 14px;
+  margin-top: 14px;
+}
+.rnd {
+  display: grid;
+  align-content: start;
+}
+.rnd .pic {
+  height: 168px;
+  border-radius: 14px;
+  margin-bottom: 9px;
+  transition: box-shadow 0.06s;
+}
+.rnd:hover .pic {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.rnd .mut {
+  font-size: 13px;
+}
+.rnd.new .pic {
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--mut);
+}
+.why {
+  margin-top: 8px;
+}
+.why button {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+}
+.why button:hover {
+  background: var(--fill);
+}
+.why span span {
+  display: block;
+}
+.why b {
+  font-size: 15px;
+  letter-spacing: -0.012em;
+}

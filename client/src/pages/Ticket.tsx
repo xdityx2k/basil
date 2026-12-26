@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { stageOf, type Round, type Ticket } from '../../../shared/model.ts';
 import { warm } from '../data/pictures.ts';
-import { patch, useBasil } from '../data/store.ts';
+import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
-import { removeTicket, roundWord, useDecisions, useFeedback, useRounds } from '../data/work.ts';
+import { handTo, moveTicket, removeTicket, roundWord, useDecisions, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
 import { AddLine, Bar, Check, cx, IconButton, Picture, Switch } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
-import { PersonPicker, StagePicker, TagPicker } from '../parts/pickers.tsx';
+import { PickedUp } from '../parts/PickedUp.tsx';
+import { DuePicker, PersonPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Editable } from '../parts/text.tsx';
 import { NextRound } from './NextRound.tsx';
 
@@ -17,6 +18,9 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
   const decisions = useDecisions(t.id);
   const [adding, setAdding] = useState(false);
   const save = (change: Partial<Ticket>) => patch('tickets', t.id, change);
+  const isDesigner = useLevel('tickets') === 2;
+  const mayEdit = useMayChange('tickets', t);
+  const mayReview = useLevel('reviews');
   const remove = () => {
     const undo = removeTicket(t);
     go('tickets');
@@ -35,49 +39,60 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
             Open review
           </button>
         )}
-        <Menu className="ib" label="More" end button={<Dots />}>
-          {() => (
-            <ul>
-              <MenuItem red onClick={remove}>
-                Delete ticket
-              </MenuItem>
-            </ul>
-          )}
-        </Menu>
+        {mayEdit && (
+          <Menu className="ib" label="More" end button={<Dots />}>
+            {() => (
+              <ul>
+                <MenuItem red onClick={remove}>
+                  Delete ticket
+                </MenuItem>
+              </ul>
+            )}
+          </Menu>
+        )}
       </Bar>
       <div className="body">
         <div className="page tk">
-          <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
-          <Editable
-            multiline
-            className="lead"
-            label="Brief"
-            placeholder="What is this for, and what would make it great?"
-            value={t.brief}
-            onSave={(brief) => save({ brief })}
-          />
-          <div className="row wrap props">
-            <StagePicker value={t.stage} onChange={(stage) => save({ stage })} />
-            <PersonPicker value={t.who} onChange={(who) => save({ who })} />
-            <TagPicker ids={t.tags} onChange={(tags) => save({ tags })} />
-            <TomatoMenu ticket={t} save={save} />
-            <LinkedNotes ticket={t.id} />
-          </div>
-
-          <section>
-            <h2>Rounds</h2>
-            <div className="rounds">
-              {rounds.map((r, i) => (
-                <RoundTile key={r.id} round={r} n={i + 1} latest={i === rounds.length - 1} phone={t.phone} />
-              ))}
-              <button type="button" className="rnd new" onClick={() => setAdding(true)}>
-                <span className="pic">
-                  <Symbol name="plus" size={22} />
-                </span>
-                <b>{rounds.length ? 'Next round' : 'First round'}</b>
-              </button>
+          <fieldset disabled={!mayEdit}>
+            <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
+            <Editable
+              multiline
+              className="lead"
+              label="Brief"
+              placeholder="What is this for, and what would make it great?"
+              value={t.brief}
+              onSave={(brief) => save({ brief })}
+            />
+            <div className="row wrap props">
+              <StagePicker value={t.stage} disabled={!isDesigner} onChange={(stage) => moveTicket(t, stage)} />
+              <PersonPicker value={t.who} disabled={!isDesigner} onChange={(who) => handTo(t, who)} />
+              <TeamPicker value={t.from} onChange={(from) => save({ from })} />
+              <DuePicker value={t.due} onChange={(due) => save({ due })} />
+              {(isDesigner || !!t.tags?.length) && <TagPicker ids={t.tags} onChange={(tags) => save({ tags })} />}
+              {isDesigner && <TomatoMenu ticket={t} save={save} />}
+              <LinkedNotes ticket={t.id} />
             </div>
-          </section>
+          </fieldset>
+          <PickedUp ticket={t} />
+
+          {(mayReview === 2 || rounds.length > 0) && (
+            <section>
+              <h2>Rounds</h2>
+              <div className="rounds">
+                {rounds.map((r, i) => (
+                  <RoundTile key={r.id} round={r} n={i + 1} latest={i === rounds.length - 1} phone={t.phone} />
+                ))}
+                {mayReview === 2 && (
+                  <button type="button" className="rnd new" onClick={() => setAdding(true)}>
+                    <span className="pic">
+                      <Symbol name="plus" size={22} />
+                    </span>
+                    <b>{rounds.length ? 'Next round' : 'First round'}</b>
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
 
           {decisions.length > 0 && (
             <section>
@@ -97,7 +112,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
               </ol>
             </section>
           )}
-          <BeforeHandOff ticket={t} save={save} />
+          {isDesigner && <BeforeHandOff ticket={t} save={save} />}
         </div>
       </div>
       {adding && <NextRound ticket={t} onClose={() => setAdding(false)} />}
@@ -150,7 +165,7 @@ function LinkedNotes({ ticket }: { ticket: string }) {
     .filter((n) => n.tk === ticket)
     .map((n) => (
       <a key={n.id} className="chip" href={`#notes/${n.id}`}>
-        <Icon name="notes" size={20} />
+        <Symbol name="page" size={16} />
         {n.title || 'Untitled'}
       </a>
     ));

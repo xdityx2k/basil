@@ -1,6 +1,6 @@
 // Tickets, rounds, notes and the rest: small JSON documents, checked on the way in.
 // Private ones carry their owner's id and are only ever read back for that person.
-import { STAGES, isMine, type Coll, type Docs } from '../shared/model.ts';
+import { STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 /* What each kind of document may hold. Anything else is dropped. */
@@ -47,15 +47,45 @@ const shape =
 const picture = matches(/^(\/files\/|img\/)[\w.-]+$/);
 const link = matches(/^https:\/\/[^\s]{1,2000}$/);
 const block = { k: id, t: one('p', 'h', 'li', 'todo', 'q', 'img'), x: str(20000), done: bool, img: picture };
-const note = { title: str(300), at: str(40), up: str(40), by: str(120), owner: id, tk: id, blocks: list(shape(block), 2000) };
+const note = {
+  title: str(300),
+  at: str(40),
+  up: str(40),
+  by: str(120),
+  owner: id,
+  tk: id,
+  blocks: list(shape(block), 2000),
+  x: num,
+  y: num,
+};
+const item = {
+  kind: one('note', 'text', 'draw', 'sticker', 'img'),
+  x: num,
+  y: num,
+  w: num,
+  h: num,
+  z: num,
+  c: num,
+  text: str(5000),
+  pts: str(60000),
+  sticker: str(40),
+  img: picture,
+  by: str(120),
+  at: str(40),
+};
+const stage = one(...STAGES.map((s) => s.id));
 
 const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   tickets: {
     no: str(20),
     title: str(300),
     brief: str(20000),
-    stage: one(...STAGES.map((s) => s.id)),
+    stage,
     who: str(120),
+    picked: maybe(str(40)),
+    log: list(shape({ s: stage, at: str(40) }), 60),
+    from: one(...TEAMS.map((t) => t.id)),
+    due: matches(/^\d{4}-\d\d-\d\d$/),
     tags: list(id, 50),
     tom: str(60),
     tomState: str(80),
@@ -102,8 +132,10 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   messages: { who: str(120), src: str(40), time: str(40), text: str(10000), suggest: str(300), tags: list(id, 50), fb: id, order: num },
   notes: note,
   mynotes: note,
+  items: item,
+  myitems: item,
   tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num },
-  prefs: { order: list(id, 30) },
+  prefs: { order: list(id, 30), layout: one('dock', 'sidebar'), theme: one('auto', 'light', 'dark') },
 };
 
 export interface Change {

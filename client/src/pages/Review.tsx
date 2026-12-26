@@ -5,7 +5,7 @@ import { usePerson } from '../data/people.ts';
 import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
 import { drop, friendly, get, patch, put, useBasil } from '../data/store.ts';
 import { now, when } from '../data/time.ts';
-import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
+import { addFeedback, captureFigma, moveTicket, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
 import { AddLine, Avatar, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
@@ -182,10 +182,10 @@ function Verdict({ ticket: t, round: r, n }: { ticket: Ticket; round: Round; n: 
   const settle = (status: 'approved' | 'changes') => {
     const undo = () => {
       patch('rounds', r.id, { status: r.status ?? '', said: r.said ?? null });
-      patch('tickets', t.id, { stage: t.stage });
+      undoMove();
     };
     patch('rounds', r.id, { status, said: { who: get().me, at: now() } });
-    patch('tickets', t.id, { stage: status === 'approved' ? 'done' : 'refine' });
+    const undoMove = moveTicket(t, status === 'approved' ? 'done' : 'refine');
     toast(status === 'approved' ? `Round ${n} approved and handed off` : 'Changes asked for', 'Undo', undo);
   };
   if (r.status === 'approved')

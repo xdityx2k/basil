@@ -1,15 +1,15 @@
 // Messages from WhatsApp, Figma, Tomato and agents, waiting to become work.
 import { useState } from 'react';
-import type { Message, Ticket } from '../../../shared/model.ts';
-import { usePerson } from '../data/people.ts';
+import type { Message, TeamId, Ticket } from '../../../shared/model.ts';
+import { personIn, usePerson } from '../data/people.ts';
 import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { stamp } from '../data/time.ts';
 import { addFeedback, addRound, addTask, makeTicket, newId, parseChat, roundsOf } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
-import { Avatar, cx, IconButton, plural, Switch } from '../parts/basics.tsx';
+import { Avatar, Corner, cx, IconButton, plural, Switch } from '../parts/basics.tsx';
 import { Icon } from '../parts/icons.tsx';
 import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
-import { TagPicker } from '../parts/pickers.tsx';
+import { TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Editable } from '../parts/text.tsx';
 import { isWide } from '../parts/wide.ts';
 
@@ -59,6 +59,9 @@ export function Inbox({ id }: { id: string }) {
         <Reader key={current.id} message={current} />
       ) : (
         <div className="pane mid">
+          <div className="over-r">
+            <Corner />
+          </div>
           <p className="mut">Copy messages from your WhatsApp group and paste them here.</p>
           <button type="button" className="btn pri" onClick={() => setPasting(true)}>
             Paste from WhatsApp
@@ -74,6 +77,9 @@ function Reader({ message: m }: { message: Message }) {
   const name = usePerson()(m.who).name;
   const tickets = useBasil((s) => s.tickets);
   const title = m.suggest || titleOf(m.text);
+  const senderTeam = useBasil((s) => personIn(s.people, m.who).team);
+  const [chosenTeam, setTeam] = useState<TeamId>();
+  const team = chosenTeam ?? senderTeam;
   const finish = (text: string, action: string, run: () => void) => {
     drop('messages', m.id);
     go('inbox');
@@ -81,7 +87,7 @@ function Reader({ message: m }: { message: Message }) {
   };
   const putBack = () => put('messages', m);
   const toTicket = () => {
-    const t = makeTicket({ title, tags: m.tags ?? [], brief: `${name} on ${m.src}: ${m.text}` });
+    const t = makeTicket({ title, from: team, tags: m.tags ?? [], brief: `${name} on ${m.src}: ${m.text}` });
     finish(`${t.no} created`, 'Open', () => go(t.id));
   };
   const toTask = () => {
@@ -109,6 +115,7 @@ function Reader({ message: m }: { message: Message }) {
         <button type="button" className="btn" onClick={() => finish('Dismissed', 'Undo', putBack)}>
           Dismiss
         </button>
+        <Corner />
       </header>
       <div className="body">
         <div className="read">
@@ -120,7 +127,10 @@ function Reader({ message: m }: { message: Message }) {
           <div className="turn">
             <h3>Turn it into work</h3>
             <Editable className="t-title" label="Title" value={title} onSave={(suggest) => patch('messages', m.id, { suggest })} />
-            <TagPicker ids={m.tags} onChange={(tags) => patch('messages', m.id, { tags })} />
+            <div className="row wrap tight">
+              <TeamPicker value={team} onChange={setTeam} />
+              <TagPicker ids={m.tags} onChange={(tags) => patch('messages', m.id, { tags })} />
+            </div>
             <div className="row wrap">
               <button type="button" className="btn pri" onClick={toTicket}>
                 Create ticket

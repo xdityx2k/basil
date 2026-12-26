@@ -1,14 +1,17 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { STAGES, type Person } from '../../../shared/model.ts';
+import { STAGES } from '../../../shared/model.ts';
+import { setLook, useLook } from '../data/look.ts';
 import { usePerson } from '../data/people.ts';
-import { friendly, get, useBasil } from '../data/store.ts';
+import { useBasil } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
 import { ensureTag } from '../data/work.ts';
-import { go, press, toast } from '../nav.ts';
-import { AddLine, Avatar, cx, IconButton, plural, Ring, Tag } from '../parts/basics.tsx';
+import { go, press } from '../nav.ts';
+import { AddLine, Avatar, Corner, cx, IconButton, plural, Ring, Segments, Tag } from '../parts/basics.tsx';
 import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
-import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
+import { LAYOUTS, THEMES } from '../parts/MeMenu.tsx';
 import { TagEditor } from '../parts/pickers.tsx';
+import { attempt, call, CopySheet } from '../parts/server.tsx';
+import { People } from './People.tsx';
 
 const TABS: { id: string; name: string; icon: SymbolName; Page: () => ReactNode }[] = [
   { id: 'people', name: 'People', icon: 'people', Page: People },
@@ -44,6 +47,8 @@ export function Settings({ tab }: { tab: string }) {
         <header className="bar">
           <IconButton icon="back" label="All settings" className="only-s" onClick={() => go('settings')} />
           <h1>{current.name}</h1>
+          <span className="grow" />
+          <Corner />
         </header>
         <div className="body">
           <div className="set">
@@ -52,154 +57,6 @@ export function Settings({ tab }: { tab: string }) {
         </div>
       </div>
     </div>
-  );
-}
-
-/* Talking to the server. Only the server version has accounts and agents. */
-const call = <T = unknown,>(method: string, url: string, body: unknown = undefined) => get().backend.call!<T>(method, url, body);
-const attempt = async (work: () => Promise<unknown>, done?: string) => {
-  try {
-    await work();
-    if (done) toast(done);
-    return true;
-  } catch (e) {
-    toast(friendly(e, 'That didn’t work. Try again.'));
-    return false;
-  }
-};
-
-/** An address that is shown once, to be copied and sent. */
-function CopySheet({
-  title,
-  text,
-  value,
-  what,
-  onClose,
-}: {
-  title: string;
-  text: string;
-  value: string;
-  what: string;
-  onClose: () => void;
-}) {
-  const copy = () =>
-    navigator.clipboard.writeText(value).then(
-      () => toast(`${what} copied`),
-      () => toast('Copying is blocked here. Select the text and copy it.'),
-    );
-  return (
-    <Sheet label={title} onClose={onClose}>
-      <h2>{title}</h2>
-      <p className="mut">{text}</p>
-      <input className="inp" readOnly aria-label={what} value={value} onFocus={(e) => e.target.select()} />
-      <div className="row">
-        <span className="grow" />
-        <button type="button" className="btn" onClick={onClose}>
-          Done
-        </button>
-        <button type="button" className="btn pri" onClick={copy}>
-          Copy {what.toLowerCase()}
-        </button>
-      </div>
-    </Sheet>
-  );
-}
-
-function People() {
-  const { people, me, admin } = useBasil();
-  const kind = useBasil((s) => s.backend.kind);
-  const person = usePerson();
-  const [link, setLink] = useState<{ title: string; text: string; url: string } | null>(null);
-  const onServer = kind === 'server';
-
-  const invite = () =>
-    attempt(async () => {
-      const { token } = await call<{ token: string }>('POST', '/api/invites', {});
-      setLink({
-        title: 'Invite someone',
-        text: 'Send this link to one person. It works once, for seven days.',
-        url: `${location.origin}/#join/${token}`,
-      });
-    });
-  const newPassword = (p: Person) =>
-    attempt(async () => {
-      const { token } = await call<{ token: string }>('POST', `/api/people/${p.id}/reset`, {});
-      setLink({
-        title: `New password for ${p.name}`,
-        text: `Send this link to ${p.name}. It works once, for one day.`,
-        url: `${location.origin}/#reset/${token}`,
-      });
-    });
-  const isAdmin = (p: Person) => (!onServer && p.id === me ? admin : p.role === 'admin');
-
-  return (
-    <>
-      <p className="mut">
-        A super admin invites people, sets roles and manages connections. Everyone else can do all the design work, including making tags.
-      </p>
-      <div className="group">
-        {people.map((p) => {
-          const example = !onServer && !p.uid && p.id !== me;
-          return (
-            <div key={p.id} className={cx(p.off && 'off')}>
-              <Avatar who={p.id} size={36} />
-              <div className="grow">
-                <b>
-                  {person(p.id).name}
-                  {p.id === me && ' (you)'}
-                </b>
-                {(p.email || example) && <span className="mut">{p.email ?? 'Example person'}</span>}
-              </div>
-              {onServer && admin && p.id !== me ? (
-                <RoleMenu person={p} onNewPassword={() => newPassword(p)} />
-              ) : (
-                !example && <span className="mut">{isAdmin(p) ? 'Super admin' : 'User'}</span>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      {onServer && admin && (
-        <button type="button" className="btn pri" onClick={invite}>
-          Invite someone
-        </button>
-      )}
-      {kind === 'claude' && (
-        <p className="mut">
-          Use Share at the top of this page to add people, with edit access if they’ll add things. They appear here once they open it. On
-          your own server they create their own accounts from an invite link.
-        </p>
-      )}
-      {kind === 'sample' && <p className="mut">Accounts and invites work once Basil runs on its server.</p>}
-      {link && <CopySheet title={link.title} text={link.text} value={link.url} what="Link" onClose={() => setLink(null)} />}
-    </>
-  );
-}
-function RoleMenu({ person: p, onNewPassword }: { person: Person; onNewPassword: () => void }) {
-  const isAdmin = p.role === 'admin';
-  const change = (part: { role?: string; off?: boolean }, done: string) => attempt(() => call('PATCH', `/api/people/${p.id}`, part), done);
-  return (
-    <Menu end label={`Role of ${p.name}`} button={p.off ? 'No access' : isAdmin ? 'Super admin' : 'User'}>
-      {(close) => (
-        <ul onClick={close}>
-          {p.off ? (
-            <MenuItem onClick={() => change({ off: false }, `${p.name} can sign in again`)}>Give access back</MenuItem>
-          ) : (
-            <>
-              <MenuItem
-                onClick={() => change({ role: isAdmin ? 'user' : 'admin' }, `${p.name} is now a ${isAdmin ? 'user' : 'super admin'}`)}
-              >
-                {isAdmin ? 'Make a user' : 'Make a super admin'}
-              </MenuItem>
-              <MenuItem onClick={onNewPassword}>New password link</MenuItem>
-              <MenuItem red onClick={() => change({ off: true }, `${p.name} can no longer sign in`)}>
-                Remove access
-              </MenuItem>
-            </>
-          )}
-        </ul>
-      )}
-    </Menu>
   );
 }
 
@@ -402,6 +259,7 @@ function You() {
   const name = usePerson()(me).name;
   const [password, setPassword] = useState({ old: '', next: '' });
   const onServer = kind === 'server';
+  const { layout, theme } = useLook();
   const signOut = async () => {
     await call('POST', '/api/logout', {}).catch(() => {});
     history.replaceState(null, '', location.pathname);
@@ -428,6 +286,25 @@ function You() {
           )}
         </div>
       </div>
+      <section>
+        <h2>How Basil looks</h2>
+        <div className="group">
+          <div>
+            <div className="grow">
+              <b>Layout</b>
+              <span className="mut">A dock with icons, or a sidebar with a list.</span>
+            </div>
+            <Segments label="Layout" value={layout} options={LAYOUTS} onChange={(v) => setLook({ layout: v })} />
+          </div>
+          <div>
+            <div className="grow">
+              <b>Appearance</b>
+              <span className="mut">Auto follows your computer.</span>
+            </div>
+            <Segments label="Appearance" value={theme} options={THEMES} onChange={(v) => setLook({ theme: v })} />
+          </div>
+        </div>
+      </section>
       {onServer && (
         <>
           <section>

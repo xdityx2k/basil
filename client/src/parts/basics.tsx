@@ -1,11 +1,12 @@
 // The small pieces every screen is built from.
 import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { STAGES, type Round, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
+import { STAGES, teamOf, type Round, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { isEarly, smallPicture } from '../data/pictures.ts';
 import { useTags } from '../data/work.ts';
-import { compose, press } from '../nav.ts';
+import { compose, press, search } from '../nav.ts';
 import { Symbol, type SymbolName } from './icons.tsx';
+import { MeMenu } from './MeMenu.tsx';
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ');
 
@@ -21,8 +22,14 @@ export const IconButton = ({
   </button>
 );
 
-/** On a computer the dock always has a New button. A phone's bar has no room for one. */
-export const NewOnPhone = () => <IconButton icon="plus" label="New" className="only-s" onClick={() => compose()} />;
+/** Search, New and you. The sidebar has its own, so there these are hidden. */
+export const Corner = () => (
+  <span className="corner">
+    <IconButton icon="search" label="Search" onClick={search} />
+    <IconButton icon="plus" label="New" onClick={() => compose()} />
+    <MeMenu />
+  </span>
+);
 
 /** The top strip every screen shares. */
 export const Bar = ({
@@ -49,11 +56,13 @@ export const Bar = ({
     )}
     <span className="grow" />
     {children}
+    <Corner />
   </header>
 );
 
 export function Avatar({ who, size = 24 }: { who: Who; size?: number }) {
   const p = usePerson()(who);
+  if (!who) return <span className="av nobody" title="No one has this yet" style={{ width: size, height: size }} />;
   return (
     <span className="av" title={p.name} style={{ width: size, height: size, fontSize: Math.max(11, size * 0.43), background: p.tint }}>
       {p.name[0]!.toUpperCase()}
@@ -99,6 +108,12 @@ export function Ring({ stage, size = 15 }: { stage: string; size?: number }) {
   );
 }
 
+export const TeamName = ({ id }: { id?: string }) => (
+  <span className="tag">
+    <i className={`c${teamOf(id).c}`} />
+    {teamOf(id).name}
+  </span>
+);
 export const Tag = ({ tag }: { tag: TagDoc }) => (
   <span className="tag">
     <i className={`c${tag.c}`} />
@@ -134,7 +149,7 @@ export function Segments<T extends string>({
   label,
 }: {
   value: T;
-  options: { id: T; name: string; icon?: SymbolName }[];
+  options: readonly { id: T; name: string; icon?: SymbolName }[];
   onChange: (v: T) => void;
   label: string;
 }) {

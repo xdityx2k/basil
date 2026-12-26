@@ -1,16 +1,23 @@
 // Choosing a stage, a person or tags.
 import { useState } from 'react';
-import { STAGES, stageOf, type StageId, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
-import { usePerson } from '../data/people.ts';
+import { STAGES, stageOf, TEAMS, teamOf, type TeamId, type StageId, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
+import { isDesigner, usePerson } from '../data/people.ts';
 import { drop, get, patch, put, useBasil } from '../data/store.ts';
 import { ensureTag, useTags } from '../data/work.ts';
+import { shortDate } from '../data/time.ts';
 import { toast } from '../nav.ts';
-import { Avatar, cx, IconButton, plural, Ring, Tag, Tags } from './basics.tsx';
+import { Avatar, cx, IconButton, plural, Ring, Tag, Tags, TeamName } from './basics.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu, MenuItem } from './overlay.tsx';
 
-export const StagePicker = ({ value, onChange }: { value: StageId; onChange: (v: StageId) => void }) => (
+interface PickerProps<T> {
+  value: T;
+  onChange: (v: T) => void;
+  disabled?: boolean;
+}
+export const StagePicker = ({ value, onChange, disabled }: PickerProps<StageId>) => (
   <Menu
+    disabled={disabled}
     label={`Stage: ${stageOf(value).name}`}
     button={
       <>
@@ -32,11 +39,12 @@ export const StagePicker = ({ value, onChange }: { value: StageId; onChange: (v:
   </Menu>
 );
 
-export function PersonPicker({ value, onChange }: { value: Who; onChange: (v: Who) => void }) {
-  const people = useBasil((s) => s.people);
+export function PersonPicker({ value, onChange, disabled }: PickerProps<Who>) {
+  const designers = useBasil((s) => s.people).filter(isDesigner);
   const person = usePerson();
   return (
     <Menu
+      disabled={disabled}
       label={`Designer: ${person(value).name}`}
       button={
         <>
@@ -47,19 +55,57 @@ export function PersonPicker({ value, onChange }: { value: Who; onChange: (v: Wh
     >
       {(close) => (
         <ul>
-          {people
-            .filter((p) => !p.off)
-            .map((p) => (
-              <MenuItem key={p.id} on={p.id === person(value).id} onClick={() => (onChange(p.id), close())}>
-                <Avatar who={p.id} size={22} />
-                {person(p.id).name}
-              </MenuItem>
-            ))}
+          <MenuItem on={!value} onClick={() => (onChange(''), close())}>
+            <Avatar who="" size={22} />
+            No one yet
+          </MenuItem>
+          {designers.map((p) => (
+            <MenuItem key={p.id} on={p.id === person(value).id} onClick={() => (onChange(p.id), close())}>
+              <Avatar who={p.id} size={22} />
+              {person(p.id).name}
+            </MenuItem>
+          ))}
         </ul>
       )}
     </Menu>
   );
 }
+
+/** Which team asked for the work. */
+export const TeamPicker = ({
+  value = 'design',
+  onChange,
+  label = 'Asked by',
+}: Partial<PickerProps<TeamId>> & { onChange: (v: TeamId) => void; label?: string }) => (
+  <Menu label={`${label}: ${teamOf(value).name}`} button={<TeamName id={value} />}>
+    {(close) => (
+      <>
+        <h3>{label}</h3>
+        <ul>
+          {TEAMS.map((t) => (
+            <MenuItem key={t.id} on={t.id === value} onClick={() => (onChange(t.id), close())}>
+              <TeamName id={t.id} />
+            </MenuItem>
+          ))}
+        </ul>
+      </>
+    )}
+  </Menu>
+);
+
+export const DuePicker = ({ value = '', onChange }: { value?: string; onChange: (v: string) => void }) => (
+  <label className="chip due">
+    <Symbol name="calendar" size={16} />
+    {value ? shortDate(value) : 'Needed by'}
+    <input
+      type="date"
+      aria-label="Needed by"
+      value={value}
+      onClick={(e) => e.currentTarget.showPicker()}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  </label>
+);
 
 /** Anyone can make, rename, recolour or delete a tag, right where they use it. */
 export function TagPicker({ ids = [], onChange }: { ids?: string[]; onChange: (ids: string[]) => void }) {

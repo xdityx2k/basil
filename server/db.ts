@@ -32,6 +32,9 @@ const MIGRATIONS = [
    CREATE TABLE docs (seq bigserial, coll text NOT NULL, owner text NOT NULL, id text NOT NULL, data jsonb NOT NULL, at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (coll, owner, id));
    CREATE TABLE seen (key text PRIMARY KEY);
    CREATE TABLE outbox (id bigserial PRIMARY KEY, ticket text NOT NULL UNIQUE, tries integer NOT NULL DEFAULT 0, due timestamptz NOT NULL)`,
+  // Version 5: teams, and what each person may see and change. An invite carries both.
+  `ALTER TABLE users ADD COLUMN team text NOT NULL DEFAULT 'design', ADD COLUMN access jsonb;
+   ALTER TABLE links ADD COLUMN gives jsonb`,
 ];
 const LOCK = 'SELECT pg_advisory_xact_lock(724100)';
 

@@ -1,7 +1,7 @@
 // Where you are lives in the address: #tickets, #notes/n1, #dsn-24 for a ticket, #dsn-24~3 for its third round.
 import { useSyncExternalStore, type PointerEvent } from 'react';
 import { create } from 'zustand';
-import type { StageId, Task } from '../../shared/model.ts';
+import type { StageId, Task, TeamId, Who } from '../../shared/model.ts';
 
 // The screen changes first and the address follows a moment later, because changing the address makes the browser wait.
 const inAddress = () => decodeURIComponent(location.hash.slice(1)) || 'today';
@@ -31,6 +31,11 @@ const listen = (f: () => void) => {
   listeners.add(f);
   return () => listeners.delete(f);
 };
+export function useRoute() {
+  const [head = '', rest = ''] = useSyncExternalStore(listen, here).split('/');
+  const [page = '', round] = head.split('~');
+  return { page, rest, round: round ? Number(round) : null };
+}
 
 /** For buttons that only show something: a mouse acts when it goes down, not when it comes back up. Touch and keys work as usual.
     `show` can run twice for one click, so it must be safe to repeat. */
@@ -43,11 +48,6 @@ export const press = (show: () => void) => ({
   },
   onClick: show,
 });
-export function useRoute() {
-  const [head = '', rest = ''] = useSyncExternalStore(listen, here).split('/');
-  const [page = '', round] = head.split('~');
-  return { page, rest, round: round ? Number(round) : null };
-}
 
 /* What is open on top of the page, and the message at the bottom. */
 export type Kind = 'ticket' | 'task' | 'note';
@@ -56,6 +56,10 @@ export interface Draft {
   title?: string;
   tags?: string[];
   stage?: StageId;
+  brief?: string;
+  from?: TeamId;
+  who?: Who;
+  /** The private task this ticket replaces. */
   task?: Task;
 }
 interface Toast {
@@ -67,10 +71,15 @@ interface Toast {
 interface Ui {
   draft: Draft | null;
   searching: boolean;
+  /** Goes up whenever New or Search closes, so a fresh one is built ahead of the next time. */
+  fresh: number;
   toast: Toast | null;
 }
-export const useUi = create<Ui>()(() => ({ draft: null, searching: false, toast: null }));
-export const compose = (draft: Draft = {}) => useUi.setState({ draft });
-export const search = () => useUi.setState({ searching: true });
+export const useUi = create<Ui>()(() => ({ draft: null, searching: false, fresh: 0, toast: null }));
+export const compose = (draft: Draft = {}) =>
+  // The one waiting in the background is empty, so anything already filled in needs its own.
+  useUi.setState(({ fresh }) => ({ draft, searching: false, fresh: Object.keys(draft).length ? fresh + 1 : fresh }));
+export const search = () => useUi.setState({ searching: true, draft: null });
+export const closeOverlay = () => useUi.setState(({ fresh }) => ({ draft: null, searching: false, fresh: fresh + 1 }));
 export const toast = (text: string, action?: string, run?: () => void) =>
   useUi.setState({ toast: { text, action, run, key: Date.now() + Math.random() } });

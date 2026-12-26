@@ -10,26 +10,45 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { memo, useState } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { STAGES, stageOf, type StageId, type Ticket } from '../../../shared/model.ts';
+import { STAGES, stageOf, TEAMS, type StageId, type TeamId, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
-import { patch, useBasil } from '../data/store.ts';
-import { coverOf, useRounds } from '../data/work.ts';
+import { useBasil, useLevel } from '../data/store.ts';
+import { coverOf, isWaiting, moveTicket, useRounds } from '../data/work.ts';
 import { compose, go, press, toast } from '../nav.ts';
-import { Avatar, Bar, cx, IconButton, NewOnPhone, Picture, plural, Ring, Segments, Tag, Tags } from '../parts/basics.tsx';
+import { Avatar, Bar, cx, IconButton, Picture, Ring, Segments, Tag, Tags, TeamName } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
+import { Due, PickedUpWord } from '../parts/PickedUp.tsx';
 
+interface View {
+  view: 'board' | 'list';
+  tag: string;
+  who: string;
+  from: TeamId | '';
+  /** Only the ones nobody has picked up. */
+  waiting: boolean;
+}
 /** Kept while Basil is open, so coming back shows the same view. */
-const useView = create<{ view: 'board' | 'list'; tag: string; who: string }>()(() => ({ view: 'board', tag: '', who: '' }));
+const useView = create<View>()(() => ({ view: 'board', tag: '', who: '', from: '', waiting: false }));
+export function showWaiting() {
+  useView.setState({ tag: '', who: '', from: '', waiting: true });
+  go('tickets');
+}
 
 export function Tickets() {
-  const { view, tag, who } = useView();
+  const { view, tag, who, from, waiting } = useView();
   const person = usePerson();
   const all = useBasil((s) => s.tickets);
   const shown = all
-    .filter((t) => (!tag || t.tags?.includes(tag)) && (!who || person(t.who).id === who))
+    .filter(
+      (t) =>
+        (!tag || t.tags?.includes(tag)) &&
+        (!who || person(t.who).id === who) &&
+        (!from || (t.from ?? 'design') === from) &&
+        (!waiting || isWaiting(t)),
+    )
     .sort((a, b) => (a.at < b.at ? 1 : -1));
   const stages = STAGES.map((s) => ({ ...s, tickets: shown.filter((t) => t.stage === s.id) }));
   return (
@@ -45,7 +64,6 @@ export function Tickets() {
           ]}
           onChange={(v) => useView.setState({ view: v })}
         />
-        <NewOnPhone />
       </Bar>
       <div className="body">
         {view === 'board' ? (
@@ -76,62 +94,87 @@ export function Tickets() {
 
 /** One button for every way to narrow the list. What is on shows as chips you can remove. */
 function Filter() {
-  const { tag, who } = useView();
+  const { tag, who, from, waiting } = useView();
   const tags = useBasil((s) => s.tags);
   const people = useBasil((s) => s.people);
   const person = usePerson();
   const active = tags.find((t) => t.id === tag);
+  const set = useView.setState;
   return (
     <>
+      {waiting && (
+        <Chosen name="Not picked up" onRemove={() => set({ waiting: false })}>
+          Not picked up
+        </Chosen>
+      )}
+      {from && (
+        <Chosen name={from} onRemove={() => set({ from: '' })}>
+          <TeamName id={from} />
+        </Chosen>
+      )}
       {who && (
-        <button
-          type="button"
-          className="chip"
-          aria-label={`Stop showing only ${person(who).name}`}
-          onClick={() => useView.setState({ who: '' })}
-        >
+        <Chosen name={person(who).name} onRemove={() => set({ who: '' })}>
           <Avatar who={who} size={20} />
           {person(who).first}
-          <Symbol name="x" size={13} />
-        </button>
+        </Chosen>
       )}
       {active && (
-        <button
-          type="button"
-          className="chip"
-          aria-label={`Stop showing only ${active.name}`}
-          onClick={() => useView.setState({ tag: '' })}
-        >
+        <Chosen name={active.name} onRemove={() => set({ tag: '' })}>
           <Tag tag={active} />
-          <Symbol name="x" size={13} />
-        </button>
+        </Chosen>
       )}
       <Menu className="ib" label="Filter" end button={<Symbol name="filter" />}>
-        {(close) => (
-          <div className="scr">
-            <h3>Designer</h3>
-            <ul>
-              {people.map((p) => (
-                <MenuItem key={p.id} on={p.id === who} onClick={() => (useView.setState({ who: p.id === who ? '' : p.id }), close())}>
-                  <Avatar who={p.id} size={22} />
-                  {person(p.id).name}
+        {(close) => {
+          const pick = (change: Partial<View>) => () => {
+            set(change);
+            close();
+          };
+          return (
+            <div className="scr">
+              <ul>
+                <MenuItem on={waiting} onClick={pick({ waiting: !waiting })}>
+                  <Avatar who="" size={22} />
+                  Not picked up
                 </MenuItem>
-              ))}
-            </ul>
-            <h3>Tag</h3>
-            <ul>
-              {tags.map((t) => (
-                <MenuItem key={t.id} on={t.id === tag} onClick={() => (useView.setState({ tag: t.id === tag ? '' : t.id }), close())}>
-                  <Tag tag={t} />
-                </MenuItem>
-              ))}
-            </ul>
-          </div>
-        )}
+              </ul>
+              <h3>Designer</h3>
+              <ul>
+                {people.map((p) => (
+                  <MenuItem key={p.id} on={p.id === who} onClick={pick({ who: p.id === who ? '' : p.id })}>
+                    <Avatar who={p.id} size={22} />
+                    {person(p.id).name}
+                  </MenuItem>
+                ))}
+              </ul>
+              <h3>Asked by</h3>
+              <ul>
+                {TEAMS.map((t) => (
+                  <MenuItem key={t.id} on={t.id === from} onClick={pick({ from: t.id === from ? '' : t.id })}>
+                    <TeamName id={t.id} />
+                  </MenuItem>
+                ))}
+              </ul>
+              {tags.length > 0 && <h3>Tag</h3>}
+              <ul>
+                {tags.map((t) => (
+                  <MenuItem key={t.id} on={t.id === tag} onClick={pick({ tag: t.id === tag ? '' : t.id })}>
+                    <Tag tag={t} />
+                  </MenuItem>
+                ))}
+              </ul>
+            </div>
+          );
+        }}
       </Menu>
     </>
   );
 }
+const Chosen = ({ name, onRemove, children }: { name: string; onRemove: () => void; children: ReactNode }) => (
+  <button type="button" className="chip" aria-label={`Stop showing only ${name}`} onClick={onRemove}>
+    {children}
+    <Symbol name="x" size={13} />
+  </button>
+);
 
 /* The board */
 type Stage = (typeof STAGES)[number] & { tickets: Ticket[] };
@@ -146,8 +189,9 @@ function Board({ stages }: { stages: Stage[] }) {
     setHeld(undefined);
     const stage = over?.id as StageId | undefined;
     if (!t || !stage || t.stage === stage) return;
-    patch('tickets', t.id, { stage });
-    toast(`${t.title} moved to ${stageOf(stage).name}`, 'Undo', () => patch('tickets', t.id, { stage: t.stage }));
+    const undo = moveTicket(t, stage);
+    const picked = isWaiting(t) && stage !== 'done' ? ', and picked up' : '';
+    toast(`${t.title} moved to ${stageOf(stage).name}${picked}`, 'Undo', undo);
   };
   return (
     <DndContext
@@ -174,6 +218,7 @@ function Board({ stages }: { stages: Stage[] }) {
 }
 function Column({ stage: s }: { stage: Stage }) {
   const { setNodeRef, isOver } = useDroppable({ id: s.id });
+  const isDesigner = useLevel('tickets') === 2;
   return (
     <section ref={setNodeRef} className={cx('col', isOver && 'over')} aria-label={s.name}>
       <header>
@@ -181,16 +226,18 @@ function Column({ stage: s }: { stage: Stage }) {
         <b>{s.name}</b>
         <span className="mut">{s.tickets.length || ''}</span>
         <span className="grow" />
-        <IconButton icon="plus" size={16} label={`New ticket in ${s.name}`} onClick={() => compose({ kind: 'ticket', stage: s.id })} />
+        {isDesigner && (
+          <IconButton icon="plus" size={16} label={`New ticket in ${s.name}`} onClick={() => compose({ kind: 'ticket', stage: s.id })} />
+        )}
       </header>
       {s.tickets.map((t) => (
-        <Card key={t.id} ticket={t} />
+        <Card key={t.id} ticket={t} fixed={!isDesigner} />
       ))}
     </section>
   );
 }
-const Card = memo(function Card({ ticket: t }: { ticket: Ticket }) {
-  const { setNodeRef, listeners, isDragging } = useDraggable({ id: t.id });
+const Card = memo(function Card({ ticket: t, fixed }: { ticket: Ticket; fixed: boolean }) {
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: t.id, disabled: fixed });
   return (
     <div
       ref={setNodeRef}
@@ -206,23 +253,29 @@ const Card = memo(function Card({ ticket: t }: { ticket: Ticket }) {
   );
 });
 function CardFace({ ticket: t }: { ticket: Ticket }) {
-  const rounds = useRounds(t.id);
-  const cover = coverOf(rounds);
+  const cover = coverOf(useRounds(t.id));
+  const fromOutside = t.from && t.from !== 'design';
   return (
     <>
       {cover && <Picture round={cover} phone={t.phone} />}
       <b>{t.title}</b>
+      {(fromOutside || t.due) && t.stage !== 'done' && (
+        <span className="ask">
+          {fromOutside && <TeamName id={t.from} />}
+          <Due ticket={t} />
+        </span>
+      )}
       <Tags ids={t.tags} />
       <span className="foot">
         <span className="mut nw">{t.no}</span>
-        {rounds.length > 0 && <span className="mut nw">{plural(rounds.length, 'round')}</span>}
+        <PickedUpWord ticket={t} />
         <span className="grow" />
         {t.tom && (
           <span title={t.tom === 'TOM' ? 'Marked for Tomato' : `In Tomato as ${t.tom}`}>
             <Icon name="tomato" size={20} />
           </span>
         )}
-        <Avatar who={t.who} size={22} />
+        <Avatar who={isWaiting(t) ? '' : t.who} size={22} />
       </span>
     </>
   );
@@ -236,8 +289,14 @@ const Line = memo(function Line({ ticket: t }: { ticket: Ticket }) {
       <Picture round={coverOf(rounds)} phone={t.phone} className="mini" />
       <b className="grow">{t.title}</b>
       <Tags ids={t.tags} />
-      <span className="rd mut nw">{rounds.length > 0 && plural(rounds.length, 'round')}</span>
-      <Avatar who={t.who} size={22} />
+      <Due ticket={t} />
+      <span className="by">
+        <TeamName id={t.from} />
+      </span>
+      <span className="rd">
+        <PickedUpWord ticket={t} />
+      </span>
+      <Avatar who={isWaiting(t) ? '' : t.who} size={22} />
     </button>
   );
 });

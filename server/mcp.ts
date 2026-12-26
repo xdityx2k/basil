@@ -1,6 +1,6 @@
 // The address agents connect to: MCP over plain HTTP, one JSON answer for each request. Each agent sees only the tools it is allowed to use.
 import crypto from 'node:crypto';
-import { STAGES, type Person, type StageId, type Ticket } from '../shared/model.ts';
+import { movedTo, pickedAt, STAGES, TEAMS, type Person, type StageId, type Ticket } from '../shared/model.ts';
 import type { Reader, Store } from './docs.ts';
 
 export const PERMS = ['read', 'create', 'feedback', 'move'] as const;
@@ -26,6 +26,7 @@ interface Request {
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const stageIds = STAGES.map((s) => s.id);
+const teamIds = TEAMS.map((t) => t.id);
 const text = { type: 'string' };
 const input = (properties: object, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
 const newId = (prefix: string) => prefix + crypto.randomBytes(7).toString('hex');
@@ -56,7 +57,10 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
       ticket: t.no,
       title: t.title,
       stage: t.stage,
-      designer: name(t.who),
+      designer: t.who ? name(t.who) : 'nobody yet',
+      picked_up: pickedAt(t) || 'not yet',
+      asked_by: t.from,
+      needed_by: t.due || undefined,
       tags: tagNames(t),
       rounds: rounds.filter((r) => r.t === t.id).length,
       tomato: t.tom || undefined,
@@ -148,6 +152,8 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
           brief: text,
           tags: { type: 'array', items: text },
           designer: { ...text, description: 'A person’s name. Leave out if unsure.' },
+          from: { ...text, enum: teamIds, description: 'The team that is asking.' },
+          needed_by: { ...text, description: 'A date, such as 2027-01-15.' },
         },
         ['title'],
       ),
@@ -168,8 +174,11 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
             title,
             brief: String(a.brief ?? ''),
             tags,
-            who: who || agent.name,
+            who: who || '',
             stage: 'brief',
+            picked: null,
+            from: teamIds.find((x) => x === a.from) ?? 'design',
+            due: String(a.needed_by ?? ''),
             tom: '',
             open: [],
             at: now(),
@@ -209,12 +218,12 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
       perm: 'move',
       description: 'Move a ticket to another stage.',
       inputSchema: input({ ticket: text, stage: { ...text, enum: stageIds } }, ['ticket', 'stage']),
-      async run(a) {
+      async run(a, agent) {
         const stage = stageIds.find((s) => s === a.stage) as StageId | undefined;
         if (!stage) throw new Error(`Use one of: ${stageIds.join(', ')}`);
         const moved = await store.change(async (w) => {
           const t = await find(w, a.ticket);
-          return w.save('tickets', t.id, { ...t, stage });
+          return w.save('tickets', t.id, { ...t, ...movedTo(t, stage, agent.name, now()) });
         });
         return (await describer(store)).brief(moved);
       },
@@ -232,7 +241,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         return ok({
           protocolVersion: VERSIONS.find((v) => v === m.params?.protocolVersion) ?? VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'basil', version: '3.0.0' },
+          serverInfo: { name: 'basil', version: '5.0.0' },
           instructions:
             'Basil holds a design team’s tickets, feedback rounds and decisions. Read past decisions before suggesting a direction.',
         });

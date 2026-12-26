@@ -1,0 +1,137 @@
+/* sheets, search, sign in */
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(15, 18, 10, 0.26);
+  display: grid;
+  place-items: start center;
+  padding: min(14vh, 130px) 16px 16px;
+  overflow-y: auto;
+}
+.sheet {
+  width: min(540px, 100%);
+  background: var(--pop);
+  border-radius: 22px;
+  padding: 22px;
+  display: grid;
+  gap: 18px;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.14),
+    0 40px 90px -20px rgba(0, 0, 0, 0.45);
+}
+.c-title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+  line-height: 1.25;
+}
+.comp {
+  gap: 12px;
+}
+.c-brief {
+  min-height: 66px;
+  font-size: 15px;
+}
+.foot-r {
+  margin-top: 8px;
+}
+.pal {
+  padding: 0;
+  gap: 0;
+  width: min(620px, 100%);
+}
+.pq {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 20px;
+  height: 62px;
+  color: var(--mut);
+}
+.pq input {
+  font-size: 20px;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+.pal ul {
+  padding: 0 8px 8px;
+}
+.pal li button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  color: var(--mut);
+}
+.pal .on {
+  background: var(--fill);
+}
+.toast {
+  /* Never in the way of what is under it. */
+  pointer-events: none;
+  position: fixed;
+  z-index: 30;
+  bottom: 100px;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #1d1d1f;
+  color: #fff;
+  border-radius: 20px;
+  padding: 10px 18px;
+  font-weight: 500;
+  box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.5);
+}
+/* The board keeps its tools where messages usually go. */
+.on-wall .toast {
+  bottom: 164px;
+}
+.toast button {
+  pointer-events: auto;
+  color: #8ac2ff;
+  font-weight: 600;
+}
+.auth {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 20px;
+}
+.auth form {
+  width: min(390px, 100%);
+  background: var(--bg);
+  border-radius: 28px;
+  padding: 34px 32px 30px;
+  display: grid;
+  gap: 14px;
+  box-shadow: 0 40px 90px -30px rgba(20, 30, 10, 0.6);
+}
+.auth .icon {
+  margin: 0 auto 4px;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.14));
+}
+.auth h1 {
+  font-size: 27px;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+.auth p {
+  text-align: center;
+}
+.auth .big {
+  margin-top: 6px;
+}

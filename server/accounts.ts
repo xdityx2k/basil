@@ -1,6 +1,6 @@
 // Accounts, sessions, invites and roles. Passwords are kept as scrypt hashes; session, invite and agent tokens only as SHA-256 hashes.
 import crypto from 'node:crypto';
-import type { Person } from '../shared/model.ts';
+import { FULL, readAccess, teamOf, type Access, type Actor, type Person, type TeamId } from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 export interface User {
@@ -11,6 +11,9 @@ export interface User {
   role: 'admin' | 'user';
   color: string;
   off: boolean;
+  team: TeamId;
+  /** null for accounts made before version 5, which could always do everything. */
+  access: Access | null;
 }
 type Body = Record<string, unknown>;
 type LinkKind = 'invite' | 'reset';
@@ -54,7 +57,19 @@ function goodPassword(v: unknown) {
   if (typeof v !== 'string' || v.length < 10 || v.length > 200) throw new Problem(400, 'Use a password with 10 characters or more.');
   return v;
 }
-export const publicView = (u: User): Person => ({ id: u.id, name: u.name, email: u.email, role: u.role, color: u.color, off: u.off });
+export const actorOf = (u: User): Actor => ({ id: u.id, admin: u.role === 'admin', access: u.access ? readAccess(u.access) : FULL });
+export const publicView = (u: User): Person => ({
+  id: u.id,
+  name: u.name,
+  email: u.email,
+  role: u.role,
+  color: u.color,
+  off: u.off,
+  team: teamOf(u.team).id,
+  access: actorOf(u).access,
+});
+/** A team and access chosen by a super admin, for one person or for whoever uses an invite. */
+const readGives = (b: Body) => ({ team: teamOf(String(b.team)).id, access: readAccess(b.access ?? FULL) });
 
 export type Accounts = ReturnType<typeof accounts>;
 export function accounts(db: Db) {
@@ -68,24 +83,26 @@ export function accounts(db: Db) {
     if (!link) throw new Problem(400, 'This link has expired or was already used. Ask a super admin for a new one.');
     return link;
   }
-  async function makeLink(kind: LinkKind, userId: string | null, days: number) {
+  async function makeLink(kind: LinkKind, userId: string | null, days: number, gives: object | null = null) {
     const token = newToken();
     await db.query('DELETE FROM links WHERE expires < now()');
-    await db.query('INSERT INTO links (hash, kind, user_id, expires) VALUES ($1, $2, $3, now() + make_interval(days => $4))', [
+    await db.query('INSERT INTO links (hash, kind, user_id, expires, gives) VALUES ($1, $2, $3, now() + make_interval(days => $4), $5)', [
       hashToken(token),
       kind,
       userId,
       days,
+      gives && JSON.stringify(gives),
     ]);
     return token;
   }
-  async function create(sql: Sql, name: string, email: string, password: string, role: User['role']) {
+  async function create(sql: Sql, name: string, email: string, password: string, role: User['role'], gives: Body = {}) {
     if ((await sql.query('SELECT 1 FROM users WHERE email = $1', [email])).length)
       throw new Problem(400, 'There’s already an account with that email. Sign in instead.');
     const color = COLORS[(await count(sql)) % COLORS.length];
+    const { team, access } = readGives(gives);
     const [u] = await sql.query<User>(
-      'INSERT INTO users (id, name, email, password, role, color) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *',
-      [`u_${crypto.randomBytes(8).toString('hex')}`, name, email, password, role, color],
+      'INSERT INTO users (id, name, email, password, role, color, team, access) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *',
+      [`u_${crypto.randomBytes(8).toString('hex')}`, name, email, password, role, color, team, JSON.stringify(access)],
     );
     return u!;
   }
@@ -139,7 +156,7 @@ export function accounts(db: Db) {
       const hash = await hashPassword(goodPassword(b.password));
       return db.tx(async (sql) => {
         const link = await findLink(sql, 'invite', b.token);
-        const u = await create(sql, name, email, hash, 'user');
+        const u = await create(sql, name, email, hash, 'user', link.gives ?? {});
         await sql.query('DELETE FROM links WHERE hash = $1', [link.hash]);
         return u;
       });
@@ -159,7 +176,7 @@ export function accounts(db: Db) {
       keys.forEach((k) => tries.delete(k));
       return u;
     },
-    invite: () => makeLink('invite', null, 7),
+    invite: (b: Body) => makeLink('invite', null, 7, readGives(b)),
     async resetLink(id: string) {
       if (!(await userById(id))) throw new Problem(404, 'That person isn’t here any more.');
       return makeLink('reset', id, 1);
@@ -193,7 +210,14 @@ export function accounts(db: Db) {
         const [others] = await sql.query("SELECT count(*)::int AS n FROM users WHERE role = 'admin' AND NOT off AND id <> $1", [id]);
         if (!others!.n && u.role === 'admin' && !u.off && (role !== 'admin' || off))
           throw new Problem(400, 'Basil needs at least one super admin.');
-        await sql.query('UPDATE users SET role = $1, off = $2 WHERE id = $3', [role, off, id]);
+        const { team, access } = readGives({ team: c.team ?? u.team, access: c.access ?? u.access });
+        await sql.query('UPDATE users SET role = $1, off = $2, team = $3, access = $4 WHERE id = $5', [
+          role,
+          off,
+          team,
+          JSON.stringify(access),
+          id,
+        ]);
         if (off) await sql.query('DELETE FROM sessions WHERE user_id = $1', [id]);
       }),
   };

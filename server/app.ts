@@ -4,8 +4,8 @@ import cookie from '@fastify/cookie';
 import compress from '@fastify/compress';
 import serveStatic from '@fastify/static';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
-import { COLLS, isColl, type Coll, type Docs } from '../shared/model.ts';
-import { accounts, hashToken, newToken, publicView, type User } from './accounts.ts';
+import { COLLS, isColl, levelIn, mayChange, maySee, type AreaId, type Coll, type Docs } from '../shared/model.ts';
+import { accounts, actorOf, hashToken, newToken, publicView, type User } from './accounts.ts';
 import type { Config } from './config.ts';
 import { openDb, Problem, type Row } from './db.ts';
 import { openStore } from './docs.ts';
@@ -21,6 +21,7 @@ const DIST = path.join(import.meta.dirname, '../dist');
 const MB = 1024 * 1024;
 const MONTH = 30 * 24 * 60 * 60;
 type Params = Record<string, string>;
+const NOT_ALLOWED = () => new Problem(403, 'You can’t change that. A super admin can give you access.');
 
 export async function createApp(cfg: Config) {
   const db = await openDb(cfg);
@@ -73,6 +74,9 @@ export async function createApp(cfg: Config) {
     const me = await signedIn(req);
     if (me.role !== 'admin') throw new Problem(403, 'Only a super admin can do that.');
     return me;
+  }
+  async function mustChange(req: FastifyRequest, area: AreaId) {
+    if (levelIn(actorOf(await signedIn(req)), area) < 2) throw NOT_ALLOWED();
   }
   const setCookie = (reply: FastifyReply, token: string) =>
     reply.setCookie('basil', token, { path: '/', httpOnly: true, sameSite: 'lax', secure, maxAge: token ? MONTH : 0 });
@@ -132,7 +136,10 @@ export async function createApp(cfg: Config) {
 
       api.get('/state', async (req) => {
         const me = await signedIn(req);
-        const [people, ...lists] = await Promise.all([acc.people(), ...COLLS.map((c) => store.all(c, me.id))]);
+        const [people, ...lists] = await Promise.all([
+          acc.people(),
+          ...COLLS.map((c) => (maySee(actorOf(me), c) ? store.all(c, me.id) : [])),
+        ]);
         return {
           me: publicView(me),
           people: people.map((p) => (me.role === 'admin' ? p : { ...p, email: undefined })),
@@ -150,7 +157,7 @@ export async function createApp(cfg: Config) {
           connection: 'keep-alive',
           'x-accel-buffering': 'no',
         });
-        streams.add(reply.raw, me.id);
+        streams.add(reply.raw, actorOf(me));
       });
 
       /* Every document is saved through here, so nobody can pretend to be someone else. */
@@ -166,13 +173,16 @@ export async function createApp(cfg: Config) {
           const old = (await w.get(coll, id, me.id)) as Partial<Record<string, unknown>> | null;
           if (part && !old) throw new Problem(404, 'That was deleted by someone else.');
           const d: Record<string, unknown> = part ? { ...old, ...body(req) } : { ...body(req) };
-          if (coll === 'tickets') d.no = old ? old.no : await w.ticketNo(d.no as string, id);
+          if (coll === 'tickets')
+            Object.assign(d, old ? { no: old.no, by: old.by } : { no: await w.ticketNo(d.no as string, id), by: me.id });
+          if (coll === 'items' || coll === 'myitems') d.by = old ? old.by : me.id;
           if (coll === 'notes' || coll === 'mynotes') {
             d.owner = coll === 'notes' && old ? old.owner : me.id;
             d.by = me.id;
           }
           if (coll === 'feedback' && old) Object.assign(d, { who: old.who, src: old.src });
           else if (coll === 'feedback' && d.src === 'review') d.who = me.id;
+          if (!mayChange(actorOf(me), coll, old, d)) throw NOT_ALLOWED();
           return w.save(coll, id, d as unknown as Omit<Docs[Coll], 'id'>, me.id);
         });
         return { doc };
@@ -183,7 +193,9 @@ export async function createApp(cfg: Config) {
         const me = await signedIn(req);
         const { coll, id } = collOf(req);
         await store.change(async (w) => {
-          const note = coll === 'notes' && (await w.get('notes', id));
+          const old = await w.get(coll, id, me.id);
+          if (old && !mayChange(actorOf(me), coll, old, null)) throw NOT_ALLOWED();
+          const note = coll === 'notes' && (old as Docs['notes'] | null);
           if (note && note.owner !== me.id && me.role !== 'admin')
             throw new Problem(403, 'Only the person who wrote this note, or a super admin, can remove it.');
           await w.drop(coll, id, me.id);
@@ -197,7 +209,7 @@ export async function createApp(cfg: Config) {
         return { url: await pics.save(req.body) };
       });
       api.post('/figma/capture', async (req) => {
-        await signedIn(req);
+        await mustChange(req, 'reviews');
         if (!fig) throw new Problem(400, 'Figma isn’t connected yet. Ask a super admin.');
         const b = body(req);
         return fig.capture({
@@ -227,12 +239,14 @@ export async function createApp(cfg: Config) {
         const goodPerms = (v: unknown) => JSON.stringify(PERMS.filter((p) => Array.isArray(v) && v.includes(p)));
         const agentView = (a: Row) => ({ id: a.id, name: a.name, perms: a.perms, at: a.at, used: a.used });
 
-        admin.post('/invites', async () => ({ token: await acc.invite() }));
+        admin.post('/invites', async (req) => ({ token: await acc.invite(body(req)) }));
         admin.post('/people/:id/reset', async (req) => ({ token: await acc.resetLink(id(req)) }));
         admin.patch('/people/:id', async (req) => {
           const b = body(req);
           await acc.setPerson(id(req), b);
           if (b.off) streams.cut(id(req));
+          const now = await acc.userById(id(req));
+          if (now) streams.allow(actorOf(now));
           streams.reload();
           return { ok: true };
         });

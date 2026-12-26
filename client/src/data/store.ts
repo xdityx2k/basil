@@ -4,7 +4,19 @@
 //   claude.ts  the same app as a Claude artifact
 //   sample.ts  the bundled example data, where nothing is kept
 import { create } from 'zustand';
-import type { Capture, Coll, Docs, FigmaRef, Person } from '../../../shared/model.ts';
+import {
+  FULL,
+  levelIn,
+  mayChange,
+  type Access,
+  type AreaId,
+  type Capture,
+  type Coll,
+  type Docs,
+  type FigmaRef,
+  type Person,
+} from '../../../shared/model.ts';
+import { toast } from '../nav.ts';
 
 export interface Backend {
   kind: 'server' | 'claude' | 'sample';
@@ -16,6 +28,8 @@ export interface Backend {
   figma?(ref: FigmaRef, options: { picture: boolean; comments: boolean }): Promise<Capture>;
   /** Asks Claude, and reads its answer as JSON. */
   ai?(prompt: string): Promise<unknown>;
+  /** Super admins: sets someone's team and what they may do. */
+  setPerson?(id: string, change: Pick<Person, 'team' | 'access'>): Promise<unknown>;
   desktop?: { installed: boolean; go: () => void };
   call?<T = Record<string, never>>(method: string, url: string, body?: unknown): Promise<T>;
 }
@@ -25,6 +39,8 @@ export interface State extends Lists {
   people: Person[];
   me: string;
   admin: boolean;
+  access: Access;
+
   /** The first screen can be drawn. */
   ready: boolean;
   /** A problem worth telling everyone about, shown at the top. */
@@ -44,12 +60,15 @@ export const useBasil = create<State>()(() => ({
   goals: [],
   messages: [],
   notes: [],
+  items: [],
   tasks: [],
   mynotes: [],
+  myitems: [],
   prefs: [],
   people: [],
   me: '',
   admin: true,
+  access: FULL,
   ready: false,
   warning: '',
   auth: null,
@@ -117,15 +136,34 @@ async function save(coll: Coll, id: string, write: () => Promise<unknown> | null
   queues.delete(key);
 }
 
+/* What you may do here. The server checks the same rule again. */
+const actor = (s: State) => ({ id: s.me, admin: s.admin, access: s.access });
+export const useLevel = (area: AreaId) => useBasil((s) => levelIn(actor(s), area));
+export const useMayChange = <C extends Coll>(coll: C, doc: Docs[C]) => useBasil((s) => mayChange(actor(s), coll, doc, doc));
+function allowed<C extends Coll>(coll: C, old: Docs[C] | undefined, next: Docs[C] | null) {
+  const ok = mayChange(actor(get()), coll, old ?? null, next);
+  if (!ok) toast('You can look at this, but not change it. A super admin can give you access.');
+  return ok;
+}
+
 export function put<C extends Coll>(coll: C, doc: Docs[C]) {
   const list = listOf(coll);
+  if (
+    !allowed(
+      coll,
+      list.find((x) => x.id === doc.id),
+      doc,
+    )
+  )
+    return doc;
   setList(coll, list.some((x) => x.id === doc.id) ? list.map((x) => (x.id === doc.id ? doc : x)) : [...list, doc]);
   const { id, ...data } = structuredClone(doc);
   save(coll, id, () => get().backend.set?.(coll, id, data as Omit<Docs[C], 'id'>));
   return doc;
 }
 export function patch<C extends Coll>(coll: C, id: string, change: Partial<Docs[C]>) {
-  if (!listOf(coll).some((x) => x.id === id)) return;
+  const old = listOf(coll).find((x) => x.id === id);
+  if (!old || !allowed(coll, old, { ...old, ...change })) return;
   setList(
     coll,
     listOf(coll).map((x) => (x.id === id ? { ...x, ...change } : x)),
@@ -134,6 +172,8 @@ export function patch<C extends Coll>(coll: C, id: string, change: Partial<Docs[
   save(coll, id, () => get().backend.update?.(coll, id, part));
 }
 export function drop(coll: Coll, id: string) {
+  const old = listOf(coll).find((x) => x.id === id);
+  if (!old || !allowed(coll, old, null)) return;
   setList(coll, listOf(coll).filter((x) => x.id !== id) as never);
   save(coll, id, () => get().backend.del?.(coll, id));
 }

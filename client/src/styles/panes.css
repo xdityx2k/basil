@@ -1,0 +1,131 @@
+/* list and reading panes */
+.split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 288px minmax(0, 1fr);
+  min-height: 0;
+}
+.side {
+  background: var(--side);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.side .scr {
+  flex: 1;
+  padding: 0 8px 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill2) transparent;
+}
+.side h3 {
+  padding: 14px 12px 6px;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+}
+.over-r {
+  position: absolute;
+  top: 11px;
+  right: 14px;
+}
+.pane.mid {
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 30px;
+  text-align: center;
+}
+.ni,
+.msg,
+.sn {
+  width: 100%;
+  border-radius: 12px;
+  padding: 9px 12px;
+  display: grid;
+  gap: 1px;
+}
+.ni:hover,
+.msg:hover,
+.sn:hover {
+  background: light-dark(rgba(0, 0, 0, 0.035), rgba(255, 255, 255, 0.05));
+}
+:is(.ni, .msg, .sn).on {
+  background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
+}
+.ni b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ni .mut {
+  font-size: 13px;
+}
+.msg {
+  display: flex;
+  gap: 11px;
+  align-items: start;
+}
+.msg .row {
+  gap: 6px;
+}
+.msg .mut {
+  font-size: 13px;
+}
+.from {
+  position: relative;
+  flex: none;
+  margin-top: 2px;
+}
+.from .icon {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+}
+.sn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 38px;
+  font-weight: 500;
+  padding: 0 12px;
+}
+.read {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 4vh 32px 60px;
+}
+.read blockquote {
+  font-size: 27px;
+  line-height: 1.26;
+  letter-spacing: -0.026em;
+  font-weight: 500;
+  margin: 20px 0 44px;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.turn {
+  background: var(--fill);
+  border-radius: 20px;
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.t-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.turn .chip {
+  margin-inline-start: -2px;
+}
+.turn .btn:not(.pri) {
+  background: var(--pop);
+}
+.turn .row {
+  margin-top: 8px;
+}

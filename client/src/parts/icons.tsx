@@ -1,4 +1,4 @@
-/* Flat symbols for everything inside the window. The 3D icons belong to the dock. */
+// Flat symbols are for everything inside the window. The glass icons, drawn by tools/icons.mjs, belong to the dock and to other apps.
 const PATHS = {
   plus: 'M12 5v14M5 12h14',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
@@ -24,9 +24,25 @@ const PATHS = {
   text: 'M5 6h14M12 6v13',
   bullet: 'M5 7h.01M5 12h.01M5 17h.01M9.5 7H20M9.5 12H20M9.5 17H20',
   refresh: 'M19 12a7 7 0 1 1-2.1-5M19 4.5V8h-3.5',
-  person: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5.5 19.5c.4-3.3 3-5 6.500-5s6.100 1.700 6.500 5',
-  compare: 'M4.5 5.500H11v13H4.500zM13 5.500h6.500v13H13z',
-  filter: 'M4.500 7h15M7.500 12h9M10.500 17h3',
+  person: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5.5 19.5c.4-3.3 3-5 6.5-5s6.1 1.7 6.5 5',
+  compare: 'M4.5 5.5H11v13H4.5zM13 5.5h6.5v13H13z',
+  filter: 'M4.5 7h15M7.5 12h9M10.5 17h3',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1',
+  inbox: 'M4 13.5 6.5 5.5h11L20 13.5v5H4zM4 13.5h4.5c.3 1.8 1.6 2.8 3.5 2.8s3.2-1 3.5-2.8H20',
+  ticket: 'M4 7h16v3.3a1.8 1.8 0 0 0 0 3.5V17H4v-3.2a1.8 1.8 0 0 0 0-3.5zM14 7v10',
+  review: 'M5 5.5h14V16h-6.5L8 19.5V16H5zM9 10.8l2 2 4-4',
+  note: 'M5 5h14v9l-5 5H5zM14 19v-5h5',
+  lanes: 'M4 6.5h9M8 12h8M12 17.5h8',
+  gear: 'M4 8h9M17 8h3M4 16h3M11 16h9M15 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM9 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
+  cursor: 'M6 4.5 18.5 11l-5.3 1.8L10.5 18z',
+  hand: 'M8 12.5V7a1.4 1.4 0 0 1 2.8 0v4V5.5a1.4 1.4 0 0 1 2.8 0V11 6.5a1.4 1.4 0 0 1 2.8 0V13c0 4-1.6 6.5-5 6.5-2.5 0-3.7-1.2-5-3.5L4.8 13a1.3 1.3 0 0 1 2.2-1.3z',
+  pen: 'M4.5 19.5c3-1 3.5-4 6-4.5M9 14 17.5 5l2 2L11 16z',
+  trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 10.5v5.5M13.5 10.5v5.5',
+  copy: 'M8.5 8.5h11v11h-11zM15.5 8.5v-4h-11v11h4',
+  minus: 'M5 12h14',
+  calendar: 'M4.5 6h15v13.5h-15zM4.5 10h15M8.5 3.5V7M15.5 3.5V7',
+  undo: 'M8.5 6 4.5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3',
+  page: 'M6.5 4h7.5L18 8v12H6.5zM9.5 11.5h5M9.5 15h5',
 } as const;
 export type SymbolName = keyof typeof PATHS;
 
@@ -47,5 +63,10 @@ export const Symbol = ({ name, size = 18, weight = 1.7 }: { name: SymbolName; si
 );
 
 export const Icon = ({ name, size = 40 }: { name: string; size?: number }) => (
-  <img className="icon" src={`icons/${name}.webp`} width={size} height={size} alt="" draggable={false} />
+  <img className="icon" src={`icons/${name}.webp`} width={size} height={size} alt="" decoding="sync" draggable={false} />
 );
+
+const ICONS = 'agents basil figma inbox notes reviews settings team tickets today tomato whatsapp'.split(' ');
+/** Fetches every glass icon once, so none of them can appear late. */
+const fetched = ICONS.map((name) => Object.assign(new Image(), { src: `icons/${name}.webp` }));
+void fetched;

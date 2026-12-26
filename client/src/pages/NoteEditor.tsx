@@ -3,7 +3,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent 
 import type { Block, BlockType, Note } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { safeImg, upload } from '../data/pictures.ts';
-import { drop, friendly, get, patch, put, useBasil } from '../data/store.ts';
+import { drop, friendly, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { now, when } from '../data/time.ts';
 import { addTask, newId, useTicket } from '../data/work.ts';
 import { compose, go, toast } from '../nav.ts';
@@ -12,6 +12,7 @@ import { FileInput } from '../parts/FileInput.tsx';
 import type { SymbolName } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { GrowingText } from '../parts/text.tsx';
+import { openBoard } from './board/desk.ts';
 
 const STYLES: { t: BlockType; name: string; icon: SymbolName; typed?: RegExp }[] = [
   { t: 'p', name: 'Text', icon: 'text' },
@@ -28,13 +29,13 @@ const restyle = (b: Block, t: BlockType, x = b.x): Block => ({ k: b.k, t, x, ...
 
 const SAVE_AFTER = 700;
 
-export function NoteEditor({ note, mine }: { note: Note; mine: boolean }) {
+export function NoteEditor({ note, mine, onClose }: { note: Note; mine: boolean; onClose: () => void }) {
   const editor = useEditor(note, mine);
   const { title, blocks, at } = editor;
   const file = useRef<HTMLInputElement>(null);
   return (
     <div className="pane" ref={editor.box} onFocus={editor.onFocus} onBlur={editor.onBlur}>
-      <NoteBar note={note} mine={mine} editor={editor} />
+      <NoteBar note={note} mine={mine} editor={editor} onClose={onClose} />
       <div className="body">
         <div className="paper">
           <GrowingText
@@ -74,19 +75,21 @@ export function NoteEditor({ note, mine }: { note: Note; mine: boolean }) {
 }
 
 type Editor = ReturnType<typeof useEditor>;
-function NoteBar({ note, mine, editor }: { note: Note; mine: boolean; editor: Editor }) {
+function NoteBar({ note, mine, editor, onClose }: { note: Note; mine: boolean; editor: Editor; onClose: () => void }) {
   const person = usePerson();
   const tickets = useBasil((s) => s.tickets);
   const { me, admin } = get();
   const linked = useTicket(note.tk ?? '');
   const coll = mine ? 'mynotes' : 'notes';
-  const canMove = mine || !note.owner || note.owner === me || admin;
+  const mayShare = useLevel('board') === 2;
+  const canMove = mine || (mayShare && (!note.owner || note.owner === me || admin));
 
   const share = () => {
     const doc = { ...note, ...editor.stop(), up: now() };
     drop(coll, note.id);
     put(mine ? 'notes' : 'mynotes', doc);
-    toast(mine ? 'Shared with your team' : 'Only you can see it now');
+    openBoard(mine ? 'team' : 'mine');
+    toast(mine ? 'On the team’s board now' : 'Only you can see it now');
   };
   const remove = () => {
     const doc = { ...note, ...editor.stop() };
@@ -96,13 +99,13 @@ function NoteBar({ note, mine, editor }: { note: Note; mine: boolean; editor: Ed
   };
   return (
     <header className="bar">
-      <IconButton icon="back" label="All notes" className="only-s" onClick={() => go('notes')} />
+      <IconButton icon="x" label="Close" onClick={onClose} />
       <span className="mut nw">
         {mine ? 'Edited ' : `${person(note.by ?? '').first}, `}
         {when(note.up)}
       </span>
       <span className="grow" />
-      {canMove && (
+      {canMove && mayShare && (
         <label className="chip lbl">
           Team can see
           <Switch on={!mine} label="Share with team" onClick={share} />

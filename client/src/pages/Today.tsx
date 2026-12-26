@@ -1,14 +1,16 @@
 // Everything for the day on one screen: designs waiting for feedback, your own tasks, and what the team wants to finish.
-import { useState } from 'react';
-import type { Task, Ticket } from '../../../shared/model.ts';
+import { useState, type ReactNode } from 'react';
+import { stageOf, type Task, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
-import { drop, get, patch, put, useBasil } from '../data/store.ts';
+import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { dayOf } from '../data/time.ts';
-import { addTask, coverOf, newId, useRounds } from '../data/work.ts';
+import { addTask, coverOf, isWaiting, newId, useRounds } from '../data/work.ts';
 import { compose, go, press, toast } from '../nav.ts';
-import { AddLine, Avatar, Bar, Check, cx, IconButton, NewOnPhone, Picture, Tags } from '../parts/basics.tsx';
+import { AddLine, Avatar, Bar, Check, cx, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
+import { Due, PickedUpWord, PickUpButton } from '../parts/PickedUp.tsx';
+import { showWaiting } from './Tickets.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const SHOWN = 3;
@@ -18,13 +20,13 @@ export function Today({ hour: at }: { hour: number }) {
   const waiting = useBasil((s) => s.tickets).filter((t) => t.stage === 'feedback');
   const me = usePerson()(useBasil((s) => s.me));
   const hour = new Date(at).getHours();
+  const level = useLevel('tickets');
+  const isDesigner = level === 2;
   const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
   const n = waiting.length;
   return (
     <>
-      <Bar title={new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}>
-        <NewOnPhone />
-      </Bar>
+      <Bar title={new Date(at).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} />
       <div className="body">
         <div className="page">
           <p className="hello">
@@ -44,9 +46,10 @@ export function Today({ hour: at }: { hour: number }) {
               See all {n}
             </button>
           )}
+          {isDesigner ? <ToPickUp /> : level > 0 && <Asked />}
           <div className="two">
             <Tasks />
-            <Goals />
+            {level > 0 && <Goals />}
           </div>
         </div>
       </div>
@@ -72,6 +75,70 @@ function Waiting({ ticket: t }: { ticket: Ticket }) {
         </span>
       </span>
     </button>
+  );
+}
+
+const Row = ({ ticket: t, children }: { ticket: Ticket; children: ReactNode }) => (
+  <li>
+    <Ring stage={t.stage} size={17} />
+    <button type="button" className="tx one" {...press(() => go(t.id))}>
+      {t.title}
+    </button>
+    <TeamName id={t.from} />
+    <Due ticket={t} />
+    <span className="grow" />
+    {children}
+  </li>
+);
+
+/** Work that is waiting for a designer: soonest needed first, then the longest wait. */
+function ToPickUp() {
+  const key = (t: Ticket) => `${t.due || '9999'} ${t.at}`;
+  const waiting = useBasil((s) => s.tickets)
+    .filter(isWaiting)
+    .sort((a, b) => (key(a) < key(b) ? -1 : 1));
+  if (!waiting.length) return null;
+  return (
+    <section className="queue">
+      <h2>To pick up</h2>
+      <ul className="list">
+        {waiting.slice(0, SHOWN).map((t) => (
+          <Row key={t.id} ticket={t}>
+            <PickUpButton ticket={t} small />
+          </Row>
+        ))}
+      </ul>
+      {waiting.length > SHOWN && (
+        <button type="button" className="ghost" {...press(showWaiting)}>
+          See all {waiting.length}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/** For people from other teams: what became of the work they asked for. */
+function Asked() {
+  const me = useBasil((s) => s.me);
+  const mine = useBasil((s) => s.tickets)
+    .filter((t) => t.by === me)
+    .toReversed();
+  return (
+    <section className="queue">
+      <h2>What you asked for</h2>
+      <ul className="list">
+        {mine.map((t) => (
+          <Row key={t.id} ticket={t}>
+            <span className="mut nw">{stageOf(t.stage).name}</span>
+            <PickedUpWord ticket={t} />
+            <Avatar who={isWaiting(t) ? '' : t.who} />
+          </Row>
+        ))}
+      </ul>
+      <button type="button" className="btn pri" onClick={() => compose({ kind: 'ticket' })}>
+        Ask design for something
+      </button>
+    </section>
   );
 }
 
