@@ -4,9 +4,13 @@ import {
   figmaRef,
   movedTo,
   pickedAt,
+  type Comment,
   type Feedback,
+  type Health,
   type Message,
+  type Project,
   type Round,
+  type Sprint,
   type StageId,
   type Tag,
   type Task,
@@ -14,7 +18,7 @@ import {
   type Who,
 } from '../../../shared/model.ts';
 import { drop, Friendly, get, patch, put, useBasil } from './store.ts';
-import { now } from './time.ts';
+import { dayOf, now } from './time.ts';
 import { withThumb } from './pictures.ts';
 
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -36,6 +40,7 @@ const oldestFirst = (a: { at: string; id: string }, b: { at: string; id: string 
 const roundIndex = indexed((rounds: Round[]) => Map.groupBy([...rounds].sort(oldestFirst), (r) => r.t));
 const feedbackIndex = indexed((all: Feedback[]) => Map.groupBy([...all].sort(oldestFirst), (f) => f.r));
 const tagIndex = indexed((tags: Tag[]) => new Map(tags.map((t) => [t.id, t])));
+const commentIndex = indexed((all: Comment[]) => Map.groupBy([...all].sort(oldestFirst), (c) => c.t));
 const NONE: never[] = [];
 
 export const roundsOf = (ticket: string): Round[] => roundIndex(get().rounds).get(ticket) ?? NONE;
@@ -47,6 +52,9 @@ export function useTags(ids: string[] = NONE) {
   const tags = useBasil((s) => tagIndex(s.tags));
   return ids.map((id) => tags.get(id)).filter((t): t is Tag => !!t);
 }
+/** What was said on a ticket or a project, oldest first. */
+export const useComments = (on: string): Comment[] => useBasil((s) => commentIndex(s.comments).get(on) ?? NONE);
+export const useProject = (id?: string) => useBasil((s) => s.projects.find((p) => p.id === id));
 export const coverOf = (rounds: Round[]) => rounds.findLast((r) => r.img);
 
 export interface Decision {
@@ -82,6 +90,68 @@ export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
   return feedback.length ? 'All decided' : 'No feedback yet';
 }
 
+/** What became of each round, for the row of dots that shows how many times a design went around. */
+export type Turn = 'changed' | 'asked' | 'open' | 'approved';
+export const turnsOf = (rounds: Round[]): Turn[] =>
+  rounds.map((r, i) =>
+    i < rounds.length - 1 ? 'changed' : r.status === 'approved' ? 'approved' : r.status === 'changes' ? 'asked' : 'open',
+  );
+
+/* Projects, sprints and how the work is going */
+export const addProject = (name: string, more: Partial<Project> = {}) =>
+  put('projects', {
+    about: '',
+    c: TAG_COLOURS[get().projects.length % TAG_COLOURS.length]!,
+    team: [get().me],
+    due: '',
+    ...more,
+    name,
+    id: newId('p'),
+    at: now(),
+    by: get().me,
+  });
+/** Removes a project. Its tickets stay, without a project. */
+export function removeProject(p: Project) {
+  const tickets = get().tickets.filter((t) => t.project === p.id);
+  tickets.forEach((t) => patch('tickets', t.id, { project: '' }));
+  drop('projects', p.id);
+  return () => {
+    put('projects', p);
+    tickets.forEach((t) => patch('tickets', t.id, { project: p.id }));
+  };
+}
+export const addSprint = (s: Omit<Sprint, 'id'>) => put('sprints', { ...s, id: newId('s') });
+export function removeSprint(s: Sprint) {
+  const tickets = get().tickets.filter((t) => t.sprint === s.id);
+  tickets.forEach((t) => patch('tickets', t.id, { sprint: '' }));
+  drop('sprints', s.id);
+  return () => {
+    put('sprints', s);
+    tickets.forEach((t) => patch('tickets', t.id, { sprint: s.id }));
+  };
+}
+export const inOrder = (sprints: Sprint[]) => sprints.toSorted((a, b) => (a.from < b.from ? -1 : 1));
+export const sprintNow = (sprints: Sprint[], day = dayOf()) => sprints.find((s) => s.from <= day && s.to >= day);
+
+export const addComment = (on: string, text: string, health?: Health) =>
+  put('comments', { id: newId('c'), t: on, who: get().me, text, at: now(), ...(health && { health }) });
+export interface Going {
+  health: Health;
+  /** The update that says so. Without one, it follows from the date it was needed by. */
+  update?: Comment;
+}
+/** How a ticket or a project is going: what someone last said about it, unless its date has passed since. */
+export function goingOf(due: string | undefined, comments: Comment[]): Going | null {
+  const update = comments.findLast((c) => c.health);
+  const late = !!due && due < dayOf();
+  if (update && !(late && update.health === 'good')) return { health: update.health!, update };
+  return late ? { health: 'risk' } : null;
+}
+export function useGoing() {
+  const comments = useBasil((s) => s.comments);
+  return (work: Pick<Ticket, 'id' | 'due'>) => goingOf(work.due, commentIndex(comments).get(work.id) ?? NONE);
+}
+
 /* Tickets */
 export function makeTicket(t: Partial<Ticket> & { title: string }) {
   const no = `DSN-${Math.max(0, ...get().tickets.map((x) => Number(x.no.replace(/\D/g, '')) || 0)) + 1}`;
@@ -98,6 +168,8 @@ export function makeTicket(t: Partial<Ticket> & { title: string }) {
     due: '',
     brief: '',
     tags: [],
+    project: '',
+    sprint: '',
     tom: '',
     open: [],
     ...t,
@@ -132,6 +204,8 @@ export const isWaiting = (t: Ticket) => !pickedAt(t) && t.stage !== 'done';
 export function removeTicket(t: Ticket) {
   const rounds = roundsOf(t.id);
   const feedback = get().feedback.filter((f) => f.t === t.id);
+  const comments = get().comments.filter((c) => c.t === t.id && c.who === get().me);
+  comments.forEach((c) => drop('comments', c.id));
   feedback.forEach((f) => drop('feedback', f.id));
   rounds.forEach((r) => drop('rounds', r.id));
   drop('tickets', t.id);
@@ -139,6 +213,7 @@ export function removeTicket(t: Ticket) {
     put('tickets', t);
     rounds.forEach((r) => put('rounds', r));
     feedback.forEach((f) => put('feedback', f));
+    comments.forEach((c) => put('comments', c));
   };
 }
 

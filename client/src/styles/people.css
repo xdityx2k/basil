@@ -1,0 +1,142 @@
+/* access */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 64px;
+  color: inherit;
+}
+.person + .person {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.person:disabled {
+  cursor: default;
+}
+.sheet.who {
+  width: min(640px, 100%);
+}
+.presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.presets button {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.presets .mut {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.presets button:hover {
+  background: var(--fill);
+}
+.presets [aria-checked='true'] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.areas li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+}
+.areas li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.areas .grow {
+  display: grid;
+}
+.areas .mut {
+  font-size: 13px;
+}
+
+/* inviting */
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 26px 24px 28px;
+  border-radius: 22px;
+  background: var(--fill);
+  text-align: center;
+}
+.invite .avs .av {
+  box-shadow: 0 0 0 3px var(--fill);
+}
+.invite h2 {
+  margin-top: 10px;
+  font-size: 22px;
+  letter-spacing: -0.024em;
+}
+.invite p {
+  max-width: 46ch;
+  text-wrap: balance;
+}
+.invite .btn {
+  margin-top: 12px;
+}
+.steps {
+  display: grid;
+  gap: 20px;
+  counter-reset: step;
+}
+.steps li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding-inline-start: 40px;
+  counter-increment: step;
+}
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--fill2);
+  font-weight: 600;
+  line-height: 26px;
+  text-align: center;
+}
+.steps .presets {
+  margin-top: 8px;
+}
+.share {
+  width: min(480px, 100%);
+}
+.share .menu-wrap,
+.share .menu {
+  width: 100%;
+}
+.share .who-can .menu-wrap,
+.share .who-can .menu {
+  width: auto;
+}
+.wide-b {
+  width: 100%;
+}
+.who-can li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+.who-can .chip {
+  box-shadow: none;
+  padding-inline-end: 6px;
+}
+.round {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--fill2);
+}

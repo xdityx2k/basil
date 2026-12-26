@@ -1,6 +1,6 @@
 // The address agents connect to: MCP over plain HTTP, one JSON answer for each request. Each agent sees only the tools it is allowed to use.
 import crypto from 'node:crypto';
-import { movedTo, pickedAt, STAGES, TEAMS, type Person, type StageId, type Ticket } from '../shared/model.ts';
+import { HEALTH, movedTo, pickedAt, STAGES, TEAMS, type Person, type StageId, type Ticket } from '../shared/model.ts';
 import type { Reader, Store } from './docs.ts';
 
 export const PERMS = ['read', 'create', 'feedback', 'move'] as const;
@@ -51,6 +51,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
     (await db.all('rounds')).filter((r) => r.t === t.id).sort((a, b) => (a.at < b.at ? -1 : 1));
   async function describer(db: Reader) {
     const [tags, rounds, team] = [await db.all('tags'), await db.all('rounds'), await people()];
+    const [projects, sprints] = [await db.all('projects'), await db.all('sprints')];
     const name = (who: string) => team.find((p) => p.id === who)?.name ?? who;
     const tagNames = (t: Ticket) => (t.tags ?? []).map((id) => tags.find((x) => x.id === id)?.name).filter((n): n is string => !!n);
     const brief = (t: Ticket) => ({
@@ -62,6 +63,8 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
       asked_by: t.from,
       needed_by: t.due || undefined,
       tags: tagNames(t),
+      project: projects.find((p) => p.id === t.project)?.name,
+      sprint: sprints.find((s) => s.id === t.sprint)?.name,
       rounds: rounds.filter((r) => r.t === t.id).length,
       tomato: t.tom || undefined,
     });
@@ -98,10 +101,12 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
       async run(a) {
         const t = await find(store, a.ticket);
         const [d, feedback, rounds] = [await describer(store), await store.all('feedback'), await roundsOf(store, t)];
+        const comments = (await store.all('comments')).filter((c) => c.t === t.id);
         return {
           ...d.brief(t),
           brief: t.brief ?? '',
           before_hand_off: t.open ?? [],
+          comments: comments.map((c) => ({ from: d.name(c.who), text: c.text, status: c.health, at: c.at })),
           rounds: rounds.map((r, i) => ({
             round: i + 1,
             title: r.title,
@@ -143,6 +148,27 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
       },
     },
     {
+      name: 'list_projects',
+      perm: 'read',
+      description: 'List design projects with their latest status update and how many tickets are in each stage.',
+      inputSchema: input({}),
+      async run() {
+        const [tickets, comments] = [await store.all('tickets'), await store.all('comments')];
+        return (await store.all('projects')).map((p) => {
+          const update = comments.filter((c) => c.t === p.id && c.health).sort(byNewest)[0];
+          const own = tickets.filter((t) => t.project === p.id);
+          return {
+            project: p.name,
+            about: p.about ?? '',
+            needed_by: p.due || undefined,
+            finished: !!p.done,
+            tickets: Object.fromEntries(stageIds.map((s) => [s, own.filter((t) => t.stage === s).length])),
+            status: update && { health: update.health, text: update.text, at: update.at },
+          };
+        });
+      },
+    },
+    {
       name: 'create_ticket',
       perm: 'create',
       description: 'Create a design ticket. New tags are made when they do not exist yet.',
@@ -152,6 +178,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
           brief: text,
           tags: { type: 'array', items: text },
           designer: { ...text, description: 'A person’s name. Leave out if unsure.' },
+          project: { ...text, description: 'The name of a project. Use list_projects to find it.' },
           from: { ...text, enum: teamIds, description: 'The team that is asking.' },
           needed_by: { ...text, description: 'A date, such as 2027-01-15.' },
         },
@@ -161,6 +188,8 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         const title = need(a.title, 'A title', 300);
         const designer = String(a.designer ?? '').toLowerCase();
         const who = designer && (await people()).find((p) => !p.off && p.name.toLowerCase().startsWith(designer))?.id;
+        const wanted = String(a.project ?? '').toLowerCase();
+        const project = wanted && (await store.all('projects')).find((p) => p.name.toLowerCase() === wanted)?.id;
         const made = await store.change(async (w) => {
           const tags: string[] = [];
           for (const raw of (Array.isArray(a.tags) ? a.tags : []).slice(0, 10)) {
@@ -175,6 +204,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
             brief: String(a.brief ?? ''),
             tags,
             who: who || '',
+            project: project || '',
             stage: 'brief',
             picked: null,
             from: teamIds.find((x) => x === a.from) ?? 'design',
@@ -214,6 +244,25 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         }),
     },
     {
+      name: 'add_comment',
+      perm: 'feedback',
+      description: 'Comment on a ticket. Add a status to say how the work is going.',
+      inputSchema: input({ ticket: text, text, status: { ...text, enum: HEALTH.map((h) => h.id) } }, ['ticket', 'text']),
+      run: (a, agent) =>
+        store.change(async (w) => {
+          const t = await find(w, a.ticket);
+          const health = HEALTH.find((h) => h.id === a.status)?.id;
+          await w.save('comments', newId('c'), {
+            t: t.id,
+            who: agent.name,
+            text: need(a.text, 'The comment', 10000),
+            at: now(),
+            ...(health && { health }),
+          });
+          return { added: true, ticket: t.no };
+        }),
+    },
+    {
       name: 'move_ticket',
       perm: 'move',
       description: 'Move a ticket to another stage.',
@@ -241,7 +290,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         return ok({
           protocolVersion: VERSIONS.find((v) => v === m.params?.protocolVersion) ?? VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'basil', version: '5.0.0' },
+          serverInfo: { name: 'basil', version: '6.0.0' },
           instructions:
             'Basil holds a design team’s tickets, feedback rounds and decisions. Read past decisions before suggesting a direction.',
         });

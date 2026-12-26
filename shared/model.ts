@@ -42,6 +42,9 @@ export interface Ticket {
   from?: TeamId;
   due?: string;
   tags?: string[];
+  project?: string;
+  /** Empty: in the backlog. */
+  sprint?: string;
   /** Empty: design only. 'TOM': waiting to be added to Tomato. Anything else: its Tomato id. */
   tom?: string;
   tomState?: string;
@@ -97,6 +100,44 @@ export interface Tag {
   name: string;
   c: number;
 }
+/** Work that belongs together, with the people on it. */
+export interface Project {
+  id: string;
+  name: string;
+  about?: string;
+  /** One of the tag colours. */
+  c: number;
+  team: Who[];
+  due?: string;
+  done?: boolean;
+  at: string;
+  by?: Who;
+}
+/** A stretch of days with one goal. Both days count. */
+export interface Sprint {
+  id: string;
+  name: string;
+  goal?: string;
+  from: string;
+  to: string;
+}
+export const HEALTH = [
+  { id: 'good', name: 'On track' },
+  { id: 'risk', name: 'At risk' },
+  { id: 'stuck', name: 'Stuck' },
+] as const;
+export type Health = (typeof HEALTH)[number]['id'];
+export const healthName = (h: Health) => HEALTH.find((x) => x.id === h)!.name;
+/** Something said on a ticket or a project. With a health, it is a status update. */
+export interface Comment {
+  id: string;
+  /** The ticket or project. */
+  t: string;
+  who: Who;
+  text: string;
+  health?: Health;
+  at: string;
+}
 export interface Goal {
   id: string;
   who: Who;
@@ -125,6 +166,8 @@ export interface Block {
 }
 export interface Note {
   id: string;
+  /** The shared board it lies on. Missing: the team board. */
+  b?: string;
   title: string;
   blocks: Block[];
   at: string;
@@ -137,10 +180,20 @@ export interface Note {
   x?: number;
   y?: number;
 }
-export type ItemKind = 'note' | 'text' | 'draw' | 'sticker' | 'img';
-/** One thing on a board: a post-it, some text, a pen line, a sticker or a picture. */
+/** One end of a connector: a place, and the thing it holds on to, if any. */
+export interface End {
+  i?: string;
+  x: number;
+  y: number;
+}
+export const SHAPES = ['rect', 'round', 'oval', 'diamond'] as const;
+export type ShapeId = (typeof SHAPES)[number];
+export type ItemKind = 'note' | 'text' | 'draw' | 'sticker' | 'img' | 'shape' | 'line' | 'section';
+/** One thing on a board. */
 export interface Item {
   id: string;
+  /** The shared board it lies on. Missing: the team board. */
+  b?: string;
   kind: ItemKind;
   x: number;
   y: number;
@@ -154,10 +207,29 @@ export interface Item {
   /** A pen line: "x,y x,y", measured from its own corner. */
   pts?: string;
   sticker?: string;
+  shape?: ShapeId;
+  /** Where a connector starts and ends. */
+  from?: End;
+  to?: End;
   img?: string;
   by?: Who;
   at: string;
 }
+/** A shared board. Someone's own board is not one of these: it lives with their private things. */
+export interface BoardDoc {
+  id: string;
+  name: string;
+  /** What everyone on the team may do with it. */
+  open: BoardAccess;
+  /** People it was shared with by name, whatever the rest of the team may do. */
+  people?: Record<Who, Exclude<BoardAccess, 'none'>>;
+  project?: string;
+  at: string;
+  by?: Who;
+}
+export type BoardAccess = 'none' | 'view' | 'edit';
+/** The board everyone starts with. It exists even before anyone has renamed or shared it. */
+export const TEAM_BOARD: BoardDoc = { id: 'team', name: 'Team board', open: 'edit', at: '' };
 export interface Task {
   id: string;
   text: string;
@@ -171,6 +243,10 @@ export interface Pref {
   order?: string[];
   layout?: 'dock' | 'sidebar';
   theme?: 'auto' | 'light' | 'dark';
+  /** The sidebar shows only symbols. */
+  slim?: boolean;
+  /** Projects closed in the sidebar. */
+  shut?: string[];
 }
 
 /** Everyone on the team sees these. */
@@ -179,8 +255,12 @@ export interface Shared {
   rounds: Round;
   feedback: Feedback;
   tags: Tag;
+  projects: Project;
+  sprints: Sprint;
+  comments: Comment;
   goals: Goal;
   messages: Message;
+  boards: BoardDoc;
   notes: Note;
   items: Item;
 }
@@ -193,7 +273,20 @@ export interface Mine {
 }
 export type Docs = Shared & Mine;
 export type Coll = keyof Docs;
-export const SHARED = ['tickets', 'rounds', 'feedback', 'tags', 'goals', 'messages', 'notes', 'items'] as const satisfies (keyof Shared)[];
+export const SHARED = [
+  'tickets',
+  'rounds',
+  'feedback',
+  'tags',
+  'projects',
+  'sprints',
+  'comments',
+  'goals',
+  'messages',
+  'boards',
+  'notes',
+  'items',
+] as const satisfies (keyof Shared)[];
 export const MINE = ['tasks', 'mynotes', 'myitems', 'prefs'] as const satisfies (keyof Mine)[];
 export const COLLS: readonly Coll[] = [...SHARED, ...MINE];
 export const isColl = (v: string): v is Coll => (COLLS as readonly string[]).includes(v);
@@ -213,11 +306,11 @@ export interface Person {
 
 /* Who may do what. The interface and the server both ask here, so they can never disagree. */
 export const AREAS = [
-  { id: 'tickets', name: 'Tickets', about: 'Tickets, tags and team goals' },
+  { id: 'tickets', name: 'Tickets', about: 'Tickets, projects, sprints and tags' },
   { id: 'reviews', name: 'Reviews', about: 'Rounds, feedback and decisions' },
-  { id: 'board', name: 'Team board', about: 'Post-its and pages shared with the team' },
+  { id: 'board', name: 'Boards', about: 'Boards that are open to the whole team' },
   { id: 'inbox', name: 'Inbox', about: 'WhatsApp, Figma and Tomato messages' },
-  { id: 'team', name: 'Team', about: 'Who is working on what, and for how long' },
+  { id: 'team', name: 'Overview', about: 'How every project and ticket is going' },
 ] as const;
 export type AreaId = (typeof AREAS)[number]['id'];
 export const LEVELS = ['No access', 'Can look', 'Can change'] as const;
@@ -260,9 +353,13 @@ const AREA_OF: Record<keyof Shared, AreaId> = {
   tickets: 'tickets',
   tags: 'tickets',
   goals: 'tickets',
+  projects: 'tickets',
+  sprints: 'tickets',
+  comments: 'tickets',
   rounds: 'reviews',
   feedback: 'reviews',
   messages: 'inbox',
+  boards: 'board',
   notes: 'board',
   items: 'board',
 };
@@ -272,15 +369,53 @@ export interface Actor {
   access: Access;
 }
 export const levelIn = (who: Actor, area: AreaId): Level => (who.admin ? 2 : who.access[area]);
-export const maySee = (who: Actor, coll: Coll) => isMine(coll) || levelIn(who, AREA_OF[coll as keyof Shared]) > 0;
-/** May this person turn `old` into `next`? Either is null when something is made or removed. */
-export function mayChange(who: Actor, coll: Coll, old: object | null, next: object | null) {
+/** What someone may do on a board. Sharing it with them by name counts even if boards are otherwise closed to them. */
+export function levelOn(who: Actor, board: BoardDoc): Level {
+  if (who.admin || board.by === who.id) return 2;
+  const [named, open] = [board.people?.[who.id], board.open].map((a): Level => (a === 'edit' ? 2 : a === 'view' ? 1 : 0));
+  return Math.max(named!, Math.min(open!, who.access.board)) as Level;
+}
+const ON_BOARDS: readonly Coll[] = ['boards', 'notes', 'items'];
+export const isOnBoard = (coll: Coll) => ON_BOARDS.includes(coll);
+type FindBoard = (id: string) => BoardDoc | undefined;
+/** The board a shared document is, or lies on. One that was deleted took everything on it along. */
+function boardFor(coll: Coll, doc: object, find: FindBoard) {
+  if (coll === 'boards') return doc as BoardDoc;
+  const id = (doc as Item).b || TEAM_BOARD.id;
+  return find(id) ?? (id === TEAM_BOARD.id ? TEAM_BOARD : undefined);
+}
+export function maySee(who: Actor, coll: Coll, doc: object, find: FindBoard) {
   if (isMine(coll)) return true;
+  if (!isOnBoard(coll)) return levelIn(who, AREA_OF[coll as keyof Shared]) > 0;
+  const board = boardFor(coll, doc, find);
+  return !!board && levelOn(who, board) > 0;
+}
+/** May this person turn `old` into `next`? Either is null when something is made or removed. */
+export function mayChange(who: Actor, coll: Coll, old: object | null, next: object | null, find: FindBoard) {
+  if (isMine(coll)) return true;
+  const sides = [old, next].filter((d) => !!d);
+  if (coll === 'boards') {
+    if (!old && (next as BoardDoc).id !== TEAM_BOARD.id) return who.admin || who.access.board === 2;
+    const board = (old as BoardDoc | null) ?? TEAM_BOARD;
+    return next ? levelOn(who, board) === 2 : who.admin || board.by === who.id;
+  }
+  if (isOnBoard(coll))
+    return sides.every((d) => {
+      const board = boardFor(coll, d, find);
+      return !!board && levelOn(who, board) === 2;
+    });
   const level = levelIn(who, AREA_OF[coll as keyof Shared]);
+  // Everyone who sees a ticket can talk about it, in their own name. How the work is going is for the people doing it.
+  if (coll === 'comments')
+    return (
+      level > 0 &&
+      sides.every((c) => (c as Comment).who === who.id || (!next && who.admin)) &&
+      (level === 2 || !(next as Comment | null)?.health)
+    );
   if (level !== 1 || coll !== 'tickets') return level === 2;
   // Someone who can only look may still ask for work, and correct what they asked for until a designer has it.
   const isOpenRequest = (t: Partial<Ticket>) => t.by === who.id && t.stage === 'brief' && !t.who && !t.picked;
-  return [old, next].every((t) => !t || isOpenRequest(t));
+  return sides.every((t) => isOpenRequest(t));
 }
 
 /* Picking up and moving tickets */

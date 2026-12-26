@@ -3,11 +3,12 @@ import { useEffect } from 'react';
 import type { Pref } from '../../../shared/model.ts';
 import { get, put, useBasil } from './store.ts';
 
+const NONE: string[] = [];
 export const useLook = () => {
   const look = useBasil((s) => s.prefs.find((p) => p.id === 'look'));
-  return { layout: look?.layout ?? 'dock', theme: look?.theme ?? 'auto' } as const;
+  return { layout: look?.layout ?? 'dock', theme: look?.theme ?? 'auto', slim: !!look?.slim, shut: look?.shut ?? NONE } as const;
 };
-export const setLook = (change: Pick<Pref, 'layout' | 'theme'>) =>
+export const setLook = (change: Pick<Pref, 'layout' | 'theme' | 'slim' | 'shut'>) =>
   put('prefs', { ...get().prefs.find((p) => p.id === 'look'), ...change, id: 'look' });
 
 /** Claude may set a theme on the page itself, so 'auto' goes back to whatever that was. */

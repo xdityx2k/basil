@@ -12,9 +12,9 @@ export const LAYOUTS = [
   { id: 'sidebar', name: 'Sidebar' },
 ] as const;
 export const THEMES = [
-  { id: 'auto', name: 'Auto' },
   { id: 'light', name: 'Light' },
   { id: 'dark', name: 'Dark' },
+  { id: 'auto', name: 'Auto' },
 ] as const;
 
 /** `up`: at the bottom of the sidebar, with your name, opening upwards. */
@@ -31,7 +31,7 @@ export function MeMenu({ up }: { up?: boolean }) {
       button={
         <>
           <Avatar who={me} size={26} />
-          {up && <span className="one">{name}</span>}
+          {up && <span className="one grow">{name}</span>}
         </>
       }
     >
@@ -42,9 +42,13 @@ export function MeMenu({ up }: { up?: boolean }) {
           <h3>Appearance</h3>
           <Segments label="Appearance" value={theme} options={THEMES} onChange={(v) => setLook({ theme: v })} />
           <ul className="last">
-            <MenuItem onClick={() => (close(), go('settings/you'))}>
+            <MenuItem onClick={() => (close(), go('settings/people'))}>
+              <Symbol name="people" size={16} />
+              Invite people
+            </MenuItem>
+            <MenuItem onClick={() => (close(), go('settings'))}>
               <Symbol name="gear" size={16} />
-              Your settings
+              Settings
             </MenuItem>
           </ul>
         </div>

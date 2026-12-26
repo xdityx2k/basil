@@ -12,12 +12,13 @@ import { Search } from './parts/Search.tsx';
 import { Sidebar } from './parts/Sidebar.tsx';
 import { useMayOpen } from './parts/tiles.tsx';
 import { Auth } from './pages/Auth.tsx';
-import { Board } from './pages/board/Board.tsx';
+import { Boards } from './pages/board/Board.tsx';
 import { Inbox } from './pages/Inbox.tsx';
+import { Overview } from './pages/Overview.tsx';
+import { Projects } from './pages/Projects.tsx';
 import { Review } from './pages/Review.tsx';
 import { Reviews } from './pages/Reviews.tsx';
 import { Settings } from './pages/Settings.tsx';
-import { Team } from './pages/Team.tsx';
 import { TicketPage } from './pages/Ticket.tsx';
 import { Tickets } from './pages/Tickets.tsx';
 import { Today } from './pages/Today.tsx';
@@ -32,7 +33,7 @@ export function App() {
   const { page, round } = useRoute();
   const ticket = useTicket(page);
   const rounds = useRounds(page);
-  const { layout } = useLook();
+  const { layout, slim } = useLook();
   useTheme();
   useShortcuts(ready && !auth);
   if (auth) return <Auth first={auth.first} />;
@@ -40,7 +41,7 @@ export function App() {
   const reviewing = !!ticket && !!round && rounds.length > 0;
   const tile = reviewing ? 'reviews' : ticket ? 'tickets' : (MOVED[page] ?? page);
   return (
-    <div className={cx('desk', layout === 'sidebar' && 'sidebar-on', tile === 'notes' && 'on-wall')}>
+    <div className={cx('desk', layout === 'sidebar' && 'sidebar-on', slim && 'is-slim', tile === 'notes' && 'on-wall')}>
       {layout === 'sidebar' && <Sidebar on={tile} page={page} />}
       <main className={cx('win', reviewing && 'full')}>
         {warning && (
@@ -71,8 +72,9 @@ const TodayPage = memo(Today);
 const InboxPage = memo(Inbox);
 const TicketsPage = memo(Tickets);
 const ReviewsPage = memo(Reviews);
-const TeamPage = memo(Team);
-const BoardPage = memo(Board);
+const ProjectsPage = memo(Projects);
+const OverviewPage = memo(Overview);
+const BoardsPage = memo(Boards);
 const SettingsPage = memo(Settings);
 
 /** The main screens stay built and drawn, one on top of the other, and all but one are see-through. Switching only changes which one
@@ -95,10 +97,11 @@ function Pages() {
   const screens: Record<string, ReactNode> = {
     today: <TodayPage hour={hour} />,
     inbox: <InboxPage id={inside('inbox')} />,
+    projects: <ProjectsPage id={inside('projects')} />,
     tickets: <TicketsPage />,
     reviews: <ReviewsPage tab={page === 'decisions' ? 'decisions' : 'reviews'} />,
-    team: <TeamPage hour={hour} />,
-    notes: <BoardPage on={main === 'notes'} note={inside('notes')} />,
+    team: <OverviewPage hour={hour} />,
+    notes: <BoardsPage on={main === 'notes'} place={inside('notes')} />,
     settings: <SettingsPage tab={inside('settings')} />,
   };
   const known = main in screens && mayOpen(main);

@@ -12,7 +12,20 @@ import {
   type FigmaRef,
   type Person,
 } from '../../../shared/model.ts';
-import { extend, Friendly, get, receive, reuse, update, useBasil, type Backend, type State } from './store.ts';
+import {
+  extend,
+  Friendly,
+  get,
+  receive,
+  reuse,
+  update,
+  useBasil,
+  NEWCOMERS,
+  type Backend,
+  type Peer,
+  type State,
+  type View,
+} from './store.ts';
 import { now } from './time.ts';
 
 /* The parts of Claude's page runtime used here. */
@@ -50,7 +63,21 @@ interface ToolResult {
 interface Mcp {
   callTool(server: string, tool: string, input: object): Promise<ToolResult>;
 }
+interface RoomPeer {
+  peer: string;
+  by: string | null;
+  sameTab: boolean;
+  kind: string;
+  presence: Record<string, unknown>;
+}
+interface Room {
+  join(name: string): Promise<Room>;
+  presence(patch: Record<string, unknown>): Promise<void>;
+  onPeers(f: (change: { peers: readonly RoomPeer[] }) => void, lost?: () => void): () => void;
+  leave(): Promise<void>;
+}
 interface Parts {
+  room: Room;
   db: Database;
   user: User;
   assets: { upload(file: Blob): Promise<{ id: string }> };
@@ -72,7 +99,7 @@ export async function claudeBackend(): Promise<Backend | null> {
   if (!window.claude) return null;
   showKept();
   const [waitingDb, waitingUser] = [use('db'), use('user')];
-  const optional = { assets: use('assets'), sample: use('sample'), mcp: use('mcp'), desktop: use('desktop') };
+  const optional = { assets: use('assets'), sample: use('sample'), mcp: use('mcp'), room: use('room'), desktop: use('desktop') };
   const [found, user] = await Promise.all([within(waitingDb, 12000), within(waitingUser, 12000)]);
   if (!found) return null;
   const db = found;
@@ -133,6 +160,7 @@ export async function claudeBackend(): Promise<Backend | null> {
       optional.assets.then((a) => a && extend({ upload: async (file) => `/_blob/${(await a.upload(file)).id}` }));
       optional.sample.then((s) => s && extend({ ai: (prompt) => s.json(prompt) }));
       optional.mcp.then((m) => m && extend({ figma: (ref, options) => readFigma(m, ref, options) }));
+      optional.room.then((r) => r && extend({ company: (board, onPeers) => companyIn(r, board, onPeers) }));
       optional.desktop.then(
         async (d) => {
           const install = d?.install;
@@ -203,7 +231,7 @@ function watchPeople(
     const known = base.map((p) => ({ ...p, name: names[p.uid ?? ''] || p.name, role: members.find((m) => m.id === p.uid)?.role }));
     const others = members.filter((m) => !base.some((p) => p.uid === m.id)).map((m) => ({ id: m.id, uid: m.id, name: names[m.id] ?? '' }));
     const people = [...known, ...others].map((p) => {
-      const given = allowedTo[p.id];
+      const given = allowedTo[p.id] ?? allowedTo[NEWCOMERS];
       return { ...p, team: teamOf(given?.team).id, access: given?.access ? readAccess(given.access) : FULL };
     });
     const mine = people.find((p) => p.uid === uid);
@@ -224,6 +252,8 @@ function watchPeople(
   }, lost);
   db.doc('config/access').onSnapshot((s) => {
     allowedTo = (s.exists && (s.data().value as Allowed)) || {};
+    const set = allowedTo[NEWCOMERS];
+    update({ newcomers: { team: teamOf(set?.team).id, access: set?.access ? readAccess(set.access) : FULL } });
     show();
   });
   db.collection('members').onSnapshot((s) => {
@@ -242,6 +272,45 @@ const FIGMA_ERRORS: Record<string, string> = {
   server_not_connected: 'Connect Figma in Claude’s settings first, then try again.',
   denied: 'Basil needs your permission to read from Figma.',
 };
+/** The people who have the same board open, through the page's own live channel. Everything heard there is checked before use. */
+function companyIn(room: Room, board: string, onPeers: (peers: Peer[]) => void) {
+  const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+  const viewOf = (v: unknown): View | undefined => {
+    const [x, y, zoom] = ['x', 'y', 'zoom'].map((k) => num((v as Record<string, unknown> | undefined)?.[k]));
+    return x == null || y == null || !zoom ? undefined : { x, y, zoom };
+  };
+  let left = false;
+  let here: Room | undefined;
+  const joining = room.join(board.toLowerCase()).then(
+    (r) => {
+      here = r;
+      if (left) return void r.leave();
+      r.onPeers(({ peers }) => {
+        const personFor = (uid: string) => get().people.find((p) => p.uid === uid)?.id ?? uid;
+        onPeers(
+          peers
+            .filter((p) => !p.sameTab && p.kind === 'viewer' && p.by)
+            .map((p) => ({
+              key: p.peer,
+              who: personFor(p.by!),
+              x: num(p.presence.x),
+              y: num(p.presence.y),
+              view: viewOf(p.presence.view),
+            })),
+        );
+      });
+    },
+    () => {},
+  );
+  return {
+    tell: (at: object) => void joining.then(() => here?.presence({ ...at })).catch(() => {}),
+    leave() {
+      left = true;
+      void here?.leave().catch(() => {});
+    },
+  };
+}
+
 interface FigmaFrame {
   original_width?: number;
   original_height?: number;

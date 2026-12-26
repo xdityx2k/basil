@@ -1,9 +1,21 @@
 /* sheets, search, sign in */
+@keyframes veil {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: scale(0.955) translateY(10px);
+  }
+}
 .veil {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: rgba(15, 18, 10, 0.26);
+  background: light-dark(rgba(15, 18, 10, 0.26), rgba(0, 0, 0, 0.5));
+  animation: veil 0.14s;
   display: grid;
   place-items: start center;
   padding: min(14vh, 130px) 16px 16px;
@@ -19,6 +31,24 @@
   box-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.14),
     0 40px 90px -20px rgba(0, 0, 0, 0.45);
+  animation: rise 0.3s var(--spring);
+}
+/* The two real panes of glass in Basil. What is behind them doesn't move, so it is blurred only once. */
+.veil.clear {
+  background: light-dark(rgba(30, 36, 24, 0.1), rgba(0, 0, 0, 0.3));
+}
+.sheet.glass {
+  --fill: light-dark(rgba(0, 0, 0, 0.055), rgba(255, 255, 255, 0.09));
+  --fill2: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.15));
+  --mut: light-dark(#58585b, #bdbdbd);
+  background: light-dark(rgba(250, 250, 249, 0.76), rgba(42, 42, 44, 0.72));
+  backdrop-filter: blur(34px) saturate(1.9);
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.13)),
+    inset 0 1.5px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.16)),
+    0 0 0 0.5px rgba(0, 0, 0, 0.2),
+    0 40px 90px -20px rgba(0, 0, 0, 0.5);
 }
 .c-title {
   font-size: 22px;
@@ -39,41 +69,53 @@
 .pal {
   padding: 0;
   gap: 0;
-  width: min(620px, 100%);
+  width: min(660px, 100%);
+  overflow: hidden;
 }
 .pq {
   display: flex;
   align-items: center;
   gap: 13px;
   padding: 0 20px;
-  height: 62px;
+  height: 68px;
   color: var(--mut);
 }
 .pq input {
-  font-size: 20px;
-  letter-spacing: -0.018em;
+  font-size: 24px;
+  letter-spacing: -0.024em;
   color: var(--ink);
 }
 .pal ul {
-  padding: 0 8px 8px;
+  max-height: min(480px, 58vh);
+  padding: 4px 10px 10px;
+  scrollbar-width: none;
+  box-shadow: 0 -1px 0 var(--line);
+}
+.pal h3 {
+  padding: 10px 12px 5px;
 }
 .pal li button {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  height: 44px;
+  height: 42px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: 13px;
 }
 .mark {
   display: grid;
   place-items: center;
-  width: 22px;
+  width: 24px;
   color: var(--mut);
 }
+.pal .on,
+.pal .on .mut,
+.pal .on .mark {
+  color: #fff;
+}
 .pal .on {
-  background: var(--fill);
+  background: #0a6fe0;
 }
 .toast {
   /* Never in the way of what is under it. */
@@ -89,8 +131,9 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: #1d1d1f;
+  background: light-dark(#1d1d1f, #3d3d3d);
   color: #fff;
+  animation: rise 0.34s var(--spring);
   border-radius: 20px;
   padding: 10px 18px;
   font-weight: 500;

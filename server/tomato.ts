@@ -13,7 +13,8 @@ export type Tomato = ReturnType<typeof tomato>;
 export function tomato(cfg: Config, db: Db, store: Store, nameOf: (who: string) => Promise<string>) {
   const on = !!cfg.tomatoUrl;
   if (on)
-    store.beforeSave(async (sql, c, old) => {
+    store.beforeSave(async (sql, c) => {
+      const { old } = c;
       if (c.coll !== 'tickets') return;
       const now = face(c.doc as Docs['tickets'] | null);
       if (now && now !== face(old as Docs['tickets'] | null))

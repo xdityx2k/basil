@@ -1,5 +1,20 @@
 # Versions
 
+## 6
+
+- Boards work like Miro and FigJam: drag anywhere to move around, throw, pinch or scroll, zoom to a map. Post-its, text, shapes, connectors that stay attached, sections that carry what is on them, drawing, pictures and stickers. Any number of boards, each shared with the team or by name, to look or to edit. You see who is there, their pointers, and can follow them.
+- Overview replaces Team: how each project and the sprint are going, what is going through revisions, and what needs help. A timeline shows the same work over time.
+- Projects with people, and two-week sprints with a goal. Tickets can wait in a backlog.
+- Comments on tickets, which can say if the work is on track, at risk or stuck. Every ticket shows its revision cycles.
+- Tickets as a new board or a grouped list.
+- A calendar with suggestions for Needed by.
+- Settings start with inviting people. What each person can do is one menu.
+- Search and New open as glass over your work. The dock swells towards the pointer. New dark colours, Anron icons, and new 3D dock icons.
+
+### Going from 5 to 6
+
+Nothing to do. The team's board becomes the first shared board. The database updates itself when Basil starts.
+
 ## 5
 
 - Team: a chart of who is working on what, how long each ticket has spent in each stage, and what nobody has picked up.

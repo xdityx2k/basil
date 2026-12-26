@@ -4,11 +4,23 @@ import cookie from '@fastify/cookie';
 import compress from '@fastify/compress';
 import serveStatic from '@fastify/static';
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
-import { COLLS, isColl, levelIn, mayChange, maySee, type AreaId, type Coll, type Docs } from '../shared/model.ts';
+import {
+  COLLS,
+  isColl,
+  isOnBoard,
+  levelIn,
+  mayChange,
+  maySee,
+  TEAM_BOARD,
+  type AreaId,
+  type BoardDoc,
+  type Coll,
+  type Docs,
+} from '../shared/model.ts';
 import { accounts, actorOf, hashToken, newToken, publicView, type User } from './accounts.ts';
 import type { Config } from './config.ts';
 import { openDb, Problem, type Row } from './db.ts';
-import { openStore } from './docs.ts';
+import { openStore, type Reader } from './docs.ts';
 import { figma } from './figma.ts';
 import { live } from './live.ts';
 import { mcp, PERMS } from './mcp.ts';
@@ -20,6 +32,11 @@ import { receiveWhatsapp } from './whatsapp.ts';
 const DIST = path.join(import.meta.dirname, '../dist');
 const MB = 1024 * 1024;
 const MONTH = 30 * 24 * 60 * 60;
+/** Finds boards by id. */
+async function boardsIn(db: Reader) {
+  const boards = new Map<string, BoardDoc>((await db.all('boards')).map((b) => [b.id, b]));
+  return (id: string) => boards.get(id);
+}
 type Params = Record<string, string>;
 const NOT_ALLOWED = () => new Problem(403, 'You can’t change that. A super admin can give you access.');
 
@@ -28,7 +45,7 @@ export async function createApp(cfg: Config) {
   const store = openStore(db);
   const acc = accounts(db);
   const pics = pictures(cfg);
-  const streams = live(store);
+  const streams = live(store, () => boardsIn(store));
   const fig = figma(cfg, db, store, pics.save);
   const tom = tomato(cfg, db, store, async (who) => (await acc.userById(who))?.name ?? who ?? '');
   const agentCall = mcp(store, acc.people);
@@ -136,14 +153,12 @@ export async function createApp(cfg: Config) {
 
       api.get('/state', async (req) => {
         const me = await signedIn(req);
-        const [people, ...lists] = await Promise.all([
-          acc.people(),
-          ...COLLS.map((c) => (maySee(actorOf(me), c) ? store.all(c, me.id) : [])),
-        ]);
+        const [people, find, ...lists] = await Promise.all([acc.people(), boardsIn(store), ...COLLS.map((c) => store.all(c, me.id))]);
+        const visible = (c: Coll, i: number) => lists[i]!.filter((d) => maySee(actorOf(me), c, d, find));
         return {
           me: publicView(me),
           people: people.map((p) => (me.role === 'admin' ? p : { ...p, email: undefined })),
-          docs: Object.fromEntries(COLLS.map((c, i) => [c, lists[i]])),
+          docs: Object.fromEntries(COLLS.map((c, i) => [c, visible(c, i)])),
           server: { figma: !!fig, whatsapp: !!cfg.whatsappSecret, tomato: tom.on },
         };
       });
@@ -166,9 +181,13 @@ export async function createApp(cfg: Config) {
         if (!isColl(coll)) throw new Problem(404, 'There’s nothing here.');
         return { coll, id };
       }
+      const finderFor = async (w: Reader, coll: Coll) => (isOnBoard(coll) ? boardsIn(w) : () => undefined);
+      /** Who sees a board follows from who may open it, so after that changes everyone reads again. */
+      const reopened = (coll: Coll) => coll === 'boards' && streams.reload();
       async function write(req: FastifyRequest, part: boolean) {
         const me = await signedIn(req);
         const { coll, id } = collOf(req);
+        const find = await finderFor(store, coll);
         const doc = await store.change(async (w) => {
           const old = (await w.get(coll, id, me.id)) as Partial<Record<string, unknown>> | null;
           if (part && !old) throw new Problem(404, 'That was deleted by someone else.');
@@ -182,9 +201,12 @@ export async function createApp(cfg: Config) {
           }
           if (coll === 'feedback' && old) Object.assign(d, { who: old.who, src: old.src });
           else if (coll === 'feedback' && d.src === 'review') d.who = me.id;
-          if (!mayChange(actorOf(me), coll, old, d)) throw NOT_ALLOWED();
+          if (coll === 'comments') d.who = old ? old.who : me.id;
+          if (coll === 'projects' || coll === 'boards') d.by = old ? old.by : id === TEAM_BOARD.id ? '' : me.id;
+          if (!mayChange(actorOf(me), coll, old, { ...d, id }, find)) throw NOT_ALLOWED();
           return w.save(coll, id, d as unknown as Omit<Docs[Coll], 'id'>, me.id);
         });
+        reopened(coll);
         return { doc };
       }
       api.put('/docs/:coll/:id', (req) => write(req, false));
@@ -192,13 +214,33 @@ export async function createApp(cfg: Config) {
       api.delete('/docs/:coll/:id', async (req) => {
         const me = await signedIn(req);
         const { coll, id } = collOf(req);
+        const find = await finderFor(store, coll);
         await store.change(async (w) => {
           const old = await w.get(coll, id, me.id);
-          if (old && !mayChange(actorOf(me), coll, old, null)) throw NOT_ALLOWED();
+          if (old && !mayChange(actorOf(me), coll, old, null, find)) throw NOT_ALLOWED();
           const note = coll === 'notes' && (old as Docs['notes'] | null);
           if (note && note.owner !== me.id && me.role !== 'admin')
             throw new Problem(403, 'Only the person who wrote this note, or a super admin, can remove it.');
+          if (coll === 'boards')
+            for (const c of ['items', 'notes'] as const) for (const x of await w.all(c)) if (x.b === id) await w.drop(c, x.id);
           await w.drop(coll, id, me.id);
+        });
+        reopened(coll);
+        return { ok: true };
+      });
+
+      /* Where someone's pointer is on a board. It is passed on to whoever else may see that board, and never saved. */
+      api.post('/here', async (req) => {
+        const me = await signedIn(req);
+        const b = body(req);
+        const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+        const board = typeof b.board === 'string' ? b.board : '';
+        const view = b.view as Record<string, unknown> | undefined;
+        await streams.here(me.id, {
+          board,
+          x: n(b.x),
+          y: n(b.y),
+          ...(view && { view: { x: n(view.x), y: n(view.y), zoom: n(view.zoom) } }),
         });
         return { ok: true };
       });

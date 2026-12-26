@@ -3,16 +3,15 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent 
 import type { Block, BlockType, Note } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { safeImg, upload } from '../data/pictures.ts';
-import { drop, friendly, get, patch, put, useBasil, useLevel } from '../data/store.ts';
+import { drop, friendly, get, patch, put, useBasil } from '../data/store.ts';
 import { now, when } from '../data/time.ts';
 import { addTask, newId, useTicket } from '../data/work.ts';
 import { compose, go, toast } from '../nav.ts';
-import { Check, cx, IconButton, Switch } from '../parts/basics.tsx';
+import { Check, cx, IconButton } from '../parts/basics.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
 import type { SymbolName } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { GrowingText } from '../parts/text.tsx';
-import { openBoard } from './board/desk.ts';
 
 const STYLES: { t: BlockType; name: string; icon: SymbolName; typed?: RegExp }[] = [
   { t: 'p', name: 'Text', icon: 'text' },
@@ -29,15 +28,22 @@ const restyle = (b: Block, t: BlockType, x = b.x): Block => ({ k: b.k, t, x, ...
 
 const SAVE_AFTER = 700;
 
-export function NoteEditor({ note, mine, onClose }: { note: Note; mine: boolean; onClose: () => void }) {
+interface EditorProps {
+  note: Note;
+  /** On your own board. */
+  mine: boolean;
+  mayChange: boolean;
+  onClose: () => void;
+}
+export function NoteEditor({ note, mine, mayChange, onClose }: EditorProps) {
   const editor = useEditor(note, mine);
   const { title, blocks, at } = editor;
   const file = useRef<HTMLInputElement>(null);
   return (
     <div className="pane" ref={editor.box} onFocus={editor.onFocus} onBlur={editor.onBlur}>
-      <NoteBar note={note} mine={mine} editor={editor} onClose={onClose} />
+      <NoteBar note={note} mine={mine} mayChange={mayChange} editor={editor} onClose={onClose} />
       <div className="body">
-        <div className="paper">
+        <div className="paper" inert={!mayChange}>
           <GrowingText
             className="n-title"
             aria-label="Title"
@@ -56,7 +62,7 @@ export function NoteEditor({ note, mine, onClose }: { note: Note; mine: boolean;
           <button type="button" className="tail" aria-label="Write at the end" tabIndex={-1} onClick={editor.writeAtEnd} />
         </div>
       </div>
-      <div className="fmt" role="toolbar" aria-label="Style">
+      <div className="fmt" role="toolbar" aria-label="Style" hidden={!mayChange}>
         {STYLES.map((s) => (
           <IconButton
             key={s.t}
@@ -75,26 +81,15 @@ export function NoteEditor({ note, mine, onClose }: { note: Note; mine: boolean;
 }
 
 type Editor = ReturnType<typeof useEditor>;
-function NoteBar({ note, mine, editor, onClose }: { note: Note; mine: boolean; editor: Editor; onClose: () => void }) {
+function NoteBar({ note, mine, mayChange, editor, onClose }: EditorProps & { editor: Editor }) {
   const person = usePerson();
   const tickets = useBasil((s) => s.tickets);
-  const { me, admin } = get();
   const linked = useTicket(note.tk ?? '');
   const coll = mine ? 'mynotes' : 'notes';
-  const mayShare = useLevel('board') === 2;
-  const canMove = mine || (mayShare && (!note.owner || note.owner === me || admin));
-
-  const share = () => {
-    const doc = { ...note, ...editor.stop(), up: now() };
-    drop(coll, note.id);
-    put(mine ? 'notes' : 'mynotes', doc);
-    openBoard(mine ? 'team' : 'mine');
-    toast(mine ? 'On the team’s board now' : 'Only you can see it now');
-  };
   const remove = () => {
     const doc = { ...note, ...editor.stop() };
     drop(coll, note.id);
-    go('notes');
+    onClose();
     toast('Note deleted', 'Undo', () => put(coll, doc));
   };
   return (
@@ -105,13 +100,7 @@ function NoteBar({ note, mine, editor, onClose }: { note: Note; mine: boolean; e
         {when(note.up)}
       </span>
       <span className="grow" />
-      {canMove && mayShare && (
-        <label className="chip lbl">
-          Team can see
-          <Switch on={!mine} label="Share with team" onClick={share} />
-        </label>
-      )}
-      <Menu className="ib" label="More" end button={<Dots />}>
+      <Menu className="ib" label="More" end disabled={!mayChange} button={<Dots />}>
         {(close) => (
           <div className="scr">
             {linked ? (
@@ -131,13 +120,11 @@ function NoteBar({ note, mine, editor, onClose }: { note: Note; mine: boolean; e
                 </ul>
               </>
             )}
-            {canMove && (
-              <ul className="last">
-                <MenuItem red onClick={remove}>
-                  Delete note
-                </MenuItem>
-              </ul>
-            )}
+            <ul className="last">
+              <MenuItem red onClick={remove}>
+                Delete note
+              </MenuItem>
+            </ul>
           </div>
         )}
       </Menu>

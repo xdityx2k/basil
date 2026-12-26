@@ -4,11 +4,13 @@
 //   claude.ts  the same app as a Claude artifact
 //   sample.ts  the bundled example data, where nothing is kept
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 import {
   FULL,
   levelIn,
   mayChange,
   type Access,
+  type BoardDoc,
   type AreaId,
   type Capture,
   type Coll,
@@ -17,6 +19,25 @@ import {
   type Person,
 } from '../../../shared/model.ts';
 import { toast } from '../nav.ts';
+
+/** Someone who has the same board open right now. */
+export interface Peer {
+  key: string;
+  who: string;
+  x?: number;
+  y?: number;
+  /** What they are looking at: the middle of their screen, and how far they zoomed in. */
+  view?: View;
+}
+export interface View {
+  x: number;
+  y: number;
+  zoom: number;
+}
+export interface Company {
+  tell(at: { x?: number; y?: number; view?: View }): void;
+  leave(): void;
+}
 
 export interface Backend {
   kind: 'server' | 'claude' | 'sample';
@@ -28,11 +49,15 @@ export interface Backend {
   figma?(ref: FigmaRef, options: { picture: boolean; comments: boolean }): Promise<Capture>;
   /** Asks Claude, and reads its answer as JSON. */
   ai?(prompt: string): Promise<unknown>;
-  /** Super admins: sets someone's team and what they may do. */
+  /** Super admins: sets someone's team and what they may do. For NEWCOMERS, it is what people start with. */
   setPerson?(id: string, change: Pick<Person, 'team' | 'access'>): Promise<unknown>;
+  /** Joins the people on a board. `onPeers` hears everyone else whenever anyone moves. */
+  company?(board: string, onPeers: (peers: Peer[]) => void): Company;
   desktop?: { installed: boolean; go: () => void };
   call?<T = Record<string, never>>(method: string, url: string, body?: unknown): Promise<T>;
 }
+
+export const NEWCOMERS = '*';
 
 type Lists = { [C in Coll]: Docs[C][] };
 export interface State extends Lists {
@@ -40,6 +65,8 @@ export interface State extends Lists {
   me: string;
   admin: boolean;
   access: Access;
+  /** What people who open Basil start with, where a link lets them in. */
+  newcomers?: Pick<Person, 'team' | 'access'>;
 
   /** The first screen can be drawn. */
   ready: boolean;
@@ -57,8 +84,12 @@ export const useBasil = create<State>()(() => ({
   rounds: [],
   feedback: [],
   tags: [],
+  projects: [],
+  sprints: [],
+  comments: [],
   goals: [],
   messages: [],
+  boards: [],
   notes: [],
   items: [],
   tasks: [],
@@ -139,9 +170,11 @@ async function save(coll: Coll, id: string, write: () => Promise<unknown> | null
 /* What you may do here. The server checks the same rule again. */
 const actor = (s: State) => ({ id: s.me, admin: s.admin, access: s.access });
 export const useLevel = (area: AreaId) => useBasil((s) => levelIn(actor(s), area));
-export const useMayChange = <C extends Coll>(coll: C, doc: Docs[C]) => useBasil((s) => mayChange(actor(s), coll, doc, doc));
+const finder = (s: State) => (id: string) => s.boards.find((b: BoardDoc) => b.id === id);
+export const useMayChange = <C extends Coll>(coll: C, doc: Docs[C]) => useBasil((s) => mayChange(actor(s), coll, doc, doc, finder(s)));
+export const useActor = () => useBasil(useShallow(actor));
 function allowed<C extends Coll>(coll: C, old: Docs[C] | undefined, next: Docs[C] | null) {
-  const ok = mayChange(actor(get()), coll, old ?? null, next);
+  const ok = mayChange(actor(get()), coll, old ?? null, next, finder(get()));
   if (!ok) toast('You can look at this, but not change it. A super admin can give you access.');
   return ok;
 }

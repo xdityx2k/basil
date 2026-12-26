@@ -1,0 +1,148 @@
+/* the sidebar layout: no wallpaper, and the page nearly fills the window */
+.desk.sidebar-on {
+  grid-template: minmax(0, 1fr) auto / 256px minmax(0, 1fr);
+  padding: 0;
+  background: var(--side) !important;
+  transition: grid-template-columns 0.26s var(--ease);
+}
+.desk.sidebar-on.is-slim {
+  grid-template-columns: 60px minmax(0, 1fr);
+}
+.sidebar-on .win {
+  margin: 8px 8px 8px 0;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.sidebar-on .corner {
+  display: none;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  min-height: 0;
+}
+.sidebar > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 46px;
+  padding-inline-start: 6px;
+}
+.sidebar > header b {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.sidebar ul {
+  display: grid;
+  gap: 1px;
+}
+.sidebar li {
+  touch-action: none;
+}
+.sidebar li.held {
+  position: relative;
+  z-index: 2;
+  background: var(--fill2);
+  border-radius: 10px;
+}
+.sidebar .sn {
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-weight: 450;
+}
+.sidebar .sn.on {
+  font-weight: 550;
+}
+.sidebar .n {
+  font-size: 13px;
+}
+.sidebar kbd {
+  font: inherit;
+  font-size: 13px;
+  color: var(--mut);
+  opacity: 0;
+}
+.sidebar .sn:hover kbd {
+  opacity: 1;
+}
+.folders {
+  margin: 16px -10px 0;
+  padding: 0 10px 8px;
+  scrollbar-width: none;
+}
+.folders h3 {
+  padding: 0 9px 6px;
+  font-weight: 500;
+}
+.folder {
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.folder:hover {
+  background: var(--hover);
+}
+.folder .sn {
+  flex: 1;
+  background: none !important;
+}
+.folder .sn .sym {
+  opacity: 0;
+  transition:
+    rotate 0.2s var(--ease),
+    opacity 0.1s;
+}
+.folder .sn[aria-expanded='true'] .sym {
+  rotate: 90deg;
+}
+.folder .ib {
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+}
+.folder:is(:hover, :focus-within) :is(.ib, .sn .sym) {
+  opacity: 1;
+}
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.24s var(--ease);
+}
+.fold.open {
+  grid-template-rows: 1fr;
+}
+.fold ul {
+  overflow: hidden;
+}
+.fold .sn {
+  padding-inline-start: 31px;
+  height: 32px;
+}
+.fold time {
+  font-size: 13px;
+  font-weight: 400;
+}
+.fold .none-yet {
+  padding: 4px 9px 6px 31px;
+}
+.sidebar .menu-wrap {
+  display: flex;
+}
+.sidebar .menu {
+  width: 236px;
+}
+.sidebar.slim .sn > :not(:first-child) {
+  display: none;
+}
+.sidebar.slim .sn {
+  justify-content: center;
+  padding: 0;
+  height: 38px;
+}
+.sidebar.slim > header {
+  padding: 0;
+  justify-content: center;
+}

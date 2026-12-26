@@ -1,6 +1,6 @@
 // The Basil server: accounts, live updates over one event stream, files, Figma, WhatsApp, Tomato and agents.
 import { COLLS, FULL, type Capture, type Coll, type Docs, type Person } from '../../../shared/model.ts';
-import { extend, Friendly, get, receive, receiveOne, update, type Backend, type State } from './store.ts';
+import { extend, Friendly, get, receive, receiveOne, update, type Backend, type Peer, type State, type View } from './store.ts';
 
 interface Session {
   basil: true;
@@ -48,12 +48,27 @@ export async function serverBackend(): Promise<Backend | null> {
     });
     if (all.server.figma) extend({ figma: (ref, options) => call<Capture>('POST', '/api/figma/capture', { ...ref, ...options }) });
   }
+  /* Who else is on the board you have open. Someone who hasn't moved for a while is taken to have left. */
+  const GONE = 40_000;
+  const EVERY = 60;
+  let open: { board: string; peers: Map<string, Peer & { at: number }>; show: () => void; hello: () => void } | null = null;
+  function meet({ who, board, ...at }: { who: string; board: string; x?: number; y?: number; view?: View }) {
+    if (!open) return;
+    const known = open.peers.has(who);
+    if (board !== open.board) open.peers.delete(who);
+    else open.peers.set(who, { ...open.peers.get(who), ...at, key: who, who, at: Date.now() });
+    // Whoever just arrived doesn't know about the people who are sitting still.
+    if (board === open.board && !known) open.hello();
+    open.show();
+  }
+
   function listen() {
     const events = new EventSource('/api/events');
     events.addEventListener('doc', (e) => {
       const { coll, id, doc } = JSON.parse(e.data);
       receiveOne(coll, id, doc);
     });
+    events.addEventListener('here', (e) => meet(JSON.parse(e.data)));
     events.addEventListener('reload', () => void load().catch(() => {}));
     events.addEventListener('open', () => get().warning && void load().catch(() => {}));
     events.addEventListener('error', () => {
@@ -74,6 +89,36 @@ export async function serverBackend(): Promise<Backend | null> {
     update: (coll, id, part) => call('PATCH', `/api/docs/${coll}/${encodeURIComponent(id)}`, part),
     del: (coll, id) => call('DELETE', `/api/docs/${coll}/${encodeURIComponent(id)}`),
     setPerson: (id, change) => call('PATCH', `/api/people/${id}`, change),
+    company(board, onPeers) {
+      let mine: Parameters<ReturnType<NonNullable<Backend['company']>>['tell']>[0] = {};
+      let timer: number | undefined;
+      const send = (body: object) => void call('POST', '/api/here', body).catch(() => {});
+      const say = () => {
+        timer = undefined;
+        send({ board, ...mine });
+      };
+      const peers = new Map<string, Peer & { at: number }>();
+      const show = () => onPeers([...peers.values()]);
+      open = { board, peers, show, hello: () => (timer ??= window.setTimeout(say, EVERY)) };
+      say();
+      const still = setInterval(() => {
+        say();
+        for (const [who, p] of peers) if (Date.now() - p.at > GONE) peers.delete(who);
+        show();
+      }, GONE / 3);
+      return {
+        tell(at) {
+          mine = { ...mine, ...at };
+          timer ??= window.setTimeout(say, EVERY);
+        },
+        leave() {
+          clearInterval(still);
+          clearTimeout(timer);
+          open = null;
+          send({ board: '' });
+        },
+      };
+    },
     upload: async (file) => (await call<{ url: string }>('POST', '/api/files', file)).url,
     async start() {
       if (!session.user) return update({ auth: { first: session.first }, ready: true });

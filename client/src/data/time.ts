@@ -23,6 +23,27 @@ export function span(from: string, to = now()) {
   const whole = Math.max(1, Math.floor(n));
   return `${whole} ${unit}${whole === 1 || unit === 'min' ? '' : 's'}`;
 }
+const DAY = 864e5;
+/** The day some days before or after another. */
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
+export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
+/** "today", "tomorrow", "in 3 days", "2 days ago". */
+export function dayAway(day: string) {
+  const n = daysBetween(dayOf(), day);
+  if (n === 0) return 'today';
+  if (Math.abs(n) === 1) return n > 0 ? 'tomorrow' : 'yesterday';
+  return n > 0 ? `in ${n} days` : `${-n} days ago`;
+}
+/** The shortest way to say how long ago: "now", "5m", "3h", "2d", "4w". */
+export function ago(iso: string) {
+  const m = Math.max(0, (Date.now() - Date.parse(iso)) / 60_000);
+  if (m < 1) return 'now';
+  if (m < 60) return `${Math.floor(m)}m`;
+  if (m < 1440) return `${Math.floor(m / 60)}h`;
+  return m < 10080 ? `${Math.floor(m / 1440)}d` : `${Math.floor(m / 10080)}w`;
+}
+/** "2 Jan", from 2027-01-02. */
+export const dayMonth = (day: string) => new Date(`${day}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 /** "Fri 2 Jan", from 2027-01-02. */
 export const shortDate = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });

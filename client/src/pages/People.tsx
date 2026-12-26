@@ -2,10 +2,10 @@
 import { useState } from 'react';
 import { AREAS, FULL, LEVELS, PRESETS, presetOf, teamOf, type Access, type Person, type TeamId } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
-import { get, useBasil } from '../data/store.ts';
-import { Avatar, cx, Segments } from '../parts/basics.tsx';
+import { get, NEWCOMERS, useBasil } from '../data/store.ts';
+import { Avatar, Avatars, cx, Segments } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
-import { Sheet } from '../parts/overlay.tsx';
+import { Menu, MenuItem, Sheet } from '../parts/overlay.tsx';
 import { TeamPicker } from '../parts/pickers.tsx';
 import { attempt, call, CopySheet } from '../parts/server.tsx';
 
@@ -27,59 +27,161 @@ export function People() {
   const [link, setLink] = useState<Link | null>(null);
   const current = people.find((p) => p.id === opened);
   const onServer = kind === 'server';
-
   return (
     <>
-      <p className="mut">
-        {admin
-          ? 'Press a person to choose their team and what they can see and change.'
-          : 'A super admin decides what each person can see and change.'}
-      </p>
-      <div className="group">
-        {people.map((p) => {
-          const own = p.id === me;
-          const shown = own && !onServer ? { ...p, role: admin ? 'admin' : 'user' } : p;
-          return (
-            <button
-              type="button"
-              key={p.id}
-              className={cx('person', p.off && 'off')}
-              disabled={!admin || own}
-              onClick={() => setOpened(p.id)}
-            >
-              <Avatar who={p.id} size={36} />
-              <span className="grow">
-                <b>
-                  {person(p.id).name}
-                  {own && ' (you)'}
-                </b>
-                <span className="mut">
-                  {teamOf(p.team).name}
-                  {p.email && `, ${p.email}`}
-                </span>
-              </span>
-              <span className="mut">{whatTheyDo(shown)}</span>
-              {admin && !own && <Symbol name="next" size={15} />}
-            </button>
-          );
-        })}
-      </div>
-      {onServer && admin && (
-        <button type="button" className="btn pri" onClick={() => setInviting(true)}>
-          Invite someone
-        </button>
-      )}
-      {kind === 'claude' && (
+      <div className="invite">
+        <Avatars who={people.map((p) => p.id)} size={40} most={6} />
+        <h2>{admin ? 'Bring your team in' : 'Your team'}</h2>
         <p className="mut">
-          Use Share at the top of this page to add people. They appear here once they open it. On this link, what you choose here changes
-          what Basil shows them. On your own server, the server enforces it too, and people join with an invite link.
+          {admin
+            ? 'Designers do the work. Other teams ask for it and follow along. You decide what each person can see and change.'
+            : 'A super admin decides what each person can see and change.'}
         </p>
+        {admin && (
+          <button type="button" className="btn pri big" onClick={() => setInviting(true)}>
+            <Symbol name="plus" />
+            Invite people
+          </button>
+        )}
+      </div>
+      <section>
+        <h2>
+          In Basil <span className="mut">{people.filter((p) => !p.off).length}</span>
+        </h2>
+        <div className="group">
+          {people.map((p) => {
+            const own = p.id === me;
+            const shown = own && !onServer ? { ...p, role: admin ? 'admin' : 'user' } : p;
+            return (
+              <div key={p.id} className={cx(p.off && 'off')}>
+                <Avatar who={p.id} size={36} />
+                <span className="grow">
+                  <b>
+                    {person(p.id).name}
+                    {own && ' (you)'}
+                  </b>
+                  <span className="mut">
+                    {teamOf(p.team).name}
+                    {p.email && `, ${p.email}`}
+                  </span>
+                </span>
+                {admin && !own ? (
+                  <AccessMenu person={p} onMore={() => setOpened(p.id)} />
+                ) : (
+                  <span className="mut">{whatTheyDo(shown)}</span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+      {kind === 'claude' && (
+        <p className="mut">On this link, access changes what Basil shows people. On your own server, the server enforces it too.</p>
       )}
-      {kind === 'sample' && <p className="mut">Accounts and invites work once Basil runs on its server.</p>}
       {current && <PersonSheet person={current} onLink={setLink} onClose={() => setOpened('')} />}
-      {inviting && <InviteSheet onLink={setLink} onClose={() => setInviting(false)} />}
+      {inviting &&
+        (onServer ? (
+          <InviteSheet onLink={setLink} onClose={() => setInviting(false)} />
+        ) : (
+          <HowToShare onClose={() => setInviting(false)} />
+        ))}
       {link && <CopySheet title={link.title} text={link.text} value={link.url} what="Link" onClose={() => setLink(null)} />}
     </>
+  );
+}
+
+const saveAccess = (id: string, next: Pick<Person, 'team' | 'access'>) =>
+  attempt(async () => {
+    const { setPerson } = get().backend;
+    if (setPerson) await setPerson(id, next);
+    else useBasil.setState((s) => ({ people: s.people.map((x) => (x.id === id ? { ...x, ...next } : x)) }));
+  });
+
+/** What one person can do, changed in one press. Anything finer is behind the last item. */
+function AccessMenu({ person: p, onMore }: { person: Person; onMore: () => void }) {
+  const preset = presetOf(p.access ?? FULL);
+  return (
+    <Menu
+      end
+      label={`What ${p.name} can do`}
+      button={
+        <>
+          {whatTheyDo(p)}
+          <Symbol name="down" size={14} />
+        </>
+      }
+    >
+      {(close) => (
+        <>
+          {!isAdmin(p) && !p.off && (
+            <ul>
+              {PRESETS.map((x) => (
+                <MenuItem
+                  key={x.id}
+                  on={x === preset}
+                  onClick={() => {
+                    void saveAccess(p.id, { team: p.team ?? 'design', access: x.access });
+                    close();
+                  }}
+                >
+                  <span className="two-r">
+                    <b>{x.name}</b>
+                    <span className="mut">{x.about}</span>
+                  </span>
+                </MenuItem>
+              ))}
+            </ul>
+          )}
+          <ul className={cx(!isAdmin(p) && !p.off && 'last')}>
+            <MenuItem onClick={() => (close(), onMore())}>Choose for each part</MenuItem>
+          </ul>
+        </>
+      )}
+    </Menu>
+  );
+}
+
+/** On a Claude link, sharing happens in Claude. What people may do once they are in is chosen here. */
+function HowToShare({ onClose }: { onClose: () => void }) {
+  const newcomers = useBasil((s) => s.newcomers);
+  const preset = presetOf(newcomers?.access ?? FULL);
+  return (
+    <Sheet label="Invite people" className="who" onClose={onClose}>
+      <h2>Invite people</h2>
+      <ol className="steps">
+        <li>
+          <b>Choose what new people can do</b>
+          <div className="presets" role="radiogroup" aria-label="What new people can do">
+            {PRESETS.map((p) => (
+              <button
+                type="button"
+                key={p.id}
+                role="radio"
+                aria-checked={p === preset}
+                onClick={() => saveAccess(NEWCOMERS, { team: p.id === 'requester' ? 'other' : 'design', access: p.access })}
+              >
+                <b>{p.name}</b>
+                <span className="mut">{p.about}</span>
+              </button>
+            ))}
+          </div>
+        </li>
+        <li>
+          <b>Press Share at the top of this page in Claude</b>
+          <span className="mut">Add people by name or email, or share with your whole organization.</span>
+        </li>
+        <li>
+          <b>Send them the link</b>
+          <span className="mut">They sign in with their Claude account and appear in this list. You can change their access any time.</span>
+        </li>
+      </ol>
+      <div className="row foot-r">
+        <span className="grow" />
+        <button type="button" className="btn pri" data-first onClick={onClose}>
+          Done
+        </button>
+      </div>
+    </Sheet>
   );
 }
 
@@ -124,12 +226,8 @@ function PersonSheet({ person: p, onLink, onClose }: { person: Person } & SheetP
   const kind = useBasil((s) => s.backend.kind);
   const name = usePerson()(p.id).name;
   const admin = isAdmin(p);
-  const save = (change: { team?: TeamId; access?: Access }) =>
-    attempt(async () => {
-      const next = { team: p.team ?? 'design', access: p.access ?? FULL, ...change };
-      if (get().backend.setPerson) await get().backend.setPerson!(p.id, next);
-      else useBasil.setState((s) => ({ people: s.people.map((x) => (x.id === p.id ? { ...x, ...next } : x)) }));
-    });
+  const save = (change: Pick<Partial<Person>, 'team' | 'access'>) =>
+    saveAccess(p.id, { team: p.team ?? 'design', access: p.access ?? FULL, ...change });
   const account = (part: { role?: string; off?: boolean }, done: string) => attempt(() => call('PATCH', `/api/people/${p.id}`, part), done);
   const newPassword = () =>
     attempt(async () => {

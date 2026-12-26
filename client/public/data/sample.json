@@ -24,7 +24,9 @@
         { "s": "feedback", "at": "2026-12-21T09:00:00Z" },
         { "s": "refine", "at": "2026-12-22T12:00:00Z" },
         { "s": "feedback", "at": "2026-12-24T10:00:00Z" }
-      ]
+      ],
+      "project": "p-paywall",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-33",
@@ -43,7 +45,9 @@
       "log": [
         { "s": "explore", "at": "2026-12-23T08:00:00Z" },
         { "s": "feedback", "at": "2026-12-25T13:00:00Z" }
-      ]
+      ],
+      "project": "p-onboard",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-31",
@@ -59,7 +63,9 @@
       "from": "design",
       "due": "",
       "picked": "2026-12-24T06:00:00Z",
-      "log": [{ "s": "explore", "at": "2026-12-24T06:00:00Z" }]
+      "log": [{ "s": "explore", "at": "2026-12-24T06:00:00Z" }],
+      "project": "p-onboard",
+      "sprint": ""
     },
     {
       "id": "dsn-27",
@@ -75,7 +81,9 @@
       "from": "product",
       "due": "2026-12-28",
       "picked": "2026-12-22T09:00:00Z",
-      "log": [{ "s": "explore", "at": "2026-12-22T09:00:00Z" }]
+      "log": [{ "s": "explore", "at": "2026-12-22T09:00:00Z" }],
+      "project": "p-onboard",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-30",
@@ -95,7 +103,9 @@
         { "s": "explore", "at": "2026-12-20T09:00:00Z" },
         { "s": "feedback", "at": "2026-12-23T06:00:00Z" },
         { "s": "refine", "at": "2026-12-24T11:00:00Z" }
-      ]
+      ],
+      "project": "p-onboard",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-29",
@@ -115,7 +125,9 @@
         { "s": "explore", "at": "2026-12-21T05:00:00Z" },
         { "s": "feedback", "at": "2026-12-23T11:00:00Z" },
         { "s": "refine", "at": "2026-12-25T06:00:00Z" }
-      ]
+      ],
+      "project": "p-basics",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-26",
@@ -138,7 +150,9 @@
         { "s": "refine", "at": "2026-12-20T06:00:00Z" },
         { "s": "feedback", "at": "2026-12-21T12:00:00Z" },
         { "s": "done", "at": "2026-12-22T11:00:00Z" }
-      ]
+      ],
+      "project": "p-onboard",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-35",
@@ -154,7 +168,9 @@
       "from": "engineering",
       "due": "2026-12-30",
       "picked": null,
-      "log": []
+      "log": [],
+      "project": "p-basics",
+      "sprint": ""
     },
     {
       "id": "dsn-34",
@@ -170,7 +186,9 @@
       "from": "marketing",
       "due": "2026-12-28",
       "picked": null,
-      "log": []
+      "log": [],
+      "project": "p-newyear",
+      "sprint": "s-14"
     },
     {
       "id": "dsn-36",
@@ -187,7 +205,116 @@
       "from": "marketing",
       "due": "2026-12-29",
       "picked": null,
-      "log": []
+      "log": [],
+      "project": "p-newyear",
+      "sprint": "s-14"
+    },
+    {
+      "id": "dsn-32",
+      "no": "DSN-32",
+      "title": "Paywall after the free week",
+      "brief": "The same promise, but this person has already used Tal for seven days.",
+      "stage": "explore",
+      "who": "anya",
+      "tags": ["paywall", "mobile"],
+      "open": [],
+      "at": "2026-12-25T07:00:00Z",
+      "tom": "",
+      "by": "yash",
+      "from": "founders",
+      "due": "2026-12-30",
+      "picked": "2026-12-25T07:00:00Z",
+      "log": [{ "s": "explore", "at": "2026-12-25T07:00:00Z" }],
+      "project": "p-paywall",
+      "sprint": "s-14"
+    },
+    {
+      "id": "dsn-28",
+      "no": "DSN-28",
+      "title": "One light for every 3D object",
+      "brief": "",
+      "stage": "done",
+      "who": "mira",
+      "tags": ["3d"],
+      "open": [],
+      "at": "2026-12-10T06:00:00Z",
+      "tom": "",
+      "by": "yash",
+      "from": "design",
+      "due": "",
+      "picked": "2026-12-10T06:00:00Z",
+      "log": [
+        { "s": "explore", "at": "2026-12-10T06:00:00Z" },
+        { "s": "feedback", "at": "2026-12-12T09:00:00Z" },
+        { "s": "refine", "at": "2026-12-15T08:00:00Z" },
+        { "s": "done", "at": "2026-12-17T11:00:00Z" }
+      ],
+      "project": "p-onboard",
+      "sprint": "s-13"
+    },
+    {
+      "id": "dsn-25",
+      "no": "DSN-25",
+      "title": "Sign in with one tap",
+      "brief": "",
+      "stage": "done",
+      "who": "anya",
+      "tags": ["mobile"],
+      "open": [],
+      "at": "2026-12-19T06:00:00Z",
+      "tom": "",
+      "by": "yash",
+      "from": "engineering",
+      "due": "",
+      "picked": "2026-12-19T06:00:00Z",
+      "log": [
+        { "s": "explore", "at": "2026-12-19T06:00:00Z" },
+        { "s": "feedback", "at": "2026-12-21T06:00:00Z" },
+        { "s": "done", "at": "2026-12-24T10:00:00Z" }
+      ],
+      "project": "p-basics",
+      "sprint": "s-14"
+    },
+    {
+      "id": "dsn-23",
+      "no": "DSN-23",
+      "title": "Tal icon for New Year week",
+      "brief": "",
+      "stage": "feedback",
+      "who": "mira",
+      "tags": ["brand"],
+      "open": [],
+      "at": "2026-12-23T05:00:00Z",
+      "tom": "",
+      "by": "rhea",
+      "from": "marketing",
+      "due": "2026-12-31",
+      "picked": "2026-12-23T05:00:00Z",
+      "log": [
+        { "s": "explore", "at": "2026-12-23T05:00:00Z" },
+        { "s": "feedback", "at": "2026-12-26T07:00:00Z" }
+      ],
+      "project": "p-newyear",
+      "sprint": "s-14"
+    },
+    {
+      "id": "dsn-37",
+      "no": "DSN-37",
+      "title": "Share card for a new job",
+      "brief": "",
+      "stage": "brief",
+      "who": "",
+      "tags": ["brand"],
+      "open": [],
+      "at": "2026-12-24T09:00:00Z",
+      "tom": "",
+      "by": "yash",
+      "from": "product",
+      "due": "",
+      "picked": null,
+      "log": [],
+      "project": "",
+      "sprint": ""
     }
   ],
   "tags": [
@@ -401,8 +528,10 @@
       "by": "kabir",
       "img": "img/money.jpg",
       "title": "Notes and silver coins",
-      "at": "2026-12-26T12:00:00Z",
-      "what": "Bundles grow with the salary slider. The coins are now silver."
+      "at": "2026-12-24T08:00:00Z",
+      "what": "Bundles grow with the salary slider. The coins are now silver.",
+      "dec": "Notes, not coins",
+      "why": "Coins read as a game. A stack of notes reads as a salary."
     },
     {
       "id": "dsn-31-r1",
@@ -410,7 +539,7 @@
       "by": "mira",
       "img": "img/island.jpg",
       "title": "Bengaluru first",
-      "at": "2026-12-26T12:00:00Z",
+      "at": "2026-12-25T10:00:00Z",
       "what": "One floating island per city, each with its own landmark."
     },
     {
@@ -419,7 +548,7 @@
       "by": "kabir",
       "img": "img/office.jpg",
       "title": "A chair per role",
-      "at": "2026-12-26T12:00:00Z",
+      "at": "2026-12-24T09:00:00Z",
       "what": "Every role you add puts another chair at the desk."
     },
     {
@@ -453,7 +582,8 @@
       "img": "img/laptop.jpg",
       "title": "A sharper laptop",
       "at": "2026-12-26T13:30:00Z",
-      "what": "New lid, crisper stickers and softer light."
+      "what": "New lid, crisper stickers and softer light.",
+      "status": "approved"
     },
     {
       "id": "dsn-29-r1",
@@ -461,7 +591,7 @@
       "by": "anya",
       "img": "img/phone.jpg",
       "title": "A black desk phone",
-      "at": "2026-12-26T12:00:00Z",
+      "at": "2026-12-23T11:00:00Z",
       "what": "The dial turns as you type your number."
     },
     {
@@ -471,7 +601,105 @@
       "img": "img/map.jpg",
       "title": "The city from above",
       "at": "2026-12-26T12:00:00Z",
-      "what": "Candidates pop up by area while results load."
+      "what": "Candidates pop up by area while results load.",
+      "status": "approved"
+    },
+    {
+      "id": "dsn-33-r2",
+      "t": "dsn-33",
+      "by": "kabir",
+      "img": "img/money.jpg",
+      "title": "Taller for a higher salary",
+      "word": "Changed",
+      "at": "2026-12-26T08:30:00Z",
+      "what": "The stack grows as you drag. The band shows the number."
+    },
+    {
+      "id": "dsn-29-r2",
+      "t": "dsn-29",
+      "by": "anya",
+      "img": "img/phone.jpg",
+      "title": "Code arrives on the phone itself",
+      "word": "Changed",
+      "at": "2026-12-25T06:00:00Z",
+      "what": "The six digits appear on the small screen.",
+      "status": "changes"
+    },
+    {
+      "id": "dsn-27-r2",
+      "t": "dsn-27",
+      "by": "kabir",
+      "img": "img/office.jpg",
+      "title": "Fewer desks, clearer roles",
+      "word": "Changed",
+      "at": "2026-12-26T09:30:00Z",
+      "what": "Four desks instead of nine."
+    },
+    {
+      "id": "dsn-23-r1",
+      "t": "dsn-23",
+      "by": "mira",
+      "img": "img/island.jpg",
+      "title": "Plane over the island",
+      "word": "Changed",
+      "at": "2026-12-24T09:00:00Z",
+      "what": "",
+      "dec": "Keep the island",
+      "why": "People already know it from the first screen."
+    },
+    {
+      "id": "dsn-23-r2",
+      "t": "dsn-23",
+      "by": "mira",
+      "img": "img/ideas.jpg",
+      "title": "Three ways to show the year",
+      "word": "Changed",
+      "at": "2026-12-26T07:00:00Z",
+      "what": "Trail, clouds or lights."
+    },
+    {
+      "id": "dsn-25-r1",
+      "t": "dsn-25",
+      "by": "anya",
+      "img": "img/phone.jpg",
+      "title": "One button",
+      "word": "Changed",
+      "at": "2026-12-21T06:00:00Z",
+      "what": "",
+      "status": "approved"
+    },
+    {
+      "id": "dsn-28-r1",
+      "t": "dsn-28",
+      "by": "mira",
+      "img": "img/lap1.jpg",
+      "title": "Light from the left",
+      "word": "Changed",
+      "at": "2026-12-12T09:00:00Z",
+      "what": ""
+    },
+    {
+      "id": "dsn-28-r2",
+      "t": "dsn-28",
+      "by": "mira",
+      "img": "img/lap2.jpg",
+      "title": "Softer shadow",
+      "word": "Changed",
+      "at": "2026-12-14T09:00:00Z",
+      "what": ""
+    },
+    {
+      "id": "dsn-28-r3",
+      "t": "dsn-28",
+      "by": "mira",
+      "img": "img/laptop.jpg",
+      "title": "Morning light",
+      "word": "Changed",
+      "at": "2026-12-15T08:00:00Z",
+      "what": "",
+      "status": "approved",
+      "dec": "One soft light from the top left",
+      "why": "Objects from different designers now sit together."
     }
   ],
   "feedback": [
@@ -641,6 +869,83 @@
       "at": "2026-12-26T13:50:00Z",
       "x": 50,
       "y": 90
+    },
+    {
+      "id": "dsn-33-r2-g1",
+      "t": "dsn-33",
+      "r": "dsn-33-r2",
+      "who": "yash",
+      "src": "review",
+      "text": "Can the band be thinner? It hides the top note.",
+      "ok": null,
+      "did": "",
+      "at": "2026-12-26T09:10:00Z"
+    },
+    {
+      "id": "dsn-33-r2-g2",
+      "t": "dsn-33",
+      "r": "dsn-33-r2",
+      "who": "mira",
+      "src": "review",
+      "text": "The drag feels right now.",
+      "ok": true,
+      "did": "Kept",
+      "at": "2026-12-26T09:20:00Z"
+    },
+    {
+      "id": "dsn-29-r2-g1",
+      "t": "dsn-29",
+      "r": "dsn-29-r2",
+      "who": "yash",
+      "src": "review",
+      "text": "The digits are too small to read on the object. Repeat them below.",
+      "ok": true,
+      "did": "Digits below the phone",
+      "at": "2026-12-25T08:00:00Z"
+    },
+    {
+      "id": "dsn-29-r2-g2",
+      "t": "dsn-29",
+      "r": "dsn-29-r2",
+      "who": "kabir",
+      "src": "review",
+      "text": "Shadow is harder than the other objects.",
+      "ok": null,
+      "did": "",
+      "at": "2026-12-25T08:20:00Z"
+    },
+    {
+      "id": "dsn-27-r2-g1",
+      "t": "dsn-27",
+      "r": "dsn-27-r2",
+      "who": "yash",
+      "src": "review",
+      "text": "Which desk is the recruiter’s?",
+      "ok": null,
+      "did": "",
+      "at": "2026-12-26T10:30:00Z"
+    },
+    {
+      "id": "dsn-23-r2-g1",
+      "t": "dsn-23",
+      "r": "dsn-23-r2",
+      "who": "rhea",
+      "src": "review",
+      "text": "Marketing votes for the trail.",
+      "ok": null,
+      "did": "",
+      "at": "2026-12-26T08:10:00Z"
+    },
+    {
+      "id": "dsn-23-r2-g2",
+      "t": "dsn-23",
+      "r": "dsn-23-r2",
+      "who": "yash",
+      "src": "review",
+      "text": "Trail. It still works at icon size.",
+      "ok": null,
+      "did": "",
+      "at": "2026-12-26T08:40:00Z"
     }
   ],
   "mynotes": [
@@ -887,6 +1192,501 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "text": "this is the rule"
+    },
+    {
+      "id": "c-t",
+      "kind": "text",
+      "x": 0,
+      "y": -92,
+      "w": 0,
+      "h": 0,
+      "z": 1,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "text": "Paywall critique, round 8",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-s1",
+      "kind": "section",
+      "x": 0,
+      "y": 0,
+      "w": 660,
+      "h": 700,
+      "z": 0,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 5,
+      "text": "What works",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-s2",
+      "kind": "section",
+      "x": 700,
+      "y": 0,
+      "w": 660,
+      "h": 700,
+      "z": 0,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 1,
+      "text": "What doesn’t yet",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-s3",
+      "kind": "section",
+      "x": 1400,
+      "y": 0,
+      "w": 660,
+      "h": 700,
+      "z": 0,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 4,
+      "text": "Try next",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-1",
+      "kind": "note",
+      "x": 30,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 2,
+      "by": "mira",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 5,
+      "text": "One plane. I know where to look.",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-2",
+      "kind": "note",
+      "x": 254,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 3,
+      "by": "kabir",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 5,
+      "text": "The two promises are short enough to believe",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-3",
+      "kind": "note",
+      "x": 30,
+      "y": 304,
+      "w": 200,
+      "h": 200,
+      "z": 4,
+      "by": "anya",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 5,
+      "text": "The light matches the first screen",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-4",
+      "kind": "note",
+      "x": 954,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 5,
+      "by": "anya",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 1,
+      "text": "Price bar covers the last tile on small phones",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-5",
+      "kind": "note",
+      "x": 730,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 6,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 1,
+      "text": "“Cancel any time” is the last thing you read. It should be earlier.",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-6",
+      "kind": "note",
+      "x": 1430,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 7,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 4,
+      "text": "Put the price inside the button",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-7",
+      "kind": "note",
+      "x": 1654,
+      "y": 80,
+      "w": 200,
+      "h": 200,
+      "z": 8,
+      "by": "mira",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 4,
+      "text": "Say “cancel any time” right under the title",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-8",
+      "kind": "note",
+      "x": 1430,
+      "y": 304,
+      "w": 200,
+      "h": 200,
+      "z": 9,
+      "by": "kabir",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 4,
+      "text": "Show the same screen on an iPhone SE",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-img",
+      "kind": "img",
+      "x": 360,
+      "y": 320,
+      "w": 164,
+      "h": 355,
+      "z": 10,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "img": "img/p8.jpg",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-l1",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 11,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "c-4", "x": 0, "y": 0 },
+      "to": { "i": "c-6", "x": 0, "y": 0 },
+      "b": "b-crit"
+    },
+    {
+      "id": "c-k1",
+      "kind": "sticker",
+      "x": 170,
+      "y": 250,
+      "w": 66,
+      "h": 66,
+      "z": 20,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "sticker": "star",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-k2",
+      "kind": "sticker",
+      "x": 1590,
+      "y": 240,
+      "w": 140,
+      "h": 47,
+      "z": 21,
+      "by": "anya",
+      "at": "2026-12-26T09:00:00Z",
+      "sticker": "love",
+      "b": "b-crit"
+    },
+    {
+      "id": "c-k3",
+      "kind": "sticker",
+      "x": 880,
+      "y": 240,
+      "w": 72,
+      "h": 72,
+      "z": 22,
+      "by": "mira",
+      "at": "2026-12-26T09:00:00Z",
+      "sticker": "question",
+      "b": "b-crit"
+    },
+    {
+      "id": "f-t",
+      "kind": "text",
+      "x": 0,
+      "y": -110,
+      "w": 0,
+      "h": 0,
+      "z": 1,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "text": "From install to first job",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-1",
+      "kind": "shape",
+      "x": 0,
+      "y": 20,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "oval",
+      "c": 0,
+      "text": "Open Tal",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-2",
+      "kind": "shape",
+      "x": 300,
+      "y": 20,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "round",
+      "c": 5,
+      "text": "Phone number",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-3",
+      "kind": "shape",
+      "x": 600,
+      "y": 0,
+      "w": 210,
+      "h": 150,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "diamond",
+      "c": 1,
+      "text": "New here?",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-4",
+      "kind": "shape",
+      "x": 930,
+      "y": 20,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "round",
+      "c": 5,
+      "text": "Choose a role",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-5",
+      "kind": "shape",
+      "x": 1230,
+      "y": 20,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "round",
+      "c": 5,
+      "text": "Salary",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-6",
+      "kind": "shape",
+      "x": 1530,
+      "y": 20,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "round",
+      "c": 6,
+      "text": "First matches",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-7",
+      "kind": "shape",
+      "x": 605,
+      "y": 250,
+      "w": 200,
+      "h": 110,
+      "z": 3,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "shape": "round",
+      "c": 6,
+      "text": "Straight to jobs",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l1",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-1", "x": 0, "y": 0 },
+      "to": { "i": "f-2", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l2",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-2", "x": 0, "y": 0 },
+      "to": { "i": "f-3", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l3",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-3", "x": 0, "y": 0 },
+      "to": { "i": "f-4", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l4",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-4", "x": 0, "y": 0 },
+      "to": { "i": "f-5", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l5",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-5", "x": 0, "y": 0 },
+      "to": { "i": "f-6", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-l6",
+      "kind": "line",
+      "x": 0,
+      "y": 0,
+      "w": 0,
+      "h": 0,
+      "z": 2,
+      "by": "yash",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "from": { "i": "f-3", "x": 0, "y": 0 },
+      "to": { "i": "f-7", "x": 0, "y": 0 },
+      "b": "b-flow"
+    },
+    {
+      "id": "f-i1",
+      "kind": "img",
+      "x": 330,
+      "y": 190,
+      "w": 140,
+      "h": 140,
+      "z": 4,
+      "by": "anya",
+      "at": "2026-12-26T09:00:00Z",
+      "img": "img/phone.jpg",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-i2",
+      "kind": "img",
+      "x": 960,
+      "y": 190,
+      "w": 140,
+      "h": 140,
+      "z": 5,
+      "by": "kabir",
+      "at": "2026-12-26T09:00:00Z",
+      "img": "img/office.jpg",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-i3",
+      "kind": "img",
+      "x": 1260,
+      "y": 190,
+      "w": 140,
+      "h": 140,
+      "z": 6,
+      "by": "kabir",
+      "at": "2026-12-26T09:00:00Z",
+      "img": "img/money.jpg",
+      "b": "b-flow"
+    },
+    {
+      "id": "f-n1",
+      "kind": "note",
+      "x": 1530,
+      "y": 190,
+      "w": 200,
+      "h": 200,
+      "z": 7,
+      "by": "mira",
+      "at": "2026-12-26T09:00:00Z",
+      "c": 0,
+      "text": "Can the plane land here?",
+      "b": "b-flow"
     }
   ],
   "myitems": [
@@ -940,6 +1740,163 @@
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
       "sticker": "heart"
+    }
+  ],
+  "projects": [
+    {
+      "id": "p-paywall",
+      "name": "Candidate paywall",
+      "about": "Make paying feel honest. One object, two promises, no pressure.",
+      "c": 2,
+      "team": ["yash", "anya", "kabir"],
+      "due": "2026-12-30",
+      "at": "2026-12-12T09:00:00Z",
+      "by": "yash"
+    },
+    {
+      "id": "p-onboard",
+      "name": "3D onboarding",
+      "about": "Every question a new candidate answers becomes an object they can touch.",
+      "c": 3,
+      "team": ["mira", "kabir", "yash"],
+      "due": "2027-01-09",
+      "at": "2026-12-08T09:00:00Z",
+      "by": "yash"
+    },
+    {
+      "id": "p-newyear",
+      "name": "New Year launch",
+      "about": "Banners, store pictures and one week of a special app icon.",
+      "c": 5,
+      "team": ["mira", "rhea"],
+      "due": "2026-12-31",
+      "at": "2026-12-18T09:00:00Z",
+      "by": "rhea"
+    },
+    {
+      "id": "p-basics",
+      "name": "App basics",
+      "about": "The quiet screens: sign in, empty states and errors.",
+      "c": 6,
+      "team": ["anya"],
+      "due": "",
+      "at": "2026-12-15T09:00:00Z",
+      "by": "yash"
+    }
+  ],
+  "sprints": [
+    { "id": "s-13", "name": "Sprint 13", "goal": "Agree on one 3D style", "from": "2026-12-07", "to": "2026-12-20" },
+    { "id": "s-14", "name": "Sprint 14", "goal": "Paywall and onboarding ready for engineering", "from": "2026-12-21", "to": "2027-01-03" },
+    { "id": "s-15", "name": "Sprint 15", "goal": "First week with real candidates", "from": "2027-01-04", "to": "2027-01-17" }
+  ],
+  "comments": [
+    {
+      "id": "c-1",
+      "t": "p-paywall",
+      "who": "yash",
+      "text": "Round 8 is close. One decision left on the price bar, then it goes to engineering.",
+      "at": "2026-12-26T10:00:00Z",
+      "health": "good"
+    },
+    {
+      "id": "c-2",
+      "t": "p-onboard",
+      "who": "kabir",
+      "text": "Four of six objects are done. City islands is waiting for a decision on how many cities we show.",
+      "at": "2026-12-25T11:00:00Z",
+      "health": "good"
+    },
+    {
+      "id": "c-3",
+      "t": "p-newyear",
+      "who": "mira",
+      "text": "The store pictures need the final paywall. If it slips past Monday, we miss the 31st.",
+      "at": "2026-12-26T09:40:00Z",
+      "health": "risk"
+    },
+    {
+      "id": "c-4",
+      "t": "dsn-24",
+      "who": "anya",
+      "text": "The bar covers the last tile on a small phone. I left it as feedback on round 8.",
+      "at": "2026-12-26T13:52:00Z"
+    },
+    {
+      "id": "c-5",
+      "t": "dsn-24",
+      "who": "yash",
+      "text": "Moving the price into the button. New round this evening.",
+      "at": "2026-12-26T13:58:00Z",
+      "health": "good"
+    },
+    {
+      "id": "c-6",
+      "t": "dsn-29",
+      "who": "anya",
+      "text": "Stuck on the shadow. I need Mira’s light file to match the other objects.",
+      "at": "2026-12-26T06:10:00Z",
+      "health": "stuck"
+    },
+    { "id": "c-7", "t": "dsn-29", "who": "mira", "text": "Sending it today.", "at": "2026-12-26T06:40:00Z" },
+    {
+      "id": "c-8",
+      "t": "dsn-30",
+      "who": "yash",
+      "text": "Approved. Exporting for engineering.",
+      "at": "2026-12-26T07:30:00Z",
+      "health": "good"
+    },
+    {
+      "id": "c-9",
+      "t": "dsn-33",
+      "who": "kabir",
+      "text": "Band is thinner in my file. Next round tomorrow.",
+      "at": "2026-12-26T11:20:00Z",
+      "health": "good"
+    },
+    {
+      "id": "c-10",
+      "t": "dsn-23",
+      "who": "rhea",
+      "text": "We need it by the 30th to get through store review.",
+      "at": "2026-12-26T08:15:00Z"
+    },
+    {
+      "id": "c-11",
+      "t": "dsn-34",
+      "who": "mira",
+      "text": "Waiting for the final paywall before I start.",
+      "at": "2026-12-26T09:42:00Z",
+      "health": "risk"
+    },
+    {
+      "id": "c-12",
+      "t": "dsn-27",
+      "who": "kabir",
+      "text": "Four desks test better than nine. People find their role in about two seconds.",
+      "at": "2026-12-26T11:00:00Z",
+      "health": "good"
+    }
+  ],
+  "boards": [
+    { "id": "team", "name": "Team board", "open": "edit", "at": "2026-12-01T09:00:00Z" },
+    {
+      "id": "b-crit",
+      "name": "Paywall critique",
+      "open": "edit",
+      "people": { "rhea": "view" },
+      "project": "p-paywall",
+      "at": "2026-12-24T09:00:00Z",
+      "by": "yash"
+    },
+    {
+      "id": "b-flow",
+      "name": "Onboarding flow",
+      "open": "view",
+      "people": { "mira": "edit", "kabir": "edit" },
+      "project": "p-onboard",
+      "at": "2026-12-22T09:00:00Z",
+      "by": "yash"
     }
   ]
 }

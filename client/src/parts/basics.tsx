@@ -1,9 +1,19 @@
 // The small pieces every screen is built from.
-import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { STAGES, teamOf, type Round, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
+import { useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import {
+  healthName,
+  STAGES,
+  teamOf,
+  type Health,
+  type Project,
+  type Round,
+  type Tag as TagDoc,
+  type Ticket,
+  type Who,
+} from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { isEarly, smallPicture } from '../data/pictures.ts';
-import { useTags } from '../data/work.ts';
+import { turnsOf, useTags, type Turn } from '../data/work.ts';
 import { compose, press, search } from '../nav.ts';
 import { Symbol, type SymbolName } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
@@ -108,6 +118,72 @@ export function Ring({ stage, size = 15 }: { stage: string; size?: number }) {
   );
 }
 
+/** People in a row, overlapping a little. */
+export const Avatars = ({ who, size = 24, most = 5 }: { who: Who[]; size?: number; most?: number }) => (
+  <span className="avs">
+    {who.slice(0, most).map((w) => (
+      <Avatar key={w} who={w} size={size} />
+    ))}
+    {who.length > most && (
+      <span className="av" style={{ width: size, height: size, fontSize: Math.max(11, size * 0.4) }}>
+        +{who.length - most}
+      </span>
+    )}
+  </span>
+);
+
+export const ProjectMark = ({ project }: { project?: Pick<Project, 'c'> }) => (
+  <i className={cx('pm', project ? `c${project.c}` : 'none-yet')} aria-hidden="true" />
+);
+export const HealthMark = ({ health, children }: { health: Health; children?: ReactNode }) => (
+  <span className={`health h-${health}`}>
+    <i />
+    {children ?? healthName(health)}
+  </span>
+);
+
+const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'changes asked', open: 'in feedback', approved: 'approved' };
+/** How many times a design went around: one dot for each round, the last one showing where it stands. */
+export function Cycles({ rounds, word }: { rounds: Round[]; word?: boolean }) {
+  const turns = turnsOf(rounds);
+  if (!turns.length) return null;
+  const says = `Round ${turns.length}, ${TURNS[turns.at(-1)!]}`;
+  return (
+    <span className="cyc" title={says}>
+      <span className="dots-r" aria-hidden="true">
+        {turns.slice(word ? -4 : -6).map((t, i) => (
+          <i key={i} className={t} />
+        ))}
+      </span>
+      {word ? says : <b>R{turns.length}</b>}
+    </span>
+  );
+}
+
+/** Where a group of tickets stands, as one bar split by stage. */
+export function StageBar({ tickets, names }: { tickets: Ticket[]; names?: boolean }) {
+  const parts = STAGES.map((s, i) => ({ ...s, i, n: tickets.filter((t) => t.stage === s.id).length })).filter((s) => s.n);
+  return (
+    <span className="stagebar" role="img" aria-label={parts.map((s) => `${s.n} ${s.name}`).join(', ') || 'No tickets yet'}>
+      <span>
+        {parts.map((s) => (
+          <i key={s.id} className={`st${s.i}`} style={{ flexGrow: s.n }} title={`${s.n} ${s.name}`} />
+        ))}
+      </span>
+      {names && (
+        <small>
+          {parts.map((s) => (
+            <span key={s.id}>
+              <i className={`st${s.i}`} />
+              {s.name} <b>{s.n}</b>
+            </span>
+          ))}
+        </small>
+      )}
+    </span>
+  );
+}
+
 export const TeamName = ({ id }: { id?: string }) => (
   <span className="tag">
     <i className={`c${teamOf(id).c}`} />
@@ -134,7 +210,9 @@ export function Tags({ ids }: { ids?: string[] }) {
 export const Check = ({ on, label, onClick }: { on?: boolean; label: string; onClick: () => void }) => (
   <button type="button" className="check" role="checkbox" aria-checked={!!on} aria-label={label} onClick={onClick}>
     <span>
-      <Symbol name="check" size={13} weight={3} />
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+      </svg>
     </span>
   </button>
 );
@@ -153,8 +231,16 @@ export function Segments<T extends string>({
   onChange: (v: T) => void;
   label: string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const thumb = useRef<HTMLElement>(null);
+  // The light patch slides to whichever is on.
+  useLayoutEffect(() => {
+    const on = box.current!.querySelector<HTMLElement>('.on');
+    thumb.current!.style.cssText = on ? `transform:translateX(${on.offsetLeft}px);width:${on.offsetWidth}px` : 'width:0';
+  });
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className="seg" role="group" aria-label={label} ref={box}>
+      <i ref={thumb} />
       {options.map((o) => (
         <button
           type="button"

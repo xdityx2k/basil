@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import { STAGES, stageOf, TEAMS, teamOf, type TeamId, type StageId, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
-import { drop, get, patch, put, useBasil } from '../data/store.ts';
-import { ensureTag, useTags } from '../data/work.ts';
-import { shortDate } from '../data/time.ts';
+import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
+import { dayMonth, dayOf } from '../data/time.ts';
+import { addProject, ensureTag, inOrder, useTags } from '../data/work.ts';
 import { toast } from '../nav.ts';
-import { Avatar, cx, IconButton, plural, Ring, Tag, Tags, TeamName } from './basics.tsx';
+import { Avatar, Avatars, cx, IconButton, plural, ProjectMark, Ring, Tag, Tags, TeamName } from './basics.tsx';
+import { DayPicker } from './Calendar.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu, MenuItem } from './overlay.tsx';
 
@@ -76,8 +77,9 @@ export const TeamPicker = ({
   value = 'design',
   onChange,
   label = 'Asked by',
+  disabled,
 }: Partial<PickerProps<TeamId>> & { onChange: (v: TeamId) => void; label?: string }) => (
-  <Menu label={`${label}: ${teamOf(value).name}`} button={<TeamName id={value} />}>
+  <Menu disabled={disabled} label={`${label}: ${teamOf(value).name}`} button={<TeamName id={value} />}>
     {(close) => (
       <>
         <h3>{label}</h3>
@@ -93,25 +95,146 @@ export const TeamPicker = ({
   </Menu>
 );
 
-export const DuePicker = ({ value = '', onChange }: { value?: string; onChange: (v: string) => void }) => (
-  <label className="chip due">
-    <Symbol name="calendar" size={16} />
-    {value ? shortDate(value) : 'Needed by'}
-    <input
-      type="date"
-      aria-label="Needed by"
-      value={value}
-      onClick={(e) => e.currentTarget.showPicker()}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  </label>
+export const DuePicker = (props: { value?: string; onChange: (v: string) => void; disabled?: boolean }) => (
+  <DayPicker name="Needed by" {...props} />
 );
 
+export function ProjectPicker({ value = '', onChange, disabled }: Partial<PickerProps<string>> & { onChange: (v: string) => void }) {
+  const projects = useBasil((s) => s.projects);
+  const mayMake = useLevel('tickets') === 2;
+  const project = projects.find((p) => p.id === value);
+  const [name, setName] = useState('');
+  return (
+    <Menu
+      disabled={disabled}
+      label={`Project: ${project?.name ?? 'none'}`}
+      button={
+        <>
+          <ProjectMark project={project} />
+          <span className="one">{project?.name ?? 'Project'}</span>
+        </>
+      }
+    >
+      {(close) => {
+        const pick = (id: string) => {
+          onChange(id);
+          setName('');
+          close();
+        };
+        return (
+          <>
+            <ul className="scr">
+              <MenuItem on={!project} onClick={() => pick('')}>
+                <ProjectMark />
+                No project
+              </MenuItem>
+              {projects
+                .filter((p) => !p.done || p === project)
+                .map((p) => (
+                  <MenuItem key={p.id} on={p === project} onClick={() => pick(p.id)}>
+                    <ProjectMark project={p} />
+                    {p.name}
+                  </MenuItem>
+                ))}
+            </ul>
+            {mayMake && (
+              <input
+                className="q last-q"
+                placeholder="New project"
+                aria-label="New project"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || !name.trim()) return;
+                  e.preventDefault();
+                  pick(addProject(name.trim()).id);
+                }}
+              />
+            )}
+          </>
+        );
+      }}
+    </Menu>
+  );
+}
+
+export function SprintPicker({ value = '', onChange, disabled }: Partial<PickerProps<string>> & { onChange: (v: string) => void }) {
+  const sprints = inOrder(useBasil((s) => s.sprints));
+  const sprint = sprints.find((s) => s.id === value);
+  const today = dayOf();
+  return (
+    <Menu
+      disabled={disabled}
+      label={`Sprint: ${sprint?.name ?? 'backlog'}`}
+      button={
+        <>
+          <Symbol name="sprint" size={16} />
+          {sprint?.name ?? 'Backlog'}
+        </>
+      }
+    >
+      {(close) => (
+        <ul>
+          <MenuItem on={!sprint} onClick={() => (onChange(''), close())}>
+            Backlog
+          </MenuItem>
+          {sprints
+            .filter((s) => s.to >= today || s === sprint)
+            .map((s) => (
+              <MenuItem key={s.id} on={s === sprint} onClick={() => (onChange(s.id), close())}>
+                {s.name}
+                <span className="mut">{s.from <= today ? 'Now' : `From ${dayMonth(s.from)}`}</span>
+              </MenuItem>
+            ))}
+        </ul>
+      )}
+    </Menu>
+  );
+}
+
+/** Choosing several people, such as everyone on a project. */
+export function PeoplePicker({ value, onChange, disabled }: PickerProps<Who[]>) {
+  const people = useBasil((s) => s.people).filter((p) => !p.off);
+  const person = usePerson();
+  return (
+    <Menu
+      disabled={disabled}
+      label="People on it"
+      button={
+        value.length ? (
+          <Avatars who={value} size={22} />
+        ) : (
+          <>
+            <Symbol name="people" size={16} />
+            People
+          </>
+        )
+      }
+    >
+      {() => (
+        <ul className="scr">
+          {people.map((p) => (
+            <MenuItem
+              key={p.id}
+              on={value.includes(p.id)}
+              onClick={() => onChange(value.includes(p.id) ? value.filter((x) => x !== p.id) : [...value, p.id])}
+            >
+              <Avatar who={p.id} size={22} />
+              {person(p.id).name}
+            </MenuItem>
+          ))}
+        </ul>
+      )}
+    </Menu>
+  );
+}
+
 /** Anyone can make, rename, recolour or delete a tag, right where they use it. */
-export function TagPicker({ ids = [], onChange }: { ids?: string[]; onChange: (ids: string[]) => void }) {
+export function TagPicker({ ids = [], onChange, disabled }: { ids?: string[]; onChange: (ids: string[]) => void; disabled?: boolean }) {
   const chosen = useTags(ids);
   return (
     <Menu
+      disabled={disabled}
       label="Tags"
       button={
         chosen.length ? (

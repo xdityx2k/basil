@@ -18,7 +18,8 @@
 .win {
   background: var(--bg);
   border-radius: 18px;
-  overflow: hidden;
+  /* Not hidden: that could still be scrolled by the browser when it brings a focused field into view. */
+  overflow: clip;
   display: flex;
   flex-direction: column;
   box-shadow:
@@ -26,172 +27,6 @@
     0 24px 60px -18px rgba(20, 30, 10, 0.42);
   position: relative;
 }
-/* The dock looks like glass without being glass. The wallpaper behind it is already soft, so a clear tint and a bright edge
-   give the same picture, and the browser never has to blur anything while the tiles move. */
-.dock {
-  justify-self: center;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 10px 0 9px;
-  padding: 7px 10px;
-  border-radius: 23px;
-  background: light-dark(rgba(255, 255, 255, 0.42), rgba(60, 62, 80, 0.55));
-  box-shadow:
-    inset 0 0 0 0.5px light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.2)),
-    inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.16)),
-    0 10px 30px -10px rgba(0, 0, 0, 0.35);
-  z-index: 5;
-}
-.dock ul {
-  display: flex;
-  gap: 9px;
-}
-.dock li {
-  position: relative;
-  touch-action: none;
-}
-.dock li.held {
-  z-index: 3;
-}
-.app {
-  position: relative;
-  display: block;
-  width: 54px;
-  height: 54px;
-  border-radius: 15px;
-  transform-origin: 50% 100%;
-  transition: transform 0.13s var(--ease);
-}
-.app::before {
-  content: '';
-  position: absolute;
-  inset: 2px 1px 0;
-  border-radius: 15px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
-  z-index: -1;
-}
-.dock:not(.dragging) .app:hover {
-  transform: translateY(-5px) scale(1.16);
-  transition-duration: 0.07s;
-  z-index: 2;
-}
-.dock:not(.dragging) .app:active .icon {
-  opacity: 0.8;
-}
-.held .app {
-  transform: translateY(-8px) scale(1.14);
-  cursor: grabbing;
-}
-.app.on::after {
-  content: '';
-  position: absolute;
-  bottom: -5.5px;
-  left: 50%;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: light-dark(rgba(0, 0, 0, 0.72), rgba(255, 255, 255, 0.85));
-}
-.dock:not(.dragging) .app:is(:hover, :focus-visible) .tip {
-  opacity: 1;
-}
-.tip {
-  position: absolute;
-  bottom: calc(100% + 9px);
-  left: 50%;
-  transform: translateX(-50%) scale(0.84);
-  transform-origin: 50% 100%;
-  background: var(--pop);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 4px 11px;
-  border-radius: 8px;
-  white-space: nowrap;
-  box-shadow: var(--shadow);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.badge {
-  position: absolute;
-  top: -5px;
-  right: -6px;
-  min-width: 21px;
-  height: 21px;
-  padding: 0 6px;
-  border-radius: 11px;
-  background: #e0281d;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 21px;
-  text-align: center;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-}
-
-/* the sidebar layout: no wallpaper, and the page nearly fills the window */
-.desk.sidebar-on {
-  grid-template: minmax(0, 1fr) auto / 236px minmax(0, 1fr);
-  padding: 0;
-  background: var(--side) !important;
-}
-.sidebar-on .win {
-  margin: 8px 8px 8px 0;
-  border-radius: 12px;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 10px;
-  min-height: 0;
-}
-.sidebar > header {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 46px;
-  padding-inline-start: 7px;
-}
-.sidebar > header b {
-  margin-inline-start: 7px;
-  font-size: 15px;
-}
-.sidebar ul {
-  display: grid;
-  gap: 1px;
-}
-.sidebar .sn {
-  height: 34px;
-  padding: 0 9px;
-  border-radius: 9px;
-}
-.sidebar li {
-  touch-action: none;
-}
-.sidebar li.held {
-  position: relative;
-  z-index: 2;
-  background: var(--fill2);
-  border-radius: 9px;
-}
-.sidebar h3 {
-  padding: 20px 9px 6px;
-}
-.sidebar .menu-wrap {
-  display: flex;
-}
-.sidebar .menu {
-  width: 236px;
-}
-.sidebar-on .corner {
-  display: none;
-}
-
 /* search, new and you, at the end of every top strip */
 .corner {
   display: inline-flex;
@@ -293,13 +128,17 @@
   padding: 18px 40px 72px;
 }
 .page.tk {
-  max-width: 900px;
+  max-width: 1160px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 0 56px;
+  align-items: start;
 }
 .page.wide {
   max-width: 1240px;
 }
 /* Anything you can press answers the press itself. */
-:is(.card, .shot, .rnd):active {
+:is(.card, .shot, .rnd, .project, .revise, .wallcard > button, .sprintcard):active {
   transform: scale(0.985);
 }
 button,
@@ -309,7 +148,7 @@ button,
 .rnd.new .pic::after {
   display: none;
 }
-.tk > section,
+.tk-main > section + section,
 .page > section + section {
   margin-top: 44px;
 }

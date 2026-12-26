@@ -320,7 +320,7 @@ test('agents do only what they are allowed to', async () => {
   assert.equal((await nobody('POST', '/mcp/' + token, { jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202);
   assert.deepEqual(
     (await rpc('tools/list')).result.tools.map((t: any) => t.name),
-    ['list_tickets', 'get_ticket', 'list_decisions', 'create_ticket'],
+    ['list_tickets', 'get_ticket', 'list_decisions', 'list_projects', 'create_ticket'],
   );
   const made = JSON.parse(
     (await rpc('tools/call', { name: 'create_ticket', arguments: { title: 'From an agent', tags: ['Motion'] } })).result.content[0].text,
@@ -403,4 +403,41 @@ test('each person sees and changes only what a super admin allows', async () => 
   await boss('PATCH', `/api/people/${me.id}`, { access: { ...access, board: 2 } });
   assert.equal(await statusOf('PUT', '/api/docs/items/i2', { kind: 'note', text: 'Hello' }), 200);
   assert.equal((await rhea('GET', '/api/state')).body.docs.items.length, 2);
+});
+
+test('a board is seen and changed only by those it is shared with', async () => {
+  await boss('PATCH', '/api/people/' + miraId, { off: false });
+  mira = as((await nobody('POST', '/api/login', { email: 'mira@example.com', password: 'a fresh password' })).cookie);
+  const status = async (who: Call, method: string, url: string, body?: unknown) => (await who(method, url, body)).status;
+  const seen = async (who: Call) => {
+    const { docs } = (await who('GET', '/api/state')).body;
+    return [docs.boards, docs.items].map((l: { id: string }[]) => l.some((x) => x.id === 'plan' || x.id === 'plan-1'));
+  };
+  const note = { b: 'plan', kind: 'note', x: 0, y: 0, w: 200, h: 200, z: 1, text: 'Quiet launch' };
+  await boss('PUT', '/api/docs/boards/plan', { name: 'Plan', open: 'none', at: new Date().toISOString() });
+  await boss('PUT', '/api/docs/items/plan-1', note);
+  assert.deepEqual(await seen(boss), [true, true]);
+  // Mira is a user, and nobody shared it with her.
+  assert.deepEqual(await seen(mira), [false, false]);
+  assert.equal(await status(mira, 'PUT', '/api/docs/items/plan-2', note), 403);
+
+  await boss('PATCH', '/api/docs/boards/plan', { people: { [miraId]: 'view' } });
+  assert.deepEqual(await seen(mira), [true, true]);
+  assert.equal(await status(mira, 'PATCH', '/api/docs/items/plan-1', { text: 'Loud launch' }), 403);
+  assert.equal(await status(mira, 'PATCH', '/api/docs/boards/plan', { open: 'edit' }), 403);
+
+  await boss('PATCH', '/api/docs/boards/plan', { people: { [miraId]: 'edit' } });
+  assert.equal(await status(mira, 'PATCH', '/api/docs/items/plan-1', { text: 'Loud launch' }), 200);
+  assert.equal(await status(mira, 'DELETE', '/api/docs/boards/plan'), 403);
+
+  // Everything on a board goes with it.
+  await boss('DELETE', '/api/docs/boards/plan');
+  assert.equal(await basil.store.get('items', 'plan-1'), null);
+});
+test('comments are always in your own name', async () => {
+  await mira('PUT', '/api/docs/comments/c1', { t: 'a', who: bossId, text: 'Looks right', health: 'good', at: new Date().toISOString() });
+  const said = (await basil.store.get('comments', 'c1'))!;
+  assert.equal(said.who, miraId);
+  assert.equal(said.health, 'good');
+  assert.equal((await mira('PATCH', '/api/docs/comments/c1', { text: 'Edited' })).status, 200);
 });

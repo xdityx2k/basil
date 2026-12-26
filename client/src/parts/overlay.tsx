@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useUi } from '../nav.ts';
 import { cx } from './basics.tsx';
@@ -8,11 +8,14 @@ import { Symbol } from './icons.tsx';
 export function Sheet({
   label,
   className,
+  glass,
   onClose,
   children,
 }: {
   label: string;
   className?: string;
+  /** See-through, for the two that open over your work: Search and New. */
+  glass?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -40,13 +43,37 @@ export function Sheet({
     }
   };
   return createPortal(
-    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKeyDown}>
-      <div className={cx('sheet', className)} ref={box} role="dialog" aria-modal="true" aria-label={label}>
+    <div className={cx('veil', glass && 'clear')} onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKeyDown}>
+      <div className={cx('sheet', glass && 'glass', className)} ref={box} role="dialog" aria-modal="true" aria-label={label}>
         {children}
       </div>
     </div>,
     document.body,
   );
+}
+
+/** Slides a menu up or down just enough to stay inside the window it opened in, also when it grows. */
+function useKeepInside(open: boolean) {
+  const menu = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = menu.current;
+    if (!open || !el) return;
+    const gap = 10;
+    const fit = () => {
+      if (!el.offsetParent) return; // Its screen is out of sight.
+      el.style.translate = '';
+      const edge = (el.closest('.win') ?? document.documentElement).getBoundingClientRect();
+      const top = el.offsetParent.getBoundingClientRect().top + el.offsetTop;
+      const over = Math.max(0, top + el.offsetHeight - Math.min(edge.bottom, innerHeight) + gap);
+      const shift = Math.max(-over, edge.top + gap - top);
+      if (over) el.style.translate = `0 ${Math.min(0, shift)}px`;
+    };
+    fit();
+    const grown = new ResizeObserver(fit);
+    grown.observe(el);
+    return () => grown.disconnect();
+  }, [open]);
+  return menu;
 }
 
 /** A menu that closes when you click away or press Escape. */
@@ -69,6 +96,7 @@ export function Menu({
 }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
+  const menu = useKeepInside(open);
   useEffect(() => {
     if (!open) return;
     const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
@@ -92,7 +120,11 @@ export function Menu({
       >
         {button}
       </button>
-      {open && <div className={cx('menu', end && 'end', up && 'up')}>{children(() => setOpen(false))}</div>}
+      {open && (
+        <div className={cx('menu', end && 'end', up && 'up')} ref={menu}>
+          {children(() => setOpen(false))}
+        </div>
+      )}
     </span>
   );
 }
@@ -112,7 +144,7 @@ export const MenuItem = ({ onClick, on, red, disabled, children }: ItemProps) =>
     </button>
   </li>
 );
-export const Dots = () => <b className="more">···</b>;
+export const Dots = () => <Symbol name="more" />;
 
 export function Toast() {
   const toast = useUi((s) => s.toast);

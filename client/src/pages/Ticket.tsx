@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { stageOf, type Round, type Ticket } from '../../../shared/model.ts';
 import { warm } from '../data/pictures.ts';
 import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
 import { longDay } from '../data/time.ts';
-import { handTo, moveTicket, removeTicket, roundWord, useDecisions, useFeedback, useRounds } from '../data/work.ts';
+import { handTo, moveTicket, removeTicket, roundWord, useDecisions, useFeedback, useGoing, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
-import { AddLine, Bar, Check, cx, IconButton, Picture, Switch } from '../parts/basics.tsx';
+import { TicketActivity } from '../parts/Activity.tsx';
+import { AddLine, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Switch } from '../parts/basics.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { PickedUp } from '../parts/PickedUp.tsx';
-import { DuePicker, PersonPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { DuePicker, PersonPicker, ProjectPicker, SprintPicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Editable } from '../parts/text.tsx';
 import { NextRound } from './NextRound.tsx';
 
@@ -21,6 +22,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
   const isDesigner = useLevel('tickets') === 2;
   const mayEdit = useMayChange('tickets', t);
   const mayReview = useLevel('reviews');
+  const going = useGoing()(t);
   const remove = () => {
     const undo = removeTicket(t);
     go('tickets');
@@ -53,7 +55,7 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
       </Bar>
       <div className="body">
         <div className="page tk">
-          <fieldset disabled={!mayEdit}>
+          <fieldset disabled={!mayEdit} className="tk-top">
             <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
             <Editable
               multiline
@@ -63,62 +65,98 @@ export function TicketPage({ ticket: t }: { ticket: Ticket }) {
               value={t.brief}
               onSave={(brief) => save({ brief })}
             />
-            <div className="row wrap props">
-              <StagePicker value={t.stage} disabled={!isDesigner} onChange={(stage) => moveTicket(t, stage)} />
-              <PersonPicker value={t.who} disabled={!isDesigner} onChange={(who) => handTo(t, who)} />
-              <TeamPicker value={t.from} onChange={(from) => save({ from })} />
-              <DuePicker value={t.due} onChange={(due) => save({ due })} />
-              {(isDesigner || !!t.tags?.length) && <TagPicker ids={t.tags} onChange={(tags) => save({ tags })} />}
-              {isDesigner && <TomatoMenu ticket={t} save={save} />}
-              <LinkedNotes ticket={t.id} />
-            </div>
           </fieldset>
-          <PickedUp ticket={t} />
-
-          {(mayReview === 2 || rounds.length > 0) && (
-            <section>
-              <h2>Rounds</h2>
-              <div className="rounds">
-                {rounds.map((r, i) => (
-                  <RoundTile key={r.id} round={r} n={i + 1} latest={i === rounds.length - 1} phone={t.phone} />
-                ))}
-                {mayReview === 2 && (
-                  <button type="button" className="rnd new" onClick={() => setAdding(true)}>
-                    <span className="pic">
-                      <Symbol name="plus" size={22} />
-                    </span>
-                    <b>{rounds.length ? 'Next round' : 'First round'}</b>
-                  </button>
+          <aside className="rail">
+            <PickedUp ticket={t} />
+            <fieldset disabled={!mayEdit}>
+              <dl>
+                <Prop name="Status">{going ? <HealthMark health={going.health} /> : <span className="mut">No update yet</span>}</Prop>
+                <Prop name="Stage">
+                  <StagePicker value={t.stage} disabled={!isDesigner} onChange={(stage) => moveTicket(t, stage)} />
+                </Prop>
+                <Prop name="Revisions">{rounds.length ? <Cycles rounds={rounds} word /> : <span className="mut">No rounds yet</span>}</Prop>
+                <Prop name="Project">
+                  <ProjectPicker value={t.project} disabled={!isDesigner} onChange={(project) => save({ project })} />
+                </Prop>
+                <Prop name="Sprint">
+                  <SprintPicker value={t.sprint} disabled={!isDesigner} onChange={(sprint) => save({ sprint })} />
+                </Prop>
+                <Prop name="Designer">
+                  <PersonPicker value={t.who} disabled={!isDesigner} onChange={(who) => handTo(t, who)} />
+                </Prop>
+                <Prop name="Asked by">
+                  <TeamPicker value={t.from} onChange={(from) => save({ from })} />
+                </Prop>
+                <Prop name="Needed by">
+                  <DuePicker value={t.due} onChange={(due) => save({ due })} />
+                </Prop>
+                {(isDesigner || !!t.tags?.length) && (
+                  <Prop name="Tags">
+                    <TagPicker ids={t.tags} onChange={(tags) => save({ tags })} />
+                  </Prop>
                 )}
-              </div>
-            </section>
-          )}
-
-          {decisions.length > 0 && (
-            <section>
-              <h2>What was decided, and why</h2>
-              <ol className="why">
-                {decisions.map(({ round, n }) => (
-                  <li key={round.id}>
-                    <button type="button" onClick={() => go(`${t.id}~${n}`)}>
-                      <span className="mut">Round {n}</span>
-                      <span>
-                        <b>{round.dec}</b>
-                        {round.why && <span className="mut">{round.why}</span>}
+                {isDesigner && (
+                  <Prop name="Tomato">
+                    <TomatoMenu ticket={t} save={save} />
+                  </Prop>
+                )}
+              </dl>
+            </fieldset>
+            <LinkedNotes ticket={t.id} />
+          </aside>
+          <div className="tk-main">
+            {(mayReview === 2 || rounds.length > 0) && (
+              <section>
+                <h2>Rounds</h2>
+                <div className="rounds">
+                  {rounds.map((r, i) => (
+                    <RoundTile key={r.id} round={r} n={i + 1} latest={i === rounds.length - 1} phone={t.phone} />
+                  ))}
+                  {mayReview === 2 && (
+                    <button type="button" className="rnd new" onClick={() => setAdding(true)}>
+                      <span className="pic">
+                        <Symbol name="plus" size={22} />
                       </span>
+                      <b>{rounds.length ? 'Next round' : 'First round'}</b>
                     </button>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {isDesigner && <BeforeHandOff ticket={t} save={save} />}
+                  )}
+                </div>
+              </section>
+            )}
+            {decisions.length > 0 && (
+              <section>
+                <h2>What was decided, and why</h2>
+                <ol className="why">
+                  {decisions.map(({ round, n }) => (
+                    <li key={round.id}>
+                      <button type="button" onClick={() => go(`${t.id}~${n}`)}>
+                        <span className="mut">Round {n}</span>
+                        <span>
+                          <b>{round.dec}</b>
+                          {round.why && <span className="mut">{round.why}</span>}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {isDesigner && <BeforeHandOff ticket={t} save={save} />}
+            <TicketActivity ticket={t} />
+          </div>
         </div>
       </div>
       {adding && <NextRound ticket={t} onClose={() => setAdding(false)} />}
     </>
   );
 }
+
+export const Prop = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 function RoundTile({ round, n, latest, phone }: { round: Round; n: number; latest: boolean; phone?: boolean }) {
   const feedback = useFeedback(round.id);

@@ -12,18 +12,21 @@ import type { SymbolName } from './icons.tsx';
 interface Tile {
   id: string;
   name: string;
+  /** Its picture in the dock. */
+  icon: string;
   symbol: SymbolName;
   /** Only shown to people who may see this. */
   area?: AreaId;
 }
 export const TILES: Tile[] = [
-  { id: 'today', name: 'Today', symbol: 'sun' },
-  { id: 'inbox', name: 'Inbox', symbol: 'inbox', area: 'inbox' },
-  { id: 'tickets', name: 'Tickets', symbol: 'ticket', area: 'tickets' },
-  { id: 'reviews', name: 'Reviews', symbol: 'review', area: 'reviews' },
-  { id: 'team', name: 'Team', symbol: 'lanes', area: 'team' },
-  { id: 'notes', name: 'Notes', symbol: 'note' },
-  { id: 'settings', name: 'Settings', symbol: 'gear' },
+  { id: 'today', name: 'Today', icon: 'today', symbol: 'sun' },
+  { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox', area: 'inbox' },
+  { id: 'projects', name: 'Projects', icon: 'projects', symbol: 'folder', area: 'tickets' },
+  { id: 'tickets', name: 'Tickets', icon: 'tickets', symbol: 'ticket', area: 'tickets' },
+  { id: 'reviews', name: 'Reviews', icon: 'reviews', symbol: 'review', area: 'reviews' },
+  { id: 'team', name: 'Overview', icon: 'overview', symbol: 'overview', area: 'team' },
+  { id: 'notes', name: 'Boards', icon: 'notes', symbol: 'note' },
+  { id: 'settings', name: 'Settings', icon: 'settings', symbol: 'gear' },
 ];
 
 export function useMayOpen() {
@@ -114,7 +117,7 @@ export function Sortable({ tiles, move, onDragging, strategy, children }: Sortab
 export function SortableTile({ id, children, onMove }: { id: string; children: ReactNode; onMove: (step: number) => void }) {
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
     id,
-    transition: { duration: 140, easing: 'ease-out' },
+    transition: { duration: 260, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' },
   });
   const onKeyDown = (e: KeyboardEvent) => {
     const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];

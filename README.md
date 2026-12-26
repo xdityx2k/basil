@@ -1,6 +1,6 @@
 # Basil
 
-A tracker for the design team: goals, private tasks, tickets and requests from other teams, design reviews with comments from Figma, a log of every decision, a chart of who is working on what, and a board for notes.
+A tracker for the design team: goals, private tasks, tickets and requests from other teams, design reviews with comments from Figma, a log of every decision, projects and sprints, an overview of how the work is going, and shared boards with post-its.
 
 | Part      | Built with                                   |
 | --------- | -------------------------------------------- |
@@ -46,13 +46,15 @@ Every version is a tag in this repository. `git checkout v2` shows version 2 as 
 
 ## Roles and access
 
-There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a page someone else wrote on the team's board.
+There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a project or a board someone else made.
 
-For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Team board, Inbox and Team. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use.
+For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Boards, Inbox and Overview. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use.
 
 People in other teams can still ask for a design when tickets are look-only. They can create a request, and a designer picks it up.
 
-Private tasks and the "Only you" board are never sent to anyone else, a super admin included. They are readable in the database file.
+**Boards** also have their own list of people. A board is open to the team to look or edit, or closed to it, and anyone can be added by name, even if boards are otherwise closed to them. The rules are `maySee` and `mayChange` in `shared/model.ts`.
+
+Private tasks and each person's own board are never sent to anyone else, a super admin included. They are readable in the database file.
 
 There is no email sending. Invite and new password links are copied from Settings and sent by hand.
 
@@ -62,7 +64,7 @@ There is no email sending. Invite and new password links are copied from Setting
 
 **WhatsApp.** Set the three `WHATSAPP_` values and point a Cloud API webhook at `/hooks/whatsapp`. People forward messages to that number and they land in the inbox. Meta's API can't join an existing group. Until this is set up, people paste messages into the inbox.
 
-**Agents.** Settings, Connections gives each agent its own MCP address, `/mcp/<token>`. The same token works as a `Bearer` header on `/mcp`. Tools: `list_tickets`, `get_ticket`, `list_decisions`, `create_ticket`, `add_feedback`, `move_ticket`, each behind a permission. The address holds a secret, so keep `/mcp/` paths out of proxy logs.
+**Agents.** Settings, Agents and apps gives each agent its own MCP address, `/mcp/<token>`. The same token works as a `Bearer` header on `/mcp`. Tools: `list_tickets`, `get_ticket`, `list_decisions`, `list_projects`, `create_ticket`, `add_feedback`, `add_comment`, `move_ticket`, each behind a permission. The address holds a secret, so keep `/mcp/` paths out of proxy logs.
 
 **Tomato.** This part needs your input, because it was written without seeing Tomato's API. When a ticket marked for Tomato changes, Basil sends this to `TOMATO_WEBHOOK_URL` and retries until it gets a 2xx:
 
@@ -102,18 +104,19 @@ client/src/data/       the store every screen reads, and how it saves
 client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
 client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each screen
-client/src/pages/board/  the notes board: camera, gestures, stickers
+client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
 client/src/styles/     one file for each part of the interface
-client/public/icons/   the glass icons, drawn by tools/icons.mjs
+client/public/icons/   the dock icons, modelled and drawn by tools/icons.py
 ```
 
 ## Keep it fast
 
-- No `backdrop-filter`, `mix-blend-mode` or animated shadows. The dock only looks like glass. Blurring behind it was what made version 2 lag.
+- `backdrop-filter` only on Search and New, which nothing moves behind. The dock only looks like glass: blurring behind it was what made version 2 lag.
+- Animate `transform` and `opacity` only. The dock's wave sets one transform for each tile, once a frame.
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
 - The main screens stay drawn, stacked on top of each other, and only the front one is visible (`Screen` in `client/src/App.tsx`). Switching changes one opacity.
 - New and Search are built before anyone opens them.
 - The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
-- The glass in the icons is drawn once, ahead of time. To redraw them: `npm i -D playwright && npx playwright install chromium && npm run icons`.
+- The icons are drawn once, ahead of time. To redraw them: `pip install bpy pillow && npm run icons`.

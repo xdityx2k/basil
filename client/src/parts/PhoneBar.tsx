@@ -27,7 +27,7 @@ export function PhoneBar({ on }: { on: string }) {
               {tiles.map((t, i) => (
                 <SortableTile key={t.id} id={t.id} onMove={(step) => move(t.id, i + step)}>
                   <button type="button" onClick={pick(() => go(t.id))}>
-                    <Icon name={t.id} size={62} />
+                    <Icon name={t.icon} size={62} />
                     <Badge n={count(t.id)} />
                     {t.name}
                   </button>
@@ -56,7 +56,7 @@ export function PhoneBar({ on }: { on: string }) {
             aria-current={on === t.id ? 'page' : undefined}
             {...press(pick(() => go(t.id)))}
           >
-            <Icon name={t.id} size={34} />
+            <Icon name={t.icon} size={34} />
             {t.name}
             <Badge n={count(t.id)} />
           </button>
@@ -69,7 +69,7 @@ export function PhoneBar({ on }: { on: string }) {
         >
           <span className="quad">
             {rest.map((t) => (
-              <Icon key={t.id} name={t.id} size={15} />
+              <Icon key={t.id} name={t.icon} size={15} />
             ))}
           </span>
           More

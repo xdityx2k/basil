@@ -65,6 +65,8 @@ export interface Draft {
   brief?: string;
   from?: TeamId;
   who?: Who;
+  project?: string;
+  sprint?: string;
   /** The private task this ticket replaces. */
   task?: Task;
 }

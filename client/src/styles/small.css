@@ -2,8 +2,15 @@
   .rev {
     grid-template-columns: minmax(0, 1fr) 316px;
   }
-  .tk {
-    gap: 40px;
+  .page.tk {
+    grid-template-columns: minmax(0, 1fr) 256px;
+    gap: 0 36px;
+  }
+  .ov-projects button {
+    grid-template-columns: minmax(150px, 1fr) minmax(160px, 1.6fr) 120px 70px;
+  }
+  .ov-projects .cnt {
+    display: none;
   }
 }
 @media (max-width: 820px) {
@@ -138,7 +145,7 @@
     margin: 6px 0 26px;
   }
   .board {
-    grid-template-columns: repeat(5, 264px);
+    grid-template-columns: repeat(5, 276px);
   }
   .body:has(.board) {
     scroll-snap-type: x proximity;
@@ -297,12 +304,18 @@
   .corner .ib {
     display: none;
   }
-  .zoom > :not(:nth-child(-n + 2)) {
+  .corner-b {
     display: none;
+  }
+  .tools .tray.main {
+    overflow-x: auto;
+    max-width: calc(100vw - 16px);
+    scrollbar-width: none;
   }
   .tools .tray > .ib,
   .make {
     width: 38px;
+    flex: none;
   }
   .tools {
     bottom: 10px;
@@ -327,6 +340,54 @@
   .work .name > * {
     background: var(--bg);
   }
+  .page.tk {
+    display: block;
+  }
+  .rail {
+    position: static;
+    margin-bottom: 34px;
+  }
+  .rail .menu-wrap .menu {
+    left: 0;
+    right: auto;
+  }
+  .sprint {
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    padding: 0 16px 12px;
+  }
+  .sprint p {
+    flex: 1 0 100%;
+  }
+  .sprintcard {
+    padding: 18px;
+  }
+  .sprintcard > .row {
+    display: grid;
+    justify-items: start;
+  }
+  .num {
+    justify-items: start;
+  }
+  .ov-projects button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 14px;
+    padding-block: 14px;
+  }
+  .ov-projects :is(.says, .stagebar) {
+    grid-column: 1 / -1;
+  }
+  .ov-projects .avs {
+    grid-area: 1 / 2;
+  }
+  .line .cyc,
+  .line .health {
+    display: none;
+  }
+  .here > :nth-child(n + 4) {
+    display: none;
+  }
+  .queue :is(.cyc, .cyc ~ .mut),
   .queue .tag {
     display: none;
   }

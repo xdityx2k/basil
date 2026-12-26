@@ -1,6 +1,6 @@
 // Tickets, rounds, notes and the rest: small JSON documents, checked on the way in.
 // Private ones carry their owner's id and are only ever read back for that person.
-import { STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
+import { HEALTH, SHAPES as SHAPE_IDS, STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 /* What each kind of document may hold. Anything else is dropped. */
@@ -44,10 +44,27 @@ const shape =
     }
     return out;
   };
+/** Values under names that aren't known ahead, such as people's ids. */
+const named =
+  (f: Check): Check =>
+  (v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([k]) => /^[\w.-]{1,120}$/.test(k) && k !== '__proto__')
+            .slice(0, 500)
+            .map(([k, x]) => [k, f(x)])
+            .filter(([, x]) => x !== undefined),
+        )
+      : undefined;
+/** Anything odd closes the board to the team, never opens it. */
+const access: Check = (v) => one('none', 'view', 'edit')(v) ?? 'none';
 const picture = matches(/^(\/files\/|img\/)[\w.-]+$/);
 const link = matches(/^https:\/\/[^\s]{1,2000}$/);
 const block = { k: id, t: one('p', 'h', 'li', 'todo', 'q', 'img'), x: str(20000), done: bool, img: picture };
+const day = matches(/^\d{4}-\d\d-\d\d$/);
 const note = {
+  b: id,
   title: str(300),
   at: str(40),
   up: str(40),
@@ -58,8 +75,10 @@ const note = {
   x: num,
   y: num,
 };
+const end = shape({ i: id, x: num, y: num });
 const item = {
-  kind: one('note', 'text', 'draw', 'sticker', 'img'),
+  b: id,
+  kind: one('note', 'text', 'draw', 'sticker', 'img', 'shape', 'line', 'section'),
   x: num,
   y: num,
   w: num,
@@ -69,6 +88,9 @@ const item = {
   text: str(5000),
   pts: str(60000),
   sticker: str(40),
+  shape: one(...SHAPE_IDS),
+  from: end,
+  to: end,
   img: picture,
   by: str(120),
   at: str(40),
@@ -85,8 +107,10 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
     picked: maybe(str(40)),
     log: list(shape({ s: stage, at: str(40) }), 60),
     from: one(...TEAMS.map((t) => t.id)),
-    due: matches(/^\d{4}-\d\d-\d\d$/),
+    due: day,
     tags: list(id, 50),
+    project: id,
+    sprint: id,
     tom: str(60),
     tomState: str(80),
     phone: bool,
@@ -128,6 +152,10 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
     re: id,
   },
   tags: { name: str(60), c: num },
+  projects: { name: str(120), about: str(5000), c: num, team: list(str(120), 100), due: day, done: bool, at: str(40), by: str(120) },
+  sprints: { name: str(120), goal: str(500), from: day, to: day },
+  comments: { t: id, who: str(120), text: str(10000), health: one(...HEALTH.map((h) => h.id)), at: str(40) },
+  boards: { name: str(120), open: access, people: named(one('view', 'edit')), project: id, at: str(40), by: str(120) },
   goals: { who: str(120), text: str(500), done: bool, day: str(10) },
   messages: { who: str(120), src: str(40), time: str(40), text: str(10000), suggest: str(300), tags: list(id, 50), fb: id, order: num },
   notes: note,
@@ -135,7 +163,7 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   items: item,
   myitems: item,
   tasks: { text: str(1000), tags: list(id, 50), done: bool, order: num },
-  prefs: { order: list(id, 30), layout: one('dock', 'sidebar'), theme: one('auto', 'light', 'dark') },
+  prefs: { order: list(id, 30), layout: one('dock', 'sidebar'), theme: one('auto', 'light', 'dark'), slim: bool, shut: list(id, 200) },
 };
 
 export interface Change {
@@ -143,6 +171,7 @@ export interface Change {
   owner: string;
   id: string;
   doc: Docs[Coll] | null;
+  old: Docs[Coll] | null;
 }
 type New<C extends Coll> = Omit<Docs[C], 'id'>;
 
@@ -164,7 +193,7 @@ export interface Store extends Reader {
   change<T>(work: (w: Writer) => Promise<T>): Promise<T>;
   onChange(f: (c: Change) => void): void;
   /** Runs inside the same save, so what it writes is kept or lost with the change itself. */
-  beforeSave(f: (sql: Sql, c: Change, old: Docs[Coll] | null) => Promise<void>): void;
+  beforeSave(f: (sql: Sql, c: Change) => Promise<void>): void;
 }
 
 const ownerOf = (coll: Coll, user: string) => (isMine(coll) ? user : '');
@@ -184,7 +213,7 @@ function reader(sql: Sql): Reader {
 
 export function openStore(db: Db): Store {
   const listeners: ((c: Change) => void)[] = [];
-  const guards: ((sql: Sql, c: Change, old: Docs[Coll] | null) => Promise<void>)[] = [];
+  const guards: ((sql: Sql, c: Change) => Promise<void>)[] = [];
 
   return {
     ...reader(db),
@@ -195,8 +224,8 @@ export function openStore(db: Db): Store {
       const out = await db.tx(async (sql) => {
         made.length = 0;
         const read = reader(sql);
-        const note = async (c: Change, old: Docs[Coll] | null) => {
-          for (const g of guards) await g(sql, c, old);
+        const note = async (c: Change) => {
+          for (const g of guards) await g(sql, c);
           made.push(c);
         };
         const w: Writer = {
@@ -213,13 +242,14 @@ export function openStore(db: Db): Store {
               [coll, owner, docId, JSON.stringify(clean)],
             );
             const doc = { ...clean, id: docId } as Docs[typeof coll];
-            await note({ coll, owner, id: docId, doc }, old);
+            await note({ coll, owner, id: docId, doc, old });
             return doc;
           },
           async drop(coll, docId, user = '') {
             const owner = ownerOf(coll, user);
-            const gone = await sql.query('DELETE FROM docs WHERE coll = $1 AND owner = $2 AND id = $3 RETURNING id', [coll, owner, docId]);
-            if (gone.length) await note({ coll, owner, id: docId, doc: null }, null);
+            const old = await read.get(coll, docId, user);
+            await sql.query('DELETE FROM docs WHERE coll = $1 AND owner = $2 AND id = $3', [coll, owner, docId]);
+            if (old) await note({ coll, owner, id: docId, doc: null, old });
           },
           async firstTime(key) {
             return (await sql.query('INSERT INTO seen (key) VALUES ($1) ON CONFLICT DO NOTHING RETURNING key', [key])).length === 1;

@@ -1,27 +1,46 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { STAGES } from '../../../shared/model.ts';
+import { STAGES, type Sprint } from '../../../shared/model.ts';
 import { setLook, useLook } from '../data/look.ts';
 import { usePerson } from '../data/people.ts';
-import { useBasil } from '../data/store.ts';
-import { longDay } from '../data/time.ts';
-import { ensureTag } from '../data/work.ts';
+import { useBasil, useLevel } from '../data/store.ts';
+import { dayMonth, dayOf, longDay } from '../data/time.ts';
+import { ensureTag, inOrder } from '../data/work.ts';
 import { go, press } from '../nav.ts';
-import { AddLine, Avatar, Corner, cx, IconButton, plural, Ring, Segments, Tag } from '../parts/basics.tsx';
+import { AddLine, Avatar, Corner, cx, IconButton, plural, Ring, Tag } from '../parts/basics.tsx';
 import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
 import { LAYOUTS, THEMES } from '../parts/MeMenu.tsx';
 import { TagEditor } from '../parts/pickers.tsx';
+import { SprintSheet } from '../parts/SprintSheet.tsx';
 import { attempt, call, CopySheet } from '../parts/server.tsx';
 import { People } from './People.tsx';
 
-const TABS: { id: string; name: string; icon: SymbolName; Page: () => ReactNode }[] = [
-  { id: 'people', name: 'People', icon: 'people', Page: People },
-  { id: 'connections', name: 'Connections', icon: 'plug', Page: Connections },
-  { id: 'tags', name: 'Tags', icon: 'tag', Page: TagList },
-  { id: 'you', name: 'You', icon: 'person', Page: You },
+interface Tab {
+  id: string;
+  name: string;
+  icon: SymbolName;
+  /** The colour behind its symbol, as in the settings on a Mac. */
+  tint: string;
+  Page: () => ReactNode;
+}
+const TABS: Tab[][] = [
+  [
+    { id: 'people', name: 'People and access', icon: 'people', tint: '#2f80f7', Page: People },
+    { id: 'connections', name: 'Agents and apps', icon: 'plug', tint: '#34b35a', Page: Connections },
+  ],
+  [
+    { id: 'look', name: 'Appearance', icon: 'sun', tint: '#1d1d1f', Page: Appearance },
+    { id: 'sprints', name: 'Sprints', icon: 'sprint', tint: '#f0592a', Page: Sprints },
+    { id: 'tags', name: 'Tags', icon: 'tag', tint: '#8a63f0', Page: TagList },
+  ],
 ];
+const YOU: Tab = { id: 'you', name: 'Account', icon: 'person', tint: '#8e8e93', Page: You };
 
 export function Settings({ tab }: { tab: string }) {
-  const current = TABS.find((t) => t.id === tab) ?? TABS[0]!;
+  const current = [...TABS.flat(), YOU].find((t) => t.id === tab) ?? TABS[0]![0]!;
+  const me = useBasil((s) => s.me);
+  const admin = useBasil((s) => s.admin);
+  const name = usePerson()(me).name;
+  const open = (t: Tab) => press(() => go(`settings/${t.id}`));
   return (
     <div className={cx('split', tab && 'open')}>
       <div className="side">
@@ -29,17 +48,24 @@ export function Settings({ tab }: { tab: string }) {
           <h1>Settings</h1>
         </header>
         <div className="scr">
-          {TABS.map((t) => (
-            <button
-              type="button"
-              key={t.id}
-              className={cx('sn', t === current && 'on')}
-              aria-current={t === current}
-              {...press(() => go(`settings/${t.id}`))}
-            >
-              <Symbol name={t.icon} />
-              {t.name}
-            </button>
+          <button type="button" className={cx('sn', 'you', current === YOU && 'on')} {...open(YOU)}>
+            <Avatar who={me} size={40} />
+            <span>
+              <b className="one">{name}</b>
+              <span className="mut">{admin ? 'Super admin' : 'User'}</span>
+            </span>
+          </button>
+          {TABS.map((group, i) => (
+            <div key={i} className="tabgroup">
+              {group.map((t) => (
+                <button type="button" key={t.id} className={cx('sn', t === current && 'on')} aria-current={t === current} {...open(t)}>
+                  <span className="tile" style={{ background: t.tint }}>
+                    <Symbol name={t.icon} size={16} />
+                  </span>
+                  {t.name}
+                </button>
+              ))}
+            </div>
           ))}
         </div>
       </div>
@@ -57,6 +83,80 @@ export function Settings({ tab }: { tab: string }) {
         </div>
       </div>
     </div>
+  );
+}
+
+function Appearance() {
+  const { layout, theme } = useLook();
+  return (
+    <>
+      <section>
+        <h2>Light or dark</h2>
+        <Looks label="Light or dark" options={THEMES} value={theme} onChange={(v) => setLook({ theme: v })} kind="theme" />
+      </section>
+      <section>
+        <h2>Layout</h2>
+        <Looks label="Layout" options={LAYOUTS} value={layout} onChange={(v) => setLook({ layout: v })} kind="layout" />
+      </section>
+      <p className="mut">Only you see Basil this way. It follows you to your other devices.</p>
+    </>
+  );
+}
+interface LooksProps<T extends string> {
+  label: string;
+  options: readonly { id: T; name: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  kind: 'theme' | 'layout';
+}
+/** Choices shown as a small drawing of the window. */
+const Looks = <T extends string>({ label, options, value, onChange, kind }: LooksProps<T>) => (
+  <div className="looks" role="radiogroup" aria-label={label}>
+    {options.map((o) => (
+      <button type="button" key={o.id} role="radio" aria-checked={o.id === value} onClick={() => onChange(o.id)}>
+        <span className={cx('mock', `${kind}-${o.id}`)}>
+          <i />
+          <i />
+          <i />
+        </span>
+        {o.name}
+      </button>
+    ))}
+  </div>
+);
+
+function Sprints() {
+  const sprints = inOrder(useBasil((s) => s.sprints)).toReversed();
+  const tickets = useBasil((s) => s.tickets);
+  const mayChange = useLevel('tickets') === 2;
+  const [open, setOpen] = useState<Sprint | 'new'>();
+  const today = dayOf();
+  return (
+    <>
+      <p className="mut">A sprint is a stretch of time with a goal. Tickets that aren’t in one wait in the backlog.</p>
+      <div className="group">
+        {sprints.map((s) => (
+          <button type="button" className="person" key={s.id} disabled={!mayChange} onClick={() => setOpen(s)}>
+            <span className="grow">
+              <b>{s.name}</b>
+              <span className="mut">{s.goal || 'No goal yet'}</span>
+            </span>
+            <span className="mut nw">
+              {s.from <= today && s.to >= today ? 'Now, ' : ''}
+              {dayMonth(s.from)} to {dayMonth(s.to)}, {plural(tickets.filter((t) => t.sprint === s.id).length, 'ticket')}
+            </span>
+            <Symbol name="next" size={15} />
+          </button>
+        ))}
+        {!sprints.length && <p className="mut none-yet">No sprints yet</p>}
+      </div>
+      {mayChange && (
+        <button type="button" className="btn pri" onClick={() => setOpen('new')}>
+          New sprint
+        </button>
+      )}
+      {open && <SprintSheet sprint={open === 'new' ? undefined : open} onDone={() => setOpen(undefined)} />}
+    </>
   );
 }
 
@@ -259,7 +359,6 @@ function You() {
   const name = usePerson()(me).name;
   const [password, setPassword] = useState({ old: '', next: '' });
   const onServer = kind === 'server';
-  const { layout, theme } = useLook();
   const signOut = async () => {
     await call('POST', '/api/logout', {}).catch(() => {});
     history.replaceState(null, '', location.pathname);
@@ -286,25 +385,6 @@ function You() {
           )}
         </div>
       </div>
-      <section>
-        <h2>How Basil looks</h2>
-        <div className="group">
-          <div>
-            <div className="grow">
-              <b>Layout</b>
-              <span className="mut">A dock with icons, or a sidebar with a list.</span>
-            </div>
-            <Segments label="Layout" value={layout} options={LAYOUTS} onChange={(v) => setLook({ layout: v })} />
-          </div>
-          <div>
-            <div className="grow">
-              <b>Appearance</b>
-              <span className="mut">Auto follows your computer.</span>
-            </div>
-            <Segments label="Appearance" value={theme} options={THEMES} onChange={(v) => setLook({ theme: v })} />
-          </div>
-        </div>
-      </section>
       {onServer && (
         <>
           <section>

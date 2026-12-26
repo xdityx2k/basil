@@ -5,9 +5,9 @@ import { usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { dayOf } from '../data/time.ts';
-import { addTask, coverOf, isWaiting, newId, useRounds } from '../data/work.ts';
+import { addTask, coverOf, isActive, isWaiting, newId, roundsOf, useGoing, useRounds } from '../data/work.ts';
 import { compose, go, press, toast } from '../nav.ts';
-import { AddLine, Avatar, Bar, Check, cx, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
+import { AddLine, Avatar, Bar, Check, Cycles, cx, HealthMark, IconButton, Picture, Ring, Tags, TeamName } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Due, PickedUpWord, PickUpButton } from '../parts/PickedUp.tsx';
 import { showWaiting } from './Tickets.tsx';
@@ -46,6 +46,7 @@ export function Today({ hour: at }: { hour: number }) {
               See all {n}
             </button>
           )}
+          {isDesigner && <OnIt />}
           {isDesigner ? <ToPickUp /> : level > 0 && <Asked />}
           <div className="two">
             <Tasks />
@@ -90,6 +91,32 @@ const Row = ({ ticket: t, children }: { ticket: Ticket; children: ReactNode }) =
     {children}
   </li>
 );
+
+/** What you have picked up, and how it is going. */
+function OnIt() {
+  const me = usePerson()(useBasil((s) => s.me)).id;
+  const person = usePerson();
+  const going = useGoing();
+  const mine = useBasil((s) => s.tickets).filter((t) => isActive(t) && person(t.who).id === me);
+  if (!mine.length) return null;
+  return (
+    <section className="queue">
+      <h2>You’re working on</h2>
+      <ul className="list">
+        {mine.map((t) => {
+          const g = going(t);
+          return (
+            <Row key={t.id} ticket={t}>
+              <Cycles rounds={roundsOf(t.id)} />
+              {g && <HealthMark health={g.health} />}
+              <span className="mut nw">{stageOf(t.stage).name}</span>
+            </Row>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Work that is waiting for a designer: soonest needed first, then the longest wait. */
 function ToPickUp() {
