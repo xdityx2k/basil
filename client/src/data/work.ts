@@ -44,6 +44,7 @@ const commentIndex = indexed((all: Comment[]) => Map.groupBy([...all].sort(oldes
 const NONE: never[] = [];
 
 export const roundsOf = (ticket: string): Round[] => roundIndex(get().rounds).get(ticket) ?? NONE;
+export const feedbackOf = (round: string): Feedback[] => feedbackIndex(get().feedback).get(round) ?? NONE;
 export const useTicket = (id: string) => useBasil((s) => s.tickets.find((t) => t.id === id));
 export const useRounds = (ticket: string): Round[] => useBasil((s) => roundIndex(s.rounds).get(ticket) ?? NONE);
 export const useFeedback = (round: string): Feedback[] => useBasil((s) => feedbackIndex(s.feedback).get(round) ?? NONE);
@@ -79,14 +80,15 @@ export function useDecisions(ticket?: string): Decision[] {
   }, [rounds, tickets, ticket]);
 }
 
-/** Where a round stands, in two or three words. */
-export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
-  if (!latest) return r.word || 'Changed';
-  if (r.status === 'approved') return 'Approved';
-  const open = feedback.filter((f) => f.ok == null).length;
-  if (open) return `${open} to decide`;
-  if (r.status === 'changes') return 'New iteration requested';
-  return feedback.length ? 'All decided' : 'No feedback yet';
+/** What came of a round. `changed` ones led to the next. */
+export type Standing = 'changed' | 'asked' | 'open' | 'approved';
+export function standingOf(r: Round, latest: boolean, feedback: Feedback[]): { state: Standing; words: string } {
+  if (!latest) return { state: 'changed', words: r.word || 'Changed' };
+  if (r.status === 'approved') return { state: 'approved', words: 'Approved' };
+  if (r.status === 'changes') return { state: 'asked', words: 'Changes asked' };
+  const open = feedback.filter((f) => f.ok == null && !f.re).length;
+  if (open) return { state: 'open', words: `${open} to decide` };
+  return { state: 'open', words: feedback.length ? 'All decided' : 'Waiting for feedback' };
 }
 
 /* Projects, sprints and how the work is going */
@@ -246,7 +248,7 @@ export function removeTicket(t: Ticket) {
 /* Rounds and feedback */
 export function addRound(ticket: string, more: Partial<Round> = {}) {
   const r = put('rounds', {
-    title: `Iteration ${roundsOf(ticket).length + 1}`,
+    title: `Revision ${roundsOf(ticket).length + 1}`,
     what: '',
     img: '',
     ...more,

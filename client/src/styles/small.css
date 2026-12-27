@@ -5,9 +5,6 @@
   .split.inbox {
     grid-template-columns: 290px minmax(0, 1fr);
   }
-  .projects .going {
-    display: none;
-  }
 }
 @media (max-width: 820px) {
   .only-s.only-s {
@@ -35,13 +32,8 @@
   .inbox .back {
     display: grid;
   }
-  .projects .avs,
-  .projects .by,
   .line .in {
     display: none;
-  }
-  .projects button {
-    gap: 12px;
   }
   .progress > span {
     width: 54px;
@@ -142,6 +134,9 @@
   .bar h1 {
     font-size: 17px;
   }
+  .bar:not(:has(.back)) h1 {
+    font-size: 20px;
+  }
   .btn,
   .chip {
     height: 36px;
@@ -194,15 +189,6 @@
   .h-title,
   .n-title {
     font-size: 28px;
-  }
-  .post-in.beside {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .post-in.beside .post-pic {
-    width: 190px;
-  }
-  .post-top .word {
-    display: none;
   }
   .comp > .seg button {
     padding: 0 10px;
@@ -335,8 +321,13 @@
   .work .name > * {
     background: var(--bg);
   }
-  .page.tk {
-    display: block;
+  .design-pic {
+    height: 360px;
+    padding: 18px;
+  }
+  .full,
+  .line .cycles > :last-child:not(b) {
+    display: none;
   }
   .sprint {
     flex-wrap: wrap;

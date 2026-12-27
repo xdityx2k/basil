@@ -1,5 +1,5 @@
 // Where you are. One app is open at a time, over the home screen, and each remembers what you last looked at in it.
-// The address follows: #inbox, #notes/n1, #dsn-24 for a ticket, #dsn-24~3 for its third iteration.
+// The address follows: #inbox, #notes/n1, #dsn-24 for a ticket, #dsn-24~3 for its third revision.
 import { createContext, startTransition, useContext } from 'react';
 import { create } from 'zustand';
 

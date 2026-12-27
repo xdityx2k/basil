@@ -39,7 +39,7 @@ body,
 }
 body {
   margin: 0;
-  background: light-dark(#8fa6f2, #1b1a4a);
+  background: light-dark(#e9eff8, #101119);
   color: var(--ink);
   font: 14px/1.45 var(--font);
   letter-spacing: -0.006em;

@@ -24,9 +24,10 @@
   object-position: 50% 42%;
 }
 .pic.blank {
+  background: var(--fill);
   display: grid;
   place-items: center;
-  color: #6b6b6e;
+  color: var(--mut);
   font-size: 13px;
   padding: 8px;
   text-align: center;

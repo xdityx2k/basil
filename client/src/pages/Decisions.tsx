@@ -21,7 +21,7 @@ export function DecisionLog() {
           </div>
         </section>
       ))}
-      {!days.size && <p className="empty">Write a decision on any iteration and it is kept here, with the design that caused it.</p>}
+      {!days.size && <p className="empty">Write a decision on any revision and it is kept here, with the design that caused it.</p>}
     </div>
   );
 }
@@ -33,7 +33,7 @@ function DecisionRow({ decision: { round, ticket, n, next } }: { decision: Decis
         <b>{round.dec}</b>
         {round.why && <span>{round.why}</span>}
         <span className="mut">
-          {ticket.title}, iteration {n}
+          {ticket.title}, revision {n}
         </span>
       </span>
       <span className={cx('ba', next && 'both')}>

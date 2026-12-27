@@ -1,0 +1,211 @@
+/* the revision cycle in a ticket */
+.page.design {
+  max-width: 1160px;
+}
+.revs {
+  margin-top: 34px;
+}
+.revs > header {
+  min-height: 34px;
+}
+.standing {
+  padding: 3px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--state) 18%, var(--bg));
+}
+.first-rev {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  padding: 40px 20px;
+  border-radius: 24px;
+  text-align: center;
+  background: var(--fill);
+}
+.first-rev:not(:disabled):hover {
+  background: var(--fill2);
+}
+.first-rev .sym {
+  margin-bottom: 7px;
+}
+
+.track {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 12px -8px 0;
+}
+.track li {
+  position: relative;
+  flex: 0 0 122px;
+}
+/* One line runs through the cycle, with a dot for what came of each version. */
+.track li::before,
+.track li::after {
+  content: '';
+  position: absolute;
+  top: 101px;
+  height: 2px;
+  background: light-dark(#dcdce0, #45454a);
+}
+.track li::before {
+  left: 0;
+  right: calc(100% - 8px);
+}
+.track li::after {
+  left: 24px;
+  right: 0;
+}
+.track li:first-child::before,
+.track li:last-child::after {
+  display: none;
+}
+.track button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: 8px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.track .pic {
+  height: 80px;
+  border-radius: 13px;
+  transition: box-shadow 0.12s;
+}
+.track button:hover .pic {
+  box-shadow: 0 0 0 2px var(--fill2);
+}
+.track button[aria-pressed='true'] .pic {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--ink);
+}
+.track button::after {
+  content: '';
+  grid-row: 2;
+  width: 12px;
+  height: 12px;
+  margin: 8px 0 7px 2px;
+  border-radius: 50%;
+  background: var(--state);
+}
+.track b {
+  grid-row: 3;
+  font-size: 14px;
+}
+.track .one {
+  grid-row: 4;
+  color: var(--mut);
+}
+
+.rv {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 376px;
+  gap: 32px;
+  margin-top: 14px;
+  align-items: start;
+}
+.design-pic {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  height: min(600px, 68vh);
+  padding: 26px;
+  border-radius: 26px;
+  background: var(--table);
+  overflow: hidden;
+}
+.design-pic:not(:has(img)) {
+  position: relative;
+  top: 0;
+  height: 240px;
+}
+.design-pic img {
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  border-radius: 14px;
+  animation: veil 0.16s;
+}
+.design-pic img.ph {
+  height: 100%;
+  border-radius: 24px;
+  box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.35);
+}
+.full {
+  position: absolute;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(20, 20, 22, 0.86);
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 0.12s,
+    transform 0.3s var(--spring);
+}
+.design-pic:is(:hover, :focus-visible) .full {
+  opacity: 1;
+  transform: none;
+}
+.rv > fieldset > .mut:first-child {
+  font-size: 13px;
+}
+.rv .p-title {
+  margin-top: 3px;
+}
+.rv .fbs {
+  margin-top: 14px;
+}
+.rv .fbs .field {
+  margin-top: 6px;
+}
+.verdict {
+  margin-top: 14px;
+}
+.verdict .btn {
+  flex: 1;
+  height: 40px;
+  border-radius: 14px;
+}
+
+.under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 376px;
+  gap: 32px;
+  align-items: start;
+}
+.under > :only-child {
+  grid-column: 1 / -1;
+}
+.thread,
+.under > .my-steps {
+  margin-top: 44px;
+}
+@container space (max-width: 960px) {
+  .rv,
+  .under {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .under {
+    gap: 0;
+  }
+  .design-pic {
+    position: relative;
+    top: 0;
+    height: min(440px, 56vh);
+  }
+}

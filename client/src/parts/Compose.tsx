@@ -1,4 +1,4 @@
-// Making something. New offers a task or a ticket. Projects and sprints are made from their own places, in the same sheet.
+// Making something. New offers a task, a ticket, a project or a sprint. Other teams only ask for a ticket.
 import { useState } from 'react';
 import type { StageId, TeamId, Who } from '../../../shared/model.ts';
 import { send } from '../data/inbox.ts';
@@ -59,8 +59,9 @@ const REQUEST: KindOf = {
   button: 'Send to design',
   about: 'A designer picks it up from here.',
 };
-/** What New switches between. */
-const EVERYDAY = KINDS.filter((k) => k.id === 'task' || k.id === 'ticket');
+
+/** What another team can make: something to ask for, or a task of their own. */
+const OF_OTHERS = KINDS.slice(0, 2);
 
 export function Compose({ draft }: { draft: Draft }) {
   const level = useLevel('tickets');
@@ -169,8 +170,8 @@ export function Compose({ draft }: { draft: Draft }) {
 
   return (
     <Sheet label="New" className="comp" glass onClose={closeOverlay}>
-      {!draft.task && level > 0 && EVERYDAY.some((k) => k.id === kind) && (
-        <Segments label="What to make" value={kind} options={EVERYDAY} onChange={setKind} />
+      {!draft.task && level > 0 && (
+        <Segments label="What to make" value={kind} options={isDesigner ? KINDS : OF_OTHERS} onChange={setKind} />
       )}
       <GrowingText
         data-first

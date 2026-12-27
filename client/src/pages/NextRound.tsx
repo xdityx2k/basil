@@ -30,7 +30,7 @@ export function NextRound({ ticket, onClose }: { ticket: Ticket; onClose: () => 
     const figma = url.trim();
     if (!canRead) {
       start({ figma });
-      return toast('Iteration started. Add a picture, because Figma isn’t connected here.');
+      return toast('Revision started. Add a picture, because Figma isn’t connected here.');
     }
     setError('');
     setBusy('Getting the frame');
@@ -59,7 +59,7 @@ export function NextRound({ ticket, onClose }: { ticket: Ticket; onClose: () => 
   return (
     <Sheet label="New round" onClose={onClose}>
       <h2>
-        Iteration {n} of {ticket.title}
+        Revision {n} of {ticket.title}
       </h2>
       <label className="lab">
         Figma frame

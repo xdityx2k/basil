@@ -1,5 +1,20 @@
 # Versions
 
+## 12
+
+Revisions you can see, projects and sprints wherever you need them, and a new look.
+
+- A ticket shows its whole revision cycle at the top: R1, R2, R3 and so on, with a picture of each and what came of it. Choose one to see that design with its feedback, the decision and why. The latest one can be approved, or sent back with Ask for changes.
+- Every card, line and project shows how many revisions a design has been through, and where the latest one stands.
+- "Iteration" and "round" are called revision everywhere. In the code it is still a `round`.
+- Feedback on a design stays with its revision. Comments on the ticket are below, on their own.
+- A project or a sprint can be made from inside a ticket, from the Project and Sprint menus. A sprint made in a ticket goes into the ticket's project. New also makes projects and sprints.
+- Apps fill the page, and the dock floats over them. The board shows designs as large pictures with no boxes around the columns. Projects are covered by their own designs. There are new light and dark wallpapers.
+
+### Going from 11 to 12
+
+Nothing to do.
+
 ## 11
 
 Simpler and faster.

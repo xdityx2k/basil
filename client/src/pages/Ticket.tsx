@@ -1,13 +1,14 @@
-// One ticket: what it is, where it stands, and everything said about it, in one column.
+// One ticket: what it is, the revisions its design went through, and what people say about it.
 import { useState, type ReactNode } from 'react';
 import { stageOf, type Ticket } from '../../../shared/model.ts';
 import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
-import { handTo, isWaiting, moveTicket, pickUp, removeTicket, useRounds } from '../data/work.ts';
+import { handTo, isWaiting, moveTicket, pickUp, removeTicket } from '../data/work.ts';
 import { go, toast, write } from '../nav.ts';
 import { AddLine, Bar, Check, cx, IconButton, Switch } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { DuePicker, PersonPicker, PlacePicker, SizePicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { Revisions } from '../parts/Revisions.tsx';
 import { TicketTasks } from '../parts/Tasks.tsx';
 import { Editable } from '../parts/text.tsx';
 import { TicketThread } from '../parts/Thread.tsx';
@@ -16,13 +17,11 @@ import { NextRound } from './NextRound.tsx';
 type Save = (change: Partial<Ticket>) => void;
 
 export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () => void }) {
-  const rounds = useRounds(t.id);
   const [adding, setAdding] = useState(false);
   const [more, setMore] = useState(false);
   const save: Save = (change) => patch('tickets', t.id, change);
   const isDesigner = useLevel('tickets') === 2;
   const mayEdit = useMayChange('tickets', t);
-  const mayReview = useLevel('reviews') === 2;
   const remove = () => {
     const undo = removeTicket(t);
     onBack();
@@ -34,11 +33,6 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
         {isDesigner && isWaiting(t) && (
           <button type="button" className="btn pri" onClick={() => toast(`You picked up ${t.title}`, 'Undo', pickUp(t))}>
             Pick up
-          </button>
-        )}
-        {mayReview && !isWaiting(t) && (
-          <button type="button" className="btn" onClick={() => setAdding(true)}>
-            {rounds.length ? `Share iteration ${rounds.length + 1}` : 'Share a design'}
           </button>
         )}
         <Menu className="ib" label="More" end button={<Dots />}>
@@ -59,7 +53,7 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
         </Menu>
       </Bar>
       <div className="body">
-        <article className="page tk">
+        <article className="page tk design">
           <fieldset disabled={!mayEdit}>
             <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
             <div className="facts">
@@ -84,8 +78,11 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
               onSave={(brief) => save({ brief })}
             />
           </fieldset>
-          {isDesigner && <TicketTasks ticket={t.id} />}
-          <TicketThread ticket={t} onShare={() => setAdding(true)} />
+          <Revisions ticket={t} onShare={() => setAdding(true)} />
+          <div className="under">
+            <TicketThread ticket={t.id} />
+            {isDesigner && <TicketTasks ticket={t.id} />}
+          </div>
         </article>
       </div>
       {adding && <NextRound ticket={t} onClose={() => setAdding(false)} />}

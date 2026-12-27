@@ -9,6 +9,7 @@ import { go, goBack, press, useRoute } from '../nav.ts';
 import { Avatar, Bar, Picture, ProjectMark, Ring, Segments, Tag } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
+import { Cycles } from '../parts/Cycles.tsx';
 import { Due } from '../parts/Due.tsx';
 import { Review } from './Review.tsx';
 import { TicketPage } from './Ticket.tsx';
@@ -101,6 +102,7 @@ export const Line = memo(function Line({ ticket: t, inProject }: { ticket: Ticke
       <Ring stage={t.stage} />
       {cover && <Picture round={cover} phone={t.phone} className="mini" />}
       <b className="grow one">{t.title}</b>
+      <Cycles ticket={t.id} />
       {project && (
         <span className="mut in">
           <ProjectMark project={project} />

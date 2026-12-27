@@ -13,20 +13,16 @@
 .desk {
   height: 100%;
   position: relative;
-  background: light-dark(#8fa6f2, #1b1a4a) var(--wall) center/cover no-repeat;
+  background: light-dark(#e9eff8, #101119) var(--wall) center/cover no-repeat;
 }
 
-/* Where the open app is. Closed, it waits just behind the home screen, already drawn. */
+/* The open app fills the page, and the dock floats over it. Closed, it waits just behind the home screen, already drawn. */
 .space {
   container: space / inline-size;
   position: absolute;
-  inset: 12px 12px 88px;
-  border-radius: 20px;
+  inset: 0;
   overflow: clip;
   background: var(--bg);
-  box-shadow:
-    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)),
-    0 18px 50px -20px rgba(10, 14, 50, 0.45);
   will-change: transform, opacity;
   transition:
     transform 0.32s var(--spring),
@@ -36,6 +32,16 @@
   transition:
     transform 0.32s var(--ease),
     opacity 0.16s;
+}
+/* How much of the bottom the dock takes. What scrolls ends above it. */
+.desk {
+  --dock: 0px;
+}
+.dock-on {
+  --dock: 84px;
+}
+.dock-on :is(.body, .side .scr, .canvas, .panel, .pane) {
+  padding-bottom: var(--dock);
 }
 .at-home .space {
   opacity: 0;
@@ -108,11 +114,17 @@
 /* the shared top strip and scroll area */
 .bar {
   flex: none;
-  height: 54px;
+  height: 64px;
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 0 14px 0 20px;
+  padding: 0 18px 0 28px;
+}
+/* An app says its name out loud. What is inside it is quieter. */
+.bar:not(:has(.back)) h1 {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 .bar .t {
   display: flex;
@@ -151,7 +163,7 @@
   max-width: 1240px;
 }
 /* Anything you can press answers the press itself. */
-:is(.card, .shot, .post-pic, .wallcard > button):active {
+:is(.card, .shot, .design-pic, .wallcard > button):active {
   transform: scale(0.985);
 }
 button,

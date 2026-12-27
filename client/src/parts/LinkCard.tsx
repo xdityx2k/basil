@@ -25,7 +25,7 @@ function useShown(link: string): Shown | undefined {
   return {
     mark: <Ring stage={ticket.stage} size={16} />,
     name: ticket.title,
-    detail: n ? `${ticket.no}, iteration ${n}` : `${ticket.no}, ${stageOf(ticket.stage).name}`,
+    detail: n ? `${ticket.no}, revision ${n}` : `${ticket.no}, ${stageOf(ticket.stage).name}`,
     picture: round?.img && <Picture round={round} phone={ticket.phone && !round.wide} />,
   };
 }

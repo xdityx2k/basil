@@ -14,7 +14,7 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: light-dark(rgba(15, 18, 10, 0.26), rgba(0, 0, 0, 0.5));
+  background: light-dark(rgba(14, 16, 26, 0.26), rgba(0, 0, 0, 0.5));
   animation: veil 0.14s;
   display: grid;
   place-items: start center;
@@ -35,7 +35,7 @@
 }
 /* The two real panes of glass in Basil. What is behind them doesn't move, so it is blurred only once. */
 .veil.clear {
-  background: light-dark(rgba(30, 36, 24, 0.1), rgba(0, 0, 0, 0.3));
+  background: light-dark(rgba(20, 22, 34, 0.12), rgba(0, 0, 0, 0.3));
 }
 .sheet.glass {
   --fill: light-dark(rgba(0, 0, 0, 0.055), rgba(255, 255, 255, 0.09));

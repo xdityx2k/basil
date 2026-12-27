@@ -52,6 +52,13 @@
 .held .app {
   cursor: grabbing;
 }
+/* Over an app, what scrolls under the dock must not show through. */
+.dock-on:not(.at-home) .dock {
+  background: light-dark(rgba(250, 250, 252, 0.95), rgba(48, 48, 54, 0.95));
+  box-shadow:
+    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.16)),
+    0 14px 36px -12px rgba(0, 0, 0, 0.28);
+}
 /* A small dot under the app you are in. */
 .app::after {
   content: '';

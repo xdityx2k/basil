@@ -2,13 +2,13 @@
 import type { ReactNode } from 'react';
 import { TEAM_BOARD } from '../../../../../shared/model.ts';
 import { PAPERS } from '../../../data/board.ts';
-import { usePerson } from '../../../data/people.ts';
 import { useBasil } from '../../../data/store.ts';
 import { dayOf } from '../../../data/time.ts';
 import { finish, useTodos } from '../../../data/todo.ts';
 import { addTask, coverOf, roundsOf } from '../../../data/work.ts';
 import { go, toast } from '../../../nav.ts';
 import { AddLine, Check, cx, Picture, plural, Progress, ProjectMark } from '../../../parts/basics.tsx';
+import { Cycles } from '../../../parts/Cycles.tsx';
 import type { BodyProps } from '../kinds.tsx';
 
 const Title = ({ to, n, children }: { to: string; n?: number; children: ReactNode }) => (
@@ -60,7 +60,6 @@ export function UpNextWidget({ size }: BodyProps) {
 
 export function ReviewWidget({ size }: BodyProps) {
   useBasil((s) => s.rounds);
-  const person = usePerson();
   const waiting = useBasil((s) => s.tickets).filter((t) => t.stage === 'feedback');
   return (
     <>
@@ -76,7 +75,7 @@ export function ReviewWidget({ size }: BodyProps) {
                 {size === 'l' && (
                   <span>
                     <b className="one">{t.title}</b>
-                    <span className="mut">{person(t.who).first}</span>
+                    <Cycles ticket={t.id} short />
                   </span>
                 )}
               </button>

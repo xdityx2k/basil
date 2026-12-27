@@ -409,17 +409,6 @@ a.chip {
 .mi.nested {
   padding-inline-start: 34px;
 }
-.menu .gap {
-  padding: 10px 10px 4px;
-  color: var(--mut);
-  font-size: 13px;
-}
-.place {
-  max-width: 100%;
-}
-.place .sym {
-  flex: none;
-}
 .mi:hover {
   background: var(--fill);
 }
@@ -476,8 +465,13 @@ a.chip {
   padding: 8px 10px;
   color: var(--mut);
 }
-.menu .last-q {
-  margin: 6px 0 0;
+.make-one {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.make-one .q {
+  margin: 0;
 }
 
 /* a project's colour, how something is going, and how many times it went around */

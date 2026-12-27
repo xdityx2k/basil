@@ -381,7 +381,7 @@ export interface Person {
 /* Who may do what. The interface and the server both ask here, so they can never disagree. */
 export const AREAS = [
   { id: 'tickets', name: 'Tickets', about: 'Tickets, projects, sprints and tags' },
-  { id: 'reviews', name: 'Reviews', about: 'Iterations, feedback and decisions' },
+  { id: 'reviews', name: 'Reviews', about: 'Revisions, feedback and decisions' },
   { id: 'board', name: 'Boards', about: 'Boards that are open to the whole team' },
   { id: 'inbox', name: 'Inbox', about: 'WhatsApp, Figma and Tomato messages' },
   { id: 'team', name: 'Team', about: 'Who has what, and what was decided' },

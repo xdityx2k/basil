@@ -240,7 +240,7 @@
 }
 .tools {
   position: absolute;
-  bottom: 16px;
+  bottom: calc(var(--dock) + 12px);
   left: 0;
   right: 0;
   display: grid;
@@ -313,7 +313,7 @@
 .corner-b {
   position: absolute;
   right: 16px;
-  bottom: 16px;
+  bottom: calc(var(--dock) + 12px);
   display: grid;
   justify-items: end;
   gap: 8px;

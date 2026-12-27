@@ -17,6 +17,7 @@ import { useLevel } from '../data/store.ts';
 import { coverOf, isWaiting, moveTicket, useProject, useRounds } from '../data/work.ts';
 import { compose, go, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, Picture, ProjectMark, Ring } from '../parts/basics.tsx';
+import { Cycles } from '../parts/Cycles.tsx';
 import { Due } from '../parts/Due.tsx';
 
 type Stage = (typeof STAGES)[number] & { tickets: Ticket[] };
@@ -107,6 +108,7 @@ function CardFace({ ticket: t }: { ticket: Ticket }) {
     <>
       {cover && <Picture round={cover} phone={t.phone} />}
       <b>{t.title}</b>
+      <Cycles ticket={t.id} />
       <span className="foot">
         {project ? (
           <>

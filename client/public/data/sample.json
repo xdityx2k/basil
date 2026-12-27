@@ -447,7 +447,7 @@
     {
       "id": "g0",
       "who": "yash",
-      "text": "Close iteration 8 of the paywall",
+      "text": "Close revision 8 of the paywall",
       "done": false,
       "day": "2026-12-26"
     },
@@ -691,7 +691,7 @@
       "img": "img/p5.jpg",
       "wide": "img/ideas.jpg",
       "title": "Four other ways to say it",
-      "word": "Picked round 3",
+      "word": "Picked R3",
       "at": "2026-12-23T11:05:00Z",
       "what": "The boss’s chair, pawn meets king, a reply magnet and a private lift.",
       "dec": "The solo plane with a steel thread wins",
@@ -1268,7 +1268,7 @@
         {
           "k": "a",
           "t": "p",
-          "x": "A round is ready when it has a picture and one line on what it shows."
+          "x": "A revision is ready when it has a picture and one line on what it shows."
         },
         {
           "k": "b",
@@ -1283,7 +1283,7 @@
         {
           "k": "d",
           "t": "li",
-          "x": "Write the decision and why before starting the next round"
+          "x": "Write the decision and why before starting the next revision"
         }
       ]
     }
@@ -1487,7 +1487,7 @@
       "z": 1,
       "by": "yash",
       "at": "2026-12-26T09:00:00Z",
-      "text": "Paywall critique, iteration 8",
+      "text": "Paywall critique, revision 8",
       "b": "b-crit"
     },
     {
@@ -2168,7 +2168,7 @@
       "id": "c-1",
       "t": "p-paywall",
       "who": "yash",
-      "text": "Iteration 8 is close. One decision left on the price bar, then it goes to engineering.",
+      "text": "Revision 8 is close. One decision left on the price bar, then it goes to engineering.",
       "at": "2026-12-26T10:00:00Z",
       "health": "good"
     },
@@ -2192,14 +2192,14 @@
       "id": "c-4",
       "t": "dsn-24",
       "who": "anya",
-      "text": "The bar covers the last tile on a small phone. I left it as feedback on iteration 8.",
+      "text": "The bar covers the last tile on a small phone. I left it as feedback on revision 8.",
       "at": "2026-12-26T13:52:00Z"
     },
     {
       "id": "c-5",
       "t": "dsn-24",
       "who": "yash",
-      "text": "Moving the price into the button. New iteration this evening.",
+      "text": "Moving the price into the button. New revision this evening.",
       "at": "2026-12-26T13:58:00Z",
       "health": "good"
     },
@@ -2230,7 +2230,7 @@
       "id": "c-9",
       "t": "dsn-33",
       "who": "kabir",
-      "text": "Band is thinner in my file. Next iteration tomorrow.",
+      "text": "Band is thinner in my file. Next revision tomorrow.",
       "at": "2026-12-26T11:20:00Z",
       "health": "good"
     },
@@ -2321,7 +2321,7 @@
       "chat": "c-coins",
       "who": "yash",
       "people": ["yash", "mira", "kabir"],
-      "text": "Good catch. I’ll shorten it in the next iteration.",
+      "text": "Good catch. I’ll shorten it in the next revision.",
       "at": "2026-12-25T11:15:00.000Z"
     },
     {

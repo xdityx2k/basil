@@ -48,7 +48,7 @@ Every version is a tag in this repository. `git checkout v2` shows version 2 as 
 
 A project holds sprints and tickets, a sprint holds tickets, and a ticket holds each person's own tasks. Every level is optional: a ticket can stand alone, and so can a sprint or a task. A ticket in a project's sprint is always in that project too (`placed` in `client/src/data/work.ts`). Tasks are private, even inside a shared ticket.
 
-A design goes through iterations. In the code an iteration is a `round`.
+A design goes through revisions. In the code a revision is a `round`.
 
 ## Roles and access
 

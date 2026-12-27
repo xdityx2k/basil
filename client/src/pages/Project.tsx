@@ -40,6 +40,9 @@ export function ProjectPage({ project: p }: { project: Project }) {
       <Bar title={<ProjectMark project={p} />} onBack={() => go('projects')}>
         {mayChange && (
           <>
+            <button type="button" className="btn" onClick={() => compose({ kind: 'sprint', project: p.id })}>
+              New sprint
+            </button>
             <button type="button" className="btn" onClick={() => compose({ kind: 'ticket', project: p.id })}>
               New ticket
             </button>
@@ -59,7 +62,6 @@ export function ProjectPage({ project: p }: { project: Project }) {
                     ))}
                   </div>
                   <ul>
-                    <MenuItem onClick={() => (close(), compose({ kind: 'sprint', project: p.id }))}>New sprint</MenuItem>
                     {mayMakeBoard && <MenuItem onClick={newBoard}>New board</MenuItem>}
                     <MenuItem onClick={() => (save({ done: !p.done }), close())}>{p.done ? 'Open again' : 'Mark as finished'}</MenuItem>
                     <MenuItem red onClick={remove}>

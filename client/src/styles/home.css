@@ -240,7 +240,7 @@
 .covers button > span:last-child {
   flex: none;
 }
-.covers button > span:last-child > * {
+.covers button > span:last-child > b {
   display: block;
 }
 .covers .pic {
