@@ -105,7 +105,9 @@ function fuzz(size = 64, cells = 16) {
           const n = (((cz + cells) % cells) * cells + ((cy + cells) % cells)) * cells + ((cx + cells) % cells);
           const at = n * 5;
           const d =
-            (px - cx - 0.2 - hairs[at]! * 0.6) ** 2 + (py - cy - 0.2 - hairs[at + 1]! * 0.6) ** 2 + (pz - cz - 0.2 - hairs[at + 2]! * 0.6) ** 2;
+            (px - cx - 0.2 - hairs[at]! * 0.6) ** 2 +
+            (py - cy - 0.2 - hairs[at + 1]! * 0.6) ** 2 +
+            (pz - cz - 0.2 - hairs[at + 2]! * 0.6) ** 2;
           const v = (0.42 + 0.58 * hairs[at + 3]!) * (1 - d / RADIUS ** 2);
           if (v > best) [best, colour] = [v, hairs[at + 4]!];
         }
@@ -117,7 +119,12 @@ function fuzz(size = 64, cells = 16) {
 
 function program(gl: WebGL2RenderingContext) {
   const p = gl.createProgram();
-  const shaders = ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const).map(([type, text]) => {
+  const shaders = (
+    [
+      [gl.VERTEX_SHADER, VERTEX],
+      [gl.FRAGMENT_SHADER, FRAGMENT],
+    ] as const
+  ).map(([type, text]) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, text);
     gl.compileShader(s);
@@ -125,7 +132,8 @@ function program(gl: WebGL2RenderingContext) {
     return s;
   });
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join() + gl.getProgramInfoLog(p));
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error(shaders.map((s) => gl.getShaderInfoLog(s)).join() + gl.getProgramInfoLog(p));
   return p;
 }
 

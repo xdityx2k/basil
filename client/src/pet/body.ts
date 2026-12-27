@@ -40,8 +40,7 @@ type M = Float32Array;
 const row = (m: M, r: number, x: number, y: number, z: number) => m[r]! * x + m[r + 1]! * y + m[r + 2]! * z + m[r + 3]!;
 function times(a: M, b: M, out = new Float32Array(12)) {
   for (let r = 0; r < 12; r += 4)
-    for (let c = 0; c < 4; c++)
-      out[r + c] = a[r]! * b[c]! + a[r + 1]! * b[4 + c]! + a[r + 2]! * b[8 + c]! + (c === 3 ? a[r + 3]! : 0);
+    for (let c = 0; c < 4; c++) out[r + c] = a[r]! * b[c]! + a[r + 1]! * b[4 + c]! + a[r + 2]! * b[8 + c]! + (c === 3 ? a[r + 3]! : 0);
   return out;
 }
 /** Turns around a point: first by `nod` around the axis across the body, then by `yaw` around the upright one, then by `roll`. */
@@ -50,9 +49,7 @@ function turnAt([x, y, z]: V3, yaw: number, nod = 0, roll = 0): M {
   const a = [cy * cn, -sy * cr + cy * sn * sr, -sy * sr - cy * sn * cr];
   const b = [sy * cn, cy * cr + sy * sn * sr, cy * sr - sy * sn * cr];
   const c = [sn, -cn * sr, cn * cr];
-  return new Float32Array(
-    [a, b, c].flatMap((v, i) => [...v, [x, y, z][i]! - v[0]! * x - v[1]! * y - v[2]! * z]),
-  );
+  return new Float32Array([a, b, c].flatMap((v, i) => [...v, [x, y, z][i]! - v[0]! * x - v[1]! * y - v[2]! * z]));
 }
 
 /** A value that is pulled towards a target, swings past it and comes to rest. */

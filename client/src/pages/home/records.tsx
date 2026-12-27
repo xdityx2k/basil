@@ -60,7 +60,15 @@ export const DISCS: Disc[] = [
           <g key={i} transform={`translate(${i * 17 - 1} ${58 + ((i * 23) % 26)})`}>
             <rect width="16" height="60" fill={['#5a4aa8', '#7b63d6', '#41348a'][i % 3]} />
             {range(6).map((k) => (
-              <rect key={k} x={3 + (k % 2) * 6} y={5 + Math.floor(k / 2) * 9} width="4" height="5" fill="#ffd98a" opacity={(i + k) % 3 ? 0.9 : 0.15} />
+              <rect
+                key={k}
+                x={3 + (k % 2) * 6}
+                y={5 + Math.floor(k / 2) * 9}
+                width="4"
+                height="5"
+                fill="#ffd98a"
+                opacity={(i + k) % 3 ? 0.9 : 0.15}
+              />
             ))}
           </g>
         ))}
@@ -75,7 +83,15 @@ export const DISCS: Disc[] = [
     cover: (
       <Cover paper="#5b3fd0">
         {range(7).map((i) => (
-          <rect key={i} x={10 + i * 11.6} y={22 + ((i * 17) % 30)} width="9" height="90" rx="4.5" fill={['#ffd25e', '#ff8fb3', '#8fd0ff'][i % 3]} />
+          <rect
+            key={i}
+            x={10 + i * 11.6}
+            y={22 + ((i * 17) % 30)}
+            width="9"
+            height="90"
+            rx="4.5"
+            fill={['#ffd25e', '#ff8fb3', '#8fd0ff'][i % 3]}
+          />
         ))}
       </Cover>
     ),
@@ -91,7 +107,13 @@ export const DISCS: Disc[] = [
         <path d="M32 52a18 34 0 0 1 36 0Z" fill="#ffa593" />
         <path d="M50 18v56a7 7 0 0 0 14 0" fill="none" stroke="#fdf0dc" strokeWidth="3.6" strokeLinecap="round" />
         {range(9).map((i) => (
-          <path key={i} d={`M${8 + ((i * 31) % 88)} ${62 + ((i * 17) % 30)}l-3 9`} stroke="#9fd6e6" strokeWidth="2.4" strokeLinecap="round" />
+          <path
+            key={i}
+            d={`M${8 + ((i * 31) % 88)} ${62 + ((i * 17) % 30)}l-3 9`}
+            stroke="#9fd6e6"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
         ))}
       </Cover>
     ),
@@ -104,7 +126,15 @@ export const DISCS: Disc[] = [
     cover: (
       <Cover paper="#0e2436">
         {range(4).map((i) => (
-          <rect key={i} x={-10 + i * 6} y={20 + i * 9} width={120 - i * 20} height="3" rx="1.5" fill={['#ff5d5d', '#ffb14d', '#ffe08a', '#7fd4ff'][i]} />
+          <rect
+            key={i}
+            x={-10 + i * 6}
+            y={20 + i * 9}
+            width={120 - i * 20}
+            height="3"
+            rx="1.5"
+            fill={['#ff5d5d', '#ffb14d', '#ffe08a', '#7fd4ff'][i]}
+          />
         ))}
         <rect x="22" y="58" width="62" height="25" rx="6" fill="#ffcf4a" />
         {range(3).map((i) => (

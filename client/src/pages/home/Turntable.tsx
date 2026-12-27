@@ -1,6 +1,19 @@
 // The turntable: a picture of it with everything on it that moves. In full screen all of it can be touched.
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react';
-import { drop, letGo, pickUpNeedle, progress, putAway, scratch, setSpeed, SWING, toggle, TURN, turnWith, useDeck } from '../../data/music.ts';
+import {
+  drop,
+  letGo,
+  pickUpNeedle,
+  progress,
+  putAway,
+  scratch,
+  setSpeed,
+  SWING,
+  toggle,
+  TURN,
+  turnWith,
+  useDeck,
+} from '../../data/music.ts';
 import { cx } from '../../parts/basics.tsx';
 
 /** Where the arm turns, in parts of the picture. The numbers are those of tools/turntable.py. */
@@ -146,7 +159,13 @@ export function Turntable({ label, live, other }: Props) {
             onPointerUp={leaveDisc}
             onPointerCancel={leaveDisc}
           />
-          <button type="button" className="knob" aria-label={spinning ? 'Stop the record' : 'Start the record'} title="Start and stop" onClick={toggle} />
+          <button
+            type="button"
+            className="knob"
+            aria-label={spinning ? 'Stop the record' : 'Start the record'}
+            title="Start and stop"
+            onClick={toggle}
+          />
           {([33, 45] as const).map((n) => (
             <button
               type="button"

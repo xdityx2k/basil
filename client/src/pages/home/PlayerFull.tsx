@@ -49,7 +49,11 @@ export default function PlayerFull() {
             <span className="grow">
               <b className="one">{isSpotify ? (track?.name ?? 'Spotify') : disc.name}</b>
               <span className="mut one">
-                {isSpotify ? (track?.by ?? (service ? 'Nothing is playing' : 'Not connected yet')) : loading ? 'Taking it out of its sleeve' : disc.about}
+                {isSpotify
+                  ? (track?.by ?? (service ? 'Nothing is playing' : 'Not connected yet'))
+                  : loading
+                    ? 'Taking it out of its sleeve'
+                    : disc.about}
               </span>
             </span>
             {!isSpotify && <Controls on={spinning && down} onPlay={toggle} onStep={step} />}

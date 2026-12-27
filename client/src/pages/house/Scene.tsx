@@ -44,7 +44,9 @@ export function Scene({ outside: { sky, day }, pet, full, mind, onLawn, children
       {garden && (
         <div
           className="yard"
-          style={{ left: garden.left, top: garden.top, width: garden.width, height: garden.height, '--w': `${garden.width}px` } as CSSProperties}
+          style={
+            { left: garden.left, top: garden.top, width: garden.width, height: garden.height, '--w': `${garden.width}px` } as CSSProperties
+          }
         >
           <img
             src={file}

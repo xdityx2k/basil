@@ -195,8 +195,24 @@ function sleep(a: Animal, t: number): Joints {
     chest,
     ...headAt(a, chest, nod, lean),
     tail: tailOf(a, hip, a.kind === 'fox' ? 0.1 : 0.45, 0.02 * sin(TAU * t) - 0.05),
-    ...both([[x + 0.02, z * 0.9], [x - 0.1, foot * 1.7], [x + 0.18, foot * 1.3], [x + 0.32, foot]], 'fore'),
-    ...both([[hip[0] + 0.03, hip[1] * 0.95], [hip[0] + 0.27, hip[1]], [hip[0] - 0.02, foot * 1.8], [hip[0] + 0.24, foot]], 'hind'),
+    ...both(
+      [
+        [x + 0.02, z * 0.9],
+        [x - 0.1, foot * 1.7],
+        [x + 0.18, foot * 1.3],
+        [x + 0.32, foot],
+      ],
+      'fore',
+    ),
+    ...both(
+      [
+        [hip[0] + 0.03, hip[1] * 0.95],
+        [hip[0] + 0.27, hip[1]],
+        [hip[0] - 0.02, foot * 1.8],
+        [hip[0] + 0.24, foot],
+      ],
+      'hind',
+    ),
   } as Joints;
 }
 
