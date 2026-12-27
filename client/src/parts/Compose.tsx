@@ -71,7 +71,7 @@ export function Compose({ draft }: { draft: Draft }) {
   const [stage, setStage] = useState<StageId>(draft.stage ?? 'brief');
   const [team, setTeam] = useState<TeamId>();
   const from = team ?? draft.from ?? myTeam ?? 'design';
-  const [due, setDue] = useState('');
+  const [due, setDue] = useState(draft.due ?? '');
   const [place, setPlace] = useState(() => placed({ project: draft.project ?? '', sprint: draft.sprint ?? '' }));
   const [people, setPeople] = useState<Who[]>();
   const coming = nextSprint(

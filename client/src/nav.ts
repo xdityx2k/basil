@@ -29,6 +29,7 @@ export interface Draft {
   who?: Who;
   project?: string;
   sprint?: string;
+  due?: string;
   /** The private task this ticket replaces. */
   task?: Task;
 }

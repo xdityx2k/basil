@@ -1,24 +1,11 @@
 // Choosing a day: the likely ones as pills, and any other from a month like the one in Apple's calendar.
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useBasil } from '../data/store.ts';
-import { addDays, dayAway, dayOf, daysBetween, shortDate } from '../data/time.ts';
+import { addDays, at, dayAway, dayOf, firstOf, monthName, shortDate, stepMonth, weekday, WEEKDAYS, weeksOf } from '../data/time.ts';
 import { sprintsNow } from '../data/work.ts';
 import { cx, IconButton } from './basics.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu } from './overlay.tsx';
-
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-const at = (day: string) => new Date(`${day}T12:00`);
-/** 0 for Monday, 6 for Sunday. */
-const weekday = (day: string) => (at(day).getDay() + 6) % 7;
-const firstOf = (day: string) => `${day.slice(0, 8)}01`;
-const stepMonth = (day: string, n: number) => {
-  const d = at(firstOf(day));
-  d.setMonth(d.getMonth() + n);
-  return dayOf(d);
-};
-
-const dayName = (day: string) => at(day).toLocaleDateString('en-GB', { weekday: 'long' });
 
 /** The days work is usually needed by, soonest first. */
 function useLikely() {
@@ -29,7 +16,7 @@ function useLikely() {
   const list = [
     { name: 'Today', day: today },
     { name: 'Tomorrow', day: addDays(today, 1) },
-    { name: dayName(after), day: after },
+    { name: at(after).toLocaleDateString('en-GB', { weekday: 'long' }), day: after },
     { name: 'Friday', day: friday },
     { name: 'Next Monday', day: addDays(today, 7 - weekday(today)) },
     ...(sprint ? [{ name: `End of ${sprint.name}`, day: sprint.to }] : []),
@@ -39,12 +26,16 @@ function useLikely() {
   return list.filter((l, i) => list.findIndex((x) => x.day === l.day) === i).sort((x, y) => (x.day < y.day ? -1 : 1));
 }
 
-function Month({ value, onPick }: { value: string; onPick: (day: string) => void }) {
+interface MonthProps {
+  value: string;
+  onPick: (day: string) => void;
+  /** Something small under a day's number. */
+  mark?: (day: string) => ReactNode;
+}
+export function Month({ value, onPick, mark }: MonthProps) {
   const today = dayOf();
   const [month, setMonth] = useState(firstOf(value || today));
   const [way, setWay] = useState(1);
-  const start = addDays(month, -weekday(month));
-  const weeks = Math.ceil((weekday(month) + daysBetween(month, stepMonth(month, 1))) / 7);
   const turn = (n: number) => {
     setWay(n);
     setMonth(stepMonth(month, n));
@@ -62,29 +53,32 @@ function Month({ value, onPick }: { value: string; onPick: (day: string) => void
   return (
     <div className="month">
       <header>
-        <b className="grow">{at(month).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</b>
+        <b className="grow">{monthName(month)}</b>
         <IconButton icon="back" size={16} label="Month before" onClick={() => turn(-1)} />
         <IconButton icon="next" size={16} label="Next month" onClick={() => turn(1)} />
       </header>
       <div className="week names" aria-hidden="true">
-        {WEEKDAYS.map((d, i) => (
-          <span key={i}>{d}</span>
+        {WEEKDAYS.map((d) => (
+          <span key={d}>{d[0]}</span>
         ))}
       </div>
       <div className="week" key={month} style={{ '--way': way } as object} onKeyDown={onKeyDown}>
-        {Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i)).map((d) => (
-          <button
-            type="button"
-            key={d}
-            data-day={d}
-            className={cx(d === today && 'now', d === value && 'on', firstOf(d) !== month && 'other', d < today && 'past')}
-            aria-label={at(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
-            aria-pressed={d === value}
-            onClick={() => onPick(d)}
-          >
-            {Number(d.slice(8))}
-          </button>
-        ))}
+        {weeksOf(month)
+          .flat()
+          .map((d) => (
+            <button
+              type="button"
+              key={d}
+              data-day={d}
+              className={cx(d === today && 'now', d === value && 'on', firstOf(d) !== month && 'other', d < today && 'past')}
+              aria-label={at(d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}
+              aria-pressed={d === value}
+              onClick={() => onPick(d)}
+            >
+              {Number(d.slice(8))}
+              {mark?.(d)}
+            </button>
+          ))}
       </div>
     </div>
   );

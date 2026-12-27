@@ -1,0 +1,299 @@
+/* The month: days divided by hairlines, sprints as bands across them, tickets inside. */
+.cal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 216px;
+  min-height: 100%;
+  padding: 0 14px 14px 18px;
+  gap: 14px;
+}
+.cal > section {
+  display: flex;
+  flex-direction: column;
+}
+.cal header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 4px 0 10px;
+}
+.cal header h2 {
+  font-size: 20px;
+  letter-spacing: -0.024em;
+}
+.cal header .btn {
+  margin-inline-end: 4px;
+}
+.cal-names,
+.cal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.cal-names {
+  padding-bottom: 6px;
+  font-size: 12px;
+  color: var(--mut);
+  text-align: end;
+}
+.cal-names span {
+  padding-inline-end: 12px;
+}
+.cal-weeks {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: minmax(100px, auto);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--line);
+  animation: turn 0.28s var(--ease);
+}
+.cal-week {
+  position: relative;
+}
+.cal-week + .cal-week {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 5px 5px 8px;
+  transition: background 0.12s;
+}
+.cal-day + .cal-day {
+  box-shadow: inset 1px 0 0 var(--line);
+}
+.cal-day.rest {
+  background: light-dark(rgba(0, 0, 0, 0.018), rgba(255, 255, 255, 0.018));
+}
+.cal-day.over {
+  background: color-mix(in oklab, var(--blue) 12%, var(--bg));
+}
+.cal-n {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 24px;
+  /* Room for the sprints that pass over this day. */
+  margin-bottom: calc(var(--lines) * 23px);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.cal-n b {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  line-height: 24px;
+  text-align: center;
+  font-weight: 500;
+}
+.other > .cal-n b {
+  opacity: 0.36;
+}
+.now > .cal-n b {
+  color: #fff;
+  font-weight: 650;
+  background: #ff453a;
+}
+.cal-n .ib {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  opacity: 0;
+}
+.cal-day:hover .cal-n .ib,
+.cal-n .ib:focus-visible {
+  opacity: 1;
+}
+.cal-bar {
+  position: absolute;
+  top: calc(31px + var(--line) * 23px);
+  left: calc(var(--from) * 100% / 7);
+  width: calc(var(--days) * 100% / 7);
+  height: 20px;
+  padding: 0 10px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color-mix(in oklab, var(--c, #8e8e93) 55%, var(--ink));
+  background: color-mix(in oklab, var(--c, #8e8e93) 20%, var(--bg));
+}
+.cal-bar.opens {
+  margin-inline-start: 5px;
+  border-start-start-radius: 7px;
+  border-end-start-radius: 7px;
+}
+.cal-bar.closes {
+  margin-inline-end: 5px;
+  border-start-end-radius: 7px;
+  border-end-end-radius: 7px;
+}
+.cal-bar.closes:not(.opens) {
+  width: calc(var(--days) * 100% / 7 - 5px);
+}
+.cal-bar.opens:not(.closes) {
+  width: calc(var(--days) * 100% / 7 - 5px);
+}
+.cal-bar.opens.closes {
+  width: calc(var(--days) * 100% / 7 - 10px);
+}
+.cal-slot {
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.cal-slot.gone {
+  opacity: 0.3;
+}
+.cal-chip,
+.cal-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 25px;
+  padding: 0 4px 0 6px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: var(--fill);
+  transition:
+    background 0.1s,
+    transform 0.18s var(--pop-in);
+}
+.cal-slot:hover .cal-chip {
+  background: var(--fill2);
+}
+.cal-slot:active .cal-chip {
+  transform: scale(0.97);
+}
+/* The project's colour stands at its edge. */
+.cal-chip::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c, var(--mut));
+}
+.cal-chip.done {
+  color: var(--mut);
+  text-decoration: line-through;
+}
+.cal-chip.late {
+  color: var(--red);
+}
+.cal-chip.lifted {
+  rotate: 1.5deg;
+  background: var(--pop);
+  box-shadow:
+    0 0 0 0.5px var(--line),
+    0 16px 30px -10px rgba(0, 0, 0, 0.36);
+  cursor: grabbing;
+}
+.cal-end {
+  color: color-mix(in oklab, var(--c) 58%, var(--ink));
+  background: none;
+  box-shadow: inset 0 0 0 1.25px color-mix(in oklab, var(--c) 48%, transparent);
+}
+.cal-end:hover {
+  background: color-mix(in oklab, var(--c) 14%, transparent);
+}
+.cal-more {
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--mut);
+}
+.cal-more:hover {
+  background: var(--fill);
+}
+.cal-rest {
+  display: grid;
+  gap: 4px;
+  width: 260px;
+}
+.cal-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px 8px;
+  margin-top: 72px;
+  border-radius: 18px;
+  background: var(--fill);
+  align-self: start;
+  position: sticky;
+  top: 72px;
+  transition: background 0.12s;
+}
+.cal-tray.over {
+  background: color-mix(in oklab, var(--blue) 14%, var(--bg));
+}
+.cal-tray h3,
+.cal-tray p {
+  padding: 0 6px;
+}
+.cal-tray p {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.cal-tray .cal-chip {
+  background: var(--bg);
+}
+
+/* on a phone: a small month, and what comes next under it */
+.agenda {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+.agenda .month {
+  width: auto;
+}
+.agenda .month button {
+  height: 46px;
+}
+.agenda .week button::before {
+  inset: 0 0 7px;
+  width: 35px;
+  height: 35px;
+}
+.agenda > p {
+  margin-top: 12px;
+}
+.agenda section {
+  margin-top: 18px;
+}
+.agenda section > h3,
+.agenda p {
+  padding: 0 10px 4px;
+}
+.marks {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  height: 5px;
+}
+.marks .pm {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+@container space (max-width: 1000px) {
+  .cal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-tray {
+    position: static;
+    margin: 0;
+    align-self: stretch;
+  }
+}

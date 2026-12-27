@@ -47,3 +47,22 @@ export const dayMonth = (day: string) => new Date(`${day}T12:00`).toLocaleDateSt
 /** "Fri 2 Jan", from 2027-01-02. */
 export const shortDate = (day: string) =>
   new Date(`${day}T12:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/* Months, with weeks that start on Monday. */
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const at = (day: string) => new Date(`${day}T12:00`);
+/** 0 for Monday, 6 for Sunday. */
+export const weekday = (day: string) => (at(day).getDay() + 6) % 7;
+export const firstOf = (day: string) => `${day.slice(0, 8)}01`;
+export function stepMonth(day: string, n: number) {
+  const d = at(firstOf(day));
+  d.setMonth(d.getMonth() + n);
+  return dayOf(d);
+}
+export const monthName = (day: string) => at(day).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+/** Every week that has a day of this month in it, as seven days each. */
+export function weeksOf(month: string): string[][] {
+  const start = addDays(month, -weekday(month));
+  const count = Math.ceil((weekday(month) + daysBetween(month, stepMonth(month, 1))) / 7);
+  return Array.from({ length: count }, (_, w) => Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)));
+}

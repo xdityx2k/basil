@@ -1,4 +1,4 @@
-// The Tickets app: every ticket as a board or a list, and the one you opened.
+// The Tickets app: every ticket as a board, a list or a calendar, and the one you opened.
 import { memo, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { STAGES, stageOf, type Ticket } from '../../../shared/model.ts';
@@ -14,6 +14,7 @@ import { Due } from '../parts/Due.tsx';
 import { Review } from './Review.tsx';
 import { TicketPage } from './Ticket.tsx';
 import { TicketBoard } from './TicketBoard.tsx';
+import { TicketCalendar } from './TicketCalendar.tsx';
 
 export default function TicketsApp() {
   const { page, round } = useRoute();
@@ -32,8 +33,13 @@ interface Only {
   waiting: boolean;
 }
 const EVERYTHING: Only = { tag: '', who: '', project: '', waiting: false };
+const VIEWS = [
+  { id: 'board', name: 'Board', icon: 'board' },
+  { id: 'list', name: 'List', icon: 'list' },
+  { id: 'calendar', name: 'Calendar', icon: 'calendar' },
+] as const;
 /** Kept while Basil is open, so coming back shows the same view. */
-const useView = create<Only & { view: 'board' | 'list' }>()(() => ({ view: 'board', ...EVERYTHING }));
+const useView = create<Only & { view: (typeof VIEWS)[number]['id'] }>()(() => ({ view: 'board', ...EVERYTHING }));
 
 function Tickets() {
   const { view, tag, who, project, waiting } = useView();
@@ -52,19 +58,13 @@ function Tickets() {
     <>
       <Bar title="Tickets">
         <Filter />
-        <Segments
-          label="View"
-          value={view}
-          options={[
-            { id: 'board', name: 'Board', icon: 'board' },
-            { id: 'list', name: 'List', icon: 'list' },
-          ]}
-          onChange={(v) => useView.setState({ view: v })}
-        />
+        <Segments label="View" value={view} options={VIEWS} onChange={(v) => useView.setState({ view: v })} />
       </Bar>
       <div className="body">
         {view === 'board' ? (
           <TicketBoard stages={stages} project={project} />
+        ) : view === 'calendar' ? (
+          <TicketCalendar tickets={shown} project={project} />
         ) : (
           <div className="rows">
             {stages.map((s) => (
