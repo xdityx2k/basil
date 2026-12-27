@@ -6,7 +6,7 @@ import { usePerson } from '../data/people.ts';
 import { useBasil } from '../data/store.ts';
 import { span } from '../data/time.ts';
 import { isWaiting, stageSince, useProject } from '../data/work.ts';
-import { go, press } from '../nav.ts';
+import { go, nearly, press } from '../nav.ts';
 import { Avatar, Avatars, cx, ProjectMark, Ring } from '../parts/basics.tsx';
 
 export interface Column {
@@ -125,7 +125,7 @@ function Cell({ tickets = [], on, company }: { tickets?: Ticket[]; on?: boolean;
 function Tile({ ticket: t, company }: { ticket: Ticket; company: Who[] }) {
   const project = useProject(t.project);
   return (
-    <button type="button" className={cx('map-tile', project && `c${project.c}`)} {...press(() => go(t.id))}>
+    <button type="button" className={cx('map-tile', project && `c${project.c}`)} {...nearly(t.id)} {...press(() => go(t.id))}>
       <b className="one">{t.title}</b>
       <span className="row">
         <Ring stage={t.stage} size={13} />

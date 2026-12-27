@@ -22,9 +22,11 @@ interface Where {
   places: Record<string, string>;
   /** The list or project a ticket was opened from. */
   from: string;
+  /** The ticket you will probably open, whose page is already built out of sight. */
+  next: string;
 }
 const inAddress = () => decodeURIComponent(location.hash.slice(1)) || 'home';
-function moved({ route: before, places, from }: Where, to: string): Where {
+function moved({ route: before, places, from }: Where, to: string) {
   const route = MOVED[to] ?? to;
   return {
     route,
@@ -32,7 +34,10 @@ function moved({ route: before, places, from }: Where, to: string): Where {
     from: isTicket(route) && !isTicket(before) && before !== 'home' ? before : from,
   };
 }
-export const useWhere = create<Where>()(() => moved({ route: '', places: { home: 'home' }, from: 'tickets' }, inAddress()));
+export const useWhere = create<Where>()(() => ({
+  ...moved({ route: '', places: { home: 'home' }, from: 'tickets', next: '' }, inAddress()),
+  next: '',
+}));
 
 export const go = (route: string) => useWhere.setState((s) => (s.route === route ? s : moved(s, route)));
 export const here = () => useWhere.getState().route;
@@ -46,6 +51,19 @@ export function openApp(app: string) {
 /** Builds an app out of sight, for when it is about to be opened. */
 export const prepare = (app: string) =>
   startTransition(() => useWhere.setState((s) => (s.places[app] ? s : { places: { ...s.places, [app]: app } })));
+
+/** For whatever opens a ticket: a pointer that rests on it gets its page ready, so the click only has to show it. */
+let resting: number | undefined;
+export const nearly = (next: string) => ({
+  onPointerEnter() {
+    clearTimeout(resting);
+    resting = window.setTimeout(() => {
+      prepare('tickets');
+      startTransition(() => useWhere.setState({ next }));
+    }, 60);
+  },
+  onPointerLeave: () => clearTimeout(resting),
+});
 
 // The screen changes first and the address follows a moment later, because changing the address makes the browser wait.
 let pending: number | undefined;

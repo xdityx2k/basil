@@ -1,5 +1,5 @@
 // The Projects app: every project with how far along it is, who on the team has what, and what was decided.
-import { useState } from 'react';
+import { Activity, useState } from 'react';
 import type { Project, Ticket } from '../../../shared/model.ts';
 import { isDesigner } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
@@ -24,20 +24,24 @@ export default function ProjectsApp() {
   const project = useProject(rest);
   const maySeeTeam = useLevel('team') > 0;
   const mayMake = useLevel('tickets') === 2;
-  if (project) return <ProjectPage key={project.id} project={project} />;
   const view = (maySeeTeam && VIEWS.find((v) => v.id === rest)?.id) || 'projects';
   return (
     <>
-      <Bar title="Projects">
-        {maySeeTeam && <Segments label="Show" value={view} options={VIEWS} onChange={(v) => go(v === 'projects' ? v : `projects/${v}`)} />}
-        {mayMake && (
-          <button type="button" className="chip ico" onClick={() => compose({ kind: 'project' })}>
-            <Symbol name="plus" size={16} />
-            New project
-          </button>
-        )}
-      </Bar>
-      <div className="body">{view === 'team' ? <Team /> : view === 'decisions' ? <DecisionLog /> : <AllProjects />}</div>
+      {project && <ProjectPage key={project.id} project={project} />}
+      <Activity mode={project ? 'hidden' : 'visible'}>
+        <Bar title="Projects">
+          {maySeeTeam && (
+            <Segments label="Show" value={view} options={VIEWS} onChange={(v) => go(v === 'projects' ? v : `projects/${v}`)} />
+          )}
+          {mayMake && (
+            <button type="button" className="chip ico" onClick={() => compose({ kind: 'project' })}>
+              <Symbol name="plus" size={16} />
+              New project
+            </button>
+          )}
+        </Bar>
+        <div className="body">{view === 'team' ? <Team /> : view === 'decisions' ? <DecisionLog /> : <AllProjects />}</div>
+      </Activity>
     </>
   );
 }

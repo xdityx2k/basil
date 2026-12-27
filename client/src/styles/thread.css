@@ -6,11 +6,17 @@
   padding: 0 14px 14px;
   box-shadow: inset 1px 0 0 var(--line);
 }
+/* Turned upside down, a box starts out at its end and stays there as things are added, without any measuring. */
 .talk-in {
   flex: 1;
+  display: flex;
+  flex-direction: column-reverse;
   overflow-y: auto;
   padding: 4px 0 14px;
   scrollbar-width: none;
+}
+.talk-in > div {
+  margin-bottom: auto;
 }
 .talk > header,
 .updates > header {

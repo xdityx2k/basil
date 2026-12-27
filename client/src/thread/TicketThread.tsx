@@ -52,13 +52,16 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
   const posts = chapters.flatMap((c) => c.posts);
   const said = saidIn(posts);
   const away = useFolded(PANEL);
-  // Like any conversation, it opens at its end.
+  // Like any conversation, it opens at its end, which the styles see to. An earlier revision has to be brought into view.
   useLayoutEffect(() => {
-    const box = scroll.current;
-    if (!box) return;
-    if (latest) box.scrollTop = box.scrollHeight;
-    else box.querySelector('.chapter.open')?.scrollIntoView({ block: 'start' });
-  }, [open?.id, latest, said, away]);
+    if (!latest) scroll.current?.querySelector('.chapter.open')?.scrollIntoView({ block: 'start' });
+  }, [open?.id, latest]);
+  // What you say yourself is always in view.
+  const seen = useRef(said);
+  useLayoutEffect(() => {
+    if (said > seen.current && latest) scroll.current?.scrollTo({ top: 0 });
+    seen.current = said;
+  }, [said, latest]);
   useLayoutEffect(() => {
     if (picked)
       scroll.current?.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -81,26 +84,28 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
         <IconButton icon="sidebar" size={18} label="Hide the conversation" onClick={() => fold([PANEL], true)} />
       </header>
       <div className="talk-in" ref={scroll}>
-        {chapters.map((c) =>
-          c.round ? (
-            <Revision
-              key={c.round.id}
-              ticket={t}
-              chapter={c}
-              n={rounds.indexOf(c.round) + 1}
-              of={rounds.length}
-              isOpen={c.round === open}
-              onOpen={() => onOpen(c.round!)}
-              picked={picked}
-              onPick={onPick}
-            />
-          ) : (
-            <section key="before" className="chapter">
-              <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />
-            </section>
-          ),
-        )}
-        {!chapters.length && <p className="empty">Nobody has said anything yet.</p>}
+        <div>
+          {chapters.map((c) =>
+            c.round ? (
+              <Revision
+                key={c.round.id}
+                ticket={t}
+                chapter={c}
+                n={rounds.indexOf(c.round) + 1}
+                of={rounds.length}
+                isOpen={c.round === open}
+                onOpen={() => onOpen(c.round!)}
+                picked={picked}
+                onPick={onPick}
+              />
+            ) : (
+              <section key="before" className="chapter">
+                <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />
+              </section>
+            ),
+          )}
+          {!chapters.length && <p className="empty">Nobody has said anything yet.</p>}
+        </div>
       </div>
       {open && latest && <Outcome ticket={t} round={open} n={rounds.length} onShare={onShare} />}
       <Say ticket={t} round={open} n={open ? rounds.indexOf(open) + 1 : 0} />

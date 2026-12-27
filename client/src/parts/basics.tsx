@@ -205,15 +205,22 @@ export function Segments<T extends string>({
   label: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const thumb = useRef<HTMLElement>(null);
-  // The light patch slides to whichever is on.
+  const before = useRef(value);
+  // The light patch slides over from whichever was on.
   useLayoutEffect(() => {
-    const on = box.current!.querySelector<HTMLElement>('.on');
-    thumb.current!.style.cssText = on ? `transform:translateX(${on.offsetLeft}px);width:${on.offsetWidth}px` : 'width:0';
-  });
+    if (before.current === value) return;
+    const [from, to] = [before.current, value].map((id) => box.current!.children[options.findIndex((o) => o.id === id)] as HTMLElement);
+    before.current = value;
+    if (!from || !to) return;
+    const start = `translateX(${from.offsetLeft - to.offsetLeft}px) scaleX(${from.offsetWidth / to.offsetWidth})`;
+    to.animate([{ transform: start }, { transform: 'none' }], {
+      duration: 280,
+      easing: 'cubic-bezier(0.25, 0.9, 0.3, 1)',
+      pseudoElement: '::before',
+    });
+  }, [value, options]);
   return (
     <div className="seg" role="group" aria-label={label} ref={box}>
-      <i ref={thumb} />
       {options.map((o) => (
         <button
           type="button"

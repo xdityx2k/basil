@@ -105,23 +105,12 @@ a.chip {
 }
 .seg {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   background: var(--fill);
   border-radius: 16px;
   padding: 2px;
   width: max-content;
-}
-.seg > i {
-  position: absolute;
-  top: 2px;
-  bottom: 2px;
-  left: 0;
-  border-radius: 14px;
-  background: light-dark(#fff, #4d4d4d);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.13);
-  transition:
-    transform 0.28s var(--ease),
-    width 0.28s var(--ease);
 }
 .seg button {
   position: relative;
@@ -141,6 +130,15 @@ a.chip {
 }
 .seg .on {
   color: var(--ink);
+}
+.seg .on::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: 14px;
+  background: light-dark(#fff, #4d4d4d);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.13);
 }
 .sw {
   width: 38px;

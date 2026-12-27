@@ -15,7 +15,7 @@ import { memo, useState } from 'react';
 import { STAGES, stageOf, type StageId, type Ticket } from '../../../shared/model.ts';
 import { useLevel } from '../data/store.ts';
 import { coverOf, isWaiting, moveTicket, useProject, useRounds } from '../data/work.ts';
-import { compose, go, toast } from '../nav.ts';
+import { compose, go, nearly, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, Picture, ProjectMark, Ring } from '../parts/basics.tsx';
 import { Cycles } from '../parts/Cycles.tsx';
 import { Due } from '../parts/Due.tsx';
@@ -93,6 +93,7 @@ const Card = memo(function Card({ ticket: t, fixed }: { ticket: Ticket; fixed: b
       className={cx('card', isDragging && 'gone')}
       role="link"
       tabIndex={0}
+      {...nearly(t.id)}
       {...listeners}
       onKeyDown={(e) => e.key === 'Enter' && go(t.id)}
       onClick={() => go(t.id)}

@@ -1,11 +1,13 @@
 // The Tickets app: every ticket as a board, a list or a calendar, and the one you opened.
-import { memo, useState, type ReactNode } from 'react';
+import { Activity, memo, useEffect, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { STAGES, stageOf, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
+import { warm } from '../data/pictures.ts';
 import { useBasil } from '../data/store.ts';
 import { coverOf, isWaiting, useProject, useRounds, useTicket } from '../data/work.ts';
-import { go, goBack, press, useRoute } from '../nav.ts';
+import { go, goBack, nearly, press, useRoute } from '../nav.ts';
+import { useWhere } from '../where.ts';
 import { Avatar, Bar, Picture, ProjectMark, Ring, Segments, Tag } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
@@ -18,12 +20,31 @@ import { TicketCalendar } from './TicketCalendar.tsx';
 
 export default function TicketsApp() {
   const { page, round } = useRoute();
-  const ticket = useTicket(page);
-  const rounds = useRounds(page);
-  if (!ticket) return <Tickets />;
-  if (round && rounds.length) return <Review key={ticket.id} ticket={ticket} at={round - 1} />;
-  return <TicketPage key={ticket.id} ticket={ticket} onBack={goBack} />;
+  const isTicket = !!useTicket(page);
+  const next = useWhere((s) => s.next);
+  const cover = coverOf(useRounds(next));
+  useEffect(() => warm(cover), [cover]);
+  return (
+    <>
+      {/* What you came from stays built while a ticket is open, so going back only has to show it. */}
+      <Activity mode={isTicket ? 'hidden' : 'visible'}>
+        <Tickets />
+      </Activity>
+      {[...new Set([page, next])].map((id) => (
+        <Activity key={id} mode={id === page ? 'visible' : 'hidden'}>
+          <OneTicket id={id} round={id === page ? round : null} />
+        </Activity>
+      ))}
+    </>
+  );
 }
+const OneTicket = memo(function OneTicket({ id, round }: { id: string; round: number | null }) {
+  const ticket = useTicket(id);
+  const rounds = useRounds(id);
+  if (!ticket) return null;
+  if (round && rounds.length) return <Review ticket={ticket} at={round - 1} />;
+  return <TicketPage ticket={ticket} onBack={goBack} />;
+});
 
 interface Only {
   tag: string;
@@ -98,7 +119,7 @@ export const Line = memo(function Line({ ticket: t, inProject }: { ticket: Ticke
   const cover = coverOf(useRounds(t.id));
   const project = useProject(inProject ? '' : t.project);
   return (
-    <button type="button" className="line two-lines" {...press(() => go(t.id))}>
+    <button type="button" className="line two-lines" {...nearly(t.id)} {...press(() => go(t.id))}>
       {cover ? (
         <Picture round={cover} phone={t.phone} className="mini" />
       ) : (

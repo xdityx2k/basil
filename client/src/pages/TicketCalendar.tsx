@@ -28,7 +28,7 @@ import {
   weeksOf,
 } from '../data/time.ts';
 import { inOrder, isWaiting, useProject } from '../data/work.ts';
-import { compose, go, press, toast } from '../nav.ts';
+import { compose, go, nearly, press, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, ProjectMark } from '../parts/basics.tsx';
 import { Month } from '../parts/Calendar.tsx';
 import { Symbol } from '../parts/icons.tsx';
@@ -242,6 +242,7 @@ const Chip = memo(function Chip({ ticket: t }: { ticket: Ticket }) {
       className={cx('cal-slot', isDragging && 'gone')}
       role="link"
       tabIndex={0}
+      {...nearly(t.id)}
       {...listeners}
       onKeyDown={(e) => e.key === 'Enter' && go(t.id)}
       onClick={() => go(t.id)}

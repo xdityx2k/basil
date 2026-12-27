@@ -6,7 +6,7 @@ import { setLook, useLook } from '../data/look.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { ago } from '../data/time.ts';
 import { stageSince } from '../data/work.ts';
-import { compose, go, press, search, useRoute } from '../nav.ts';
+import { compose, go, nearly, press, search, useRoute } from '../nav.ts';
 import { cx, IconButton } from './basics.tsx';
 import { Icon, Symbol } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
@@ -50,6 +50,7 @@ export function Sidebar({ on }: { on: string }) {
                 title={slim ? t.name : undefined}
                 aria-current={on === t.id ? 'page' : undefined}
                 aria-description={HOW_TO_MOVE}
+                {...nearly(t.id)}
                 {...press(() => go(t.id))}
               >
                 <Symbol name={t.symbol} />
@@ -80,7 +81,7 @@ function Work() {
   const loose = tickets.filter((t) => !projects.some((p) => p.id === t.project));
   const row = (t: Ticket) => (
     <li key={t.id}>
-      <button type="button" className={cx('sn', page === t.id && 'on')} {...press(() => go(t.id))}>
+      <button type="button" className={cx('sn', page === t.id && 'on')} {...nearly(t.id)} {...press(() => go(t.id))}>
         <span className="one grow">{t.title}</span>
         <time>{ago(stageSince(t))}</time>
       </button>

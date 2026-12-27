@@ -3,7 +3,7 @@ import type { PointerEvent } from 'react';
 import { create } from 'zustand';
 import type { StageId, Task, TeamId, Who } from '../../shared/model.ts';
 
-export { go, goBack, useRoute } from './where.ts';
+export { go, goBack, nearly, useRoute } from './where.ts';
 
 /** For buttons that only show something: a mouse acts when it goes down, not when it comes back up. Touch and keys work as usual.
     `show` can run twice for one click, so it must be safe to repeat. */

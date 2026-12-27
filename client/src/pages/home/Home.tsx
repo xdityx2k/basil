@@ -7,7 +7,7 @@ import { usePerson } from '../../data/people.ts';
 import { get, useBasil, useLevel } from '../../data/store.ts';
 import { finish, useTodos, type Todo } from '../../data/todo.ts';
 import { addTask, coverOf, isWaiting, pickUp, useRounds } from '../../data/work.ts';
-import { go, press, toast } from '../../nav.ts';
+import { go, nearly, press, toast } from '../../nav.ts';
 import { useOpenApp } from '../../where.ts';
 import { AddLine, Avatar, Bar, Check, cx, Picture, Ring, TeamName } from '../../parts/basics.tsx';
 import { Cycles } from '../../parts/Cycles.tsx';
@@ -92,7 +92,7 @@ function Waiting() {
 function Shot({ ticket: t }: { ticket: Ticket }) {
   const rounds = useRounds(t.id);
   return (
-    <button type="button" className="shot" {...press(() => go(t.id))}>
+    <button type="button" className="shot" {...nearly(t.id)} {...press(() => go(t.id))}>
       <Picture round={coverOf(rounds)} phone={t.phone} />
       <span className="cap">
         <b className="one">{t.title}</b>
@@ -162,7 +162,7 @@ function ToPickUp() {
             <span className="check">
               <Ring stage={t.stage} size={18} />
             </span>
-            <button type="button" className="line" {...press(() => go(t.id))}>
+            <button type="button" className="line" {...nearly(t.id)} {...press(() => go(t.id))}>
               <span className="one grow">{t.title}</span>
               <TeamName id={t.from} />
               <Due ticket={t} />
