@@ -6,10 +6,11 @@ import { patch, useBasil, useLevel } from '../data/store.ts';
 import { addComment, chaptersOf, saidIn, type Chapter, type Post } from '../data/talk.ts';
 import { ago } from '../data/time.ts';
 import { addFeedback, feedbackOf, standingOf, useComments, useRounds } from '../data/work.ts';
-import { cx, Picture } from '../parts/basics.tsx';
+import { cx, IconButton, Picture } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Editable } from '../parts/text.tsx';
 import { Composer } from './Composer.tsx';
+import { fold, useAllFolded, useFolded } from './folds.ts';
 import { Message } from './Message.tsx';
 import { Outcome } from './Outcome.tsx';
 
@@ -30,6 +31,9 @@ export function useChapters(ticket: string): Chapter[] {
 /** Feedback that points at a spot on the design. Its place in this list is the number on its pin. */
 export const pinsOf = (posts: Post[] = []) => posts.filter((p) => p.feedback?.x != null);
 
+/** The whole panel, among what can be folded away. */
+const PANEL = 'conversation';
+
 interface Props {
   ticket: Ticket;
   /** The revision on show. */
@@ -45,26 +49,51 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
   const rounds = useRounds(t.id);
   const latest = open === rounds.at(-1);
   const scroll = useRef<HTMLDivElement>(null);
-  const said = saidIn(chapters.flatMap((c) => c.posts));
+  const posts = chapters.flatMap((c) => c.posts);
+  const said = saidIn(posts);
+  const away = useFolded(PANEL);
   // Like any conversation, it opens at its end.
   useLayoutEffect(() => {
-    const box = scroll.current!;
+    const box = scroll.current;
+    if (!box) return;
     if (latest) box.scrollTop = box.scrollHeight;
     else box.querySelector('.chapter.open')?.scrollIntoView({ block: 'start' });
-  }, [open?.id, latest, said]);
+  }, [open?.id, latest, said, away]);
   useLayoutEffect(() => {
     if (picked)
-      scroll.current!.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      scroll.current?.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [picked]);
+  if (away)
+    return (
+      <button type="button" className="talk away" title="Open the conversation" onClick={() => fold([PANEL], false)}>
+        <Symbol name="chat" size={19} />
+        <b>Conversation</b>
+        {said > 0 && <span className="mut">{said}</span>}
+      </button>
+    );
   return (
     <aside className="talk" aria-label="Conversation">
+      <header>
+        <b>Conversation</b>
+        {said > 0 && <span className="mut">{said}</span>}
+        <span className="grow" />
+        <FoldAll ids={posts.map((p) => p.id)} />
+        <IconButton icon="sidebar" size={18} label="Hide the conversation" onClick={() => fold([PANEL], true)} />
+      </header>
       <div className="talk-in" ref={scroll}>
         {chapters.map((c) =>
           c.round ? (
-            <section key={c.round.id} className={cx('chapter', c.round === open && 'open')}>
-              <ChapterHead ticket={t} chapter={c} n={rounds.indexOf(c.round) + 1} of={rounds.length} onOpen={() => onOpen(c.round!)} />
-              {c.round === open && <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />}
-            </section>
+            <Revision
+              key={c.round.id}
+              ticket={t}
+              chapter={c}
+              n={rounds.indexOf(c.round) + 1}
+              of={rounds.length}
+              isOpen={c.round === open}
+              onOpen={() => onOpen(c.round!)}
+              picked={picked}
+              onPick={onPick}
+            />
           ) : (
             <section key="before" className="chapter">
               <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />
@@ -79,24 +108,54 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
   );
 }
 
-function ChapterHead({
-  ticket: t,
-  chapter: c,
-  n,
-  of,
-  onOpen,
-}: {
-  ticket: Ticket;
+/** Every thread at once: down to one line each, or open again. */
+export function FoldAll({ ids }: { ids: string[] }) {
+  const all = useAllFolded(ids);
+  if (ids.length < 2) return null;
+  return (
+    <IconButton
+      icon={all ? 'unfold' : 'fold'}
+      size={18}
+      label={all ? 'Open every thread' : 'Fold every thread'}
+      onClick={() => fold(ids, !all)}
+    />
+  );
+}
+
+interface RevisionProps extends Pick<Props, 'ticket' | 'picked' | 'onPick'> {
   chapter: Chapter;
   n: number;
   of: number;
+  /** The one on show. Only its words are open, until you fold them away too. */
+  isOpen: boolean;
   onOpen: () => void;
-}) {
+}
+function Revision({ isOpen, onOpen, picked, onPick, ...rest }: RevisionProps) {
+  const id = rest.chapter.round!.id;
+  const folded = useFolded(id);
+  const open = isOpen && !folded;
+  const toggle = () => {
+    fold([id], open);
+    if (!open) onOpen();
+  };
+  return (
+    <section className={cx('chapter', open && 'open')}>
+      <ChapterHead {...rest} open={open} onClick={toggle} />
+      {open && <Talk ticket={rest.ticket} chapter={rest.chapter} picked={picked} onPick={onPick} />}
+    </section>
+  );
+}
+
+interface HeadProps extends Pick<RevisionProps, 'ticket' | 'chapter' | 'n' | 'of'> {
+  open: boolean;
+  onClick: () => void;
+}
+function ChapterHead({ ticket: t, chapter: c, n, of, open, onClick }: HeadProps) {
   const r = c.round!;
   const { state, words } = standingOf(r, n === of, feedbackOf(r.id));
   const count = saidIn(c.posts);
   return (
-    <button type="button" className={`chapter-head is-${state}`} onClick={onOpen}>
+    <button type="button" className={`chapter-head is-${state}`} aria-expanded={open} onClick={onClick}>
       <Picture round={r} phone={t.phone && !r.wide} />
       <span className="grow">
         <b className="one">

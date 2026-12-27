@@ -7,6 +7,7 @@ import { useComments } from '../data/work.ts';
 import { cx, HealthMark } from '../parts/basics.tsx';
 import { Composer } from './Composer.tsx';
 import { Message } from './Message.tsx';
+import { FoldAll } from './TicketThread.tsx';
 
 export function ProjectThread({ project }: { project: string }) {
   const comments = useComments(project);
@@ -19,7 +20,11 @@ export function ProjectThread({ project }: { project: string }) {
   };
   return (
     <section className="updates">
-      <h2>Updates</h2>
+      <header>
+        <h2>Updates</h2>
+        <span className="grow" />
+        <FoldAll ids={posts.map((p) => p.id)} />
+      </header>
       {posts.map((p) => (
         <Message key={p.id} post={p} onAnswer={(text) => addComment(project, text, { re: p.id })} />
       ))}

@@ -9,6 +9,7 @@ import { toast } from '../nav.ts';
 import { Avatar, cx, HealthMark, IconButton, plural } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Editable, GrowingText } from '../parts/text.tsx';
+import { fold, useFolded } from './folds.ts';
 import { QuickReactions, Reactions } from './Reactions.tsx';
 
 interface Props {
@@ -30,8 +31,10 @@ export function Message({ post: p, answer, pin, on, onPick, onAnswer }: Props) {
   const { first, name } = usePerson()(p.who);
   const [answering, setAnswering] = useState(false);
   const [all, setAll] = useState(false);
+  const folded = useFolded(p.id);
   const hidden = all ? 0 : Math.max(0, p.replies.length - SHOWN);
   const start = () => setAnswering(true);
+  if (folded && !on) return <Folded post={p} pin={pin} />;
   return (
     <article className={cx('msg', on && 'on')} data-id={p.id} onClick={onPick}>
       <Avatar who={p.who} size={answer ? 22 : 30} />
@@ -50,6 +53,13 @@ export function Message({ post: p, answer, pin, on, onPick, onAnswer }: Props) {
         <Reactions on={p.id} />
         {(p.replies.length > 0 || answering) && (
           <div className="answers">
+            <button
+              type="button"
+              className="spine"
+              title="Fold this thread"
+              aria-label="Fold this thread"
+              onClick={(e) => (e.stopPropagation(), fold([p.id], true))}
+            />
             {hidden > 0 && (
               <button type="button" className="ghost" onClick={() => setAll(true)}>
                 Show {plural(hidden, 'earlier reply', 'earlier replies')}
@@ -73,6 +83,27 @@ export function Message({ post: p, answer, pin, on, onPick, onAnswer }: Props) {
   );
 }
 
+/** A thread as one line: who started it, how it began, and how it ended. */
+function Folded({ post: p, pin }: { post: Post; pin?: number }) {
+  const { first } = usePerson()(p.who);
+  const f = p.feedback;
+  return (
+    <button type="button" className="msg folded" data-id={p.id} title="Open this thread" onClick={() => fold([p.id], false)}>
+      <Avatar who={p.who} size={22} />
+      <b>{first}</b>
+      <span className="mut one">{p.text}</span>
+      {!!pin && <span className="pin still">{pin}</span>}
+      {f && (
+        <i
+          className={cx('end', f.ok == null ? 'wants' : f.ok && 'yes')}
+          title={f.ok == null ? 'Needs a change' : f.ok ? 'Changed' : 'Kept'}
+        />
+      )}
+      {p.replies.length > 0 && <span className="mut more">{plural(p.replies.length, 'reply', 'replies')}</span>}
+    </button>
+  );
+}
+
 /** What you can do with it. Shown while you point at it. */
 function Over({ post, onReply }: { post: Post; onReply?: () => void }) {
   const mayRemove = useBasil((s) => s.me === post.who || s.admin);
@@ -81,6 +112,7 @@ function Over({ post, onReply }: { post: Post; onReply?: () => void }) {
     <div className="over" onClick={(e) => e.stopPropagation()}>
       <QuickReactions on={post.id} />
       {onReply && <IconButton icon="reply" size={17} label="Reply" onClick={onReply} />}
+      {onReply && <IconButton icon="fold" size={17} label="Fold this thread" onClick={() => fold([post.id], true)} />}
       {mayRemove && <IconButton icon="trash" size={16} label="Delete" onClick={remove} />}
     </div>
   );
