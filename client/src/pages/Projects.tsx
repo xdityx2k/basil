@@ -1,14 +1,16 @@
 // The Projects app: every project with how far along it is, who on the team has what, and what was decided.
+import { useState } from 'react';
 import type { Project, Ticket } from '../../../shared/model.ts';
-import { isDesigner, usePerson } from '../data/people.ts';
+import { isDesigner } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
-import { dayMonth, span } from '../data/time.ts';
-import { coverOf, isActive, roundsOf, stageSince, useGoing, useProject } from '../data/work.ts';
+import { dayMonth } from '../data/time.ts';
+import { coverOf, roundsOf, useGoing, useProject } from '../data/work.ts';
 import { compose, go, press, useRoute } from '../nav.ts';
-import { Avatar, Avatars, Bar, cx, HealthMark, Picture, Progress, ProjectMark, Ring, Segments } from '../parts/basics.tsx';
+import { Avatars, Bar, cx, HealthMark, Picture, Progress, ProjectMark, Segments } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { DecisionLog } from './Decisions.tsx';
 import { ProjectPage } from './Project.tsx';
+import { byStage, TeamMap, type Column } from './TeamMap.tsx';
 
 type View = 'projects' | 'team' | 'decisions';
 const VIEWS: { id: View; name: string }[] = [
@@ -80,33 +82,44 @@ function ProjectTile({ project: p, tickets }: { project: Project; tickets: Ticke
   );
 }
 
-/** What everyone is working on, and for how long. It shows where the work is, not how much anyone does. */
+type Side = 'project' | 'stage';
+const SIDES: { id: Side; name: string }[] = [
+  { id: 'project', name: 'By project' },
+  { id: 'stage', name: 'By status' },
+];
+/** Everyone's work on one map. */
 function Team() {
+  const [side, setSide] = useState<Side>('project');
   const people = useBasil((s) => s.people);
-  const person = usePerson();
-  const active = Map.groupBy(useBasil((s) => s.tickets).filter(isActive), (t) => person(t.who).id);
-  const ids = [...new Set([...people.filter(isDesigner).map((p) => p.id), ...active.keys()])];
+  const tickets = useBasil((s) => s.tickets);
+  const projects = useBasil((s) => s.projects).filter((p) => !p.done);
+  const going = useGoing();
+  const byProject = projects.map((p): Column => {
+    const health = going(p)?.health;
+    return {
+      id: p.id,
+      has: (t) => t.project === p.id,
+      team: p.team,
+      title: (
+        <button type="button" {...press(() => go(`projects/${p.id}`))}>
+          <span className="row">
+            <ProjectMark project={p} />
+            <b className="one">{p.name}</b>
+          </span>
+          <span className="row mut">
+            {health && <HealthMark health={health} />}
+            {p.due && `By ${dayMonth(p.due)}`}
+          </span>
+        </button>
+      ),
+    };
+  });
+  const isLoose = (t: Ticket) => !projects.some((p) => p.id === t.project);
+  if (tickets.some((t) => t.stage !== 'done' && isLoose(t))) byProject.push({ id: '', has: isLoose, title: <b>No project</b> });
   return (
-    <div className="page team">
-      {ids.map((id) => (
-        <section key={id}>
-          <header>
-            <Avatar who={id} size={32} />
-            <h2>{person(id).name}</h2>
-          </header>
-          <ul>
-            {active.get(id)?.map((t) => (
-              <li key={t.id}>
-                <button type="button" className="line" {...press(() => go(t.id))}>
-                  <Ring stage={t.stage} />
-                  <span className="one grow">{t.title}</span>
-                  <span className="mut nw">{span(stageSince(t))}</span>
-                </button>
-              </li>
-            )) ?? <li className="mut none-yet">Free right now</li>}
-          </ul>
-        </section>
-      ))}
+    <div className="page wide team">
+      <Segments label="Along the top" value={side} options={SIDES} onChange={setSide} />
+      <TeamMap tickets={tickets} people={people.filter(isDesigner).map((p) => p.id)} columns={side === 'project' ? byProject : byStage} />
     </div>
   );
 }

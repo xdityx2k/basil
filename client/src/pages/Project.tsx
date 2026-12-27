@@ -14,6 +14,7 @@ import { PeoplePicker } from '../parts/pickers.tsx';
 import { SprintSheet } from '../parts/SprintSheet.tsx';
 import { Editable } from '../parts/text.tsx';
 import { ProjectThread } from '../thread/ProjectThread.tsx';
+import { byStage, TeamMap } from './TeamMap.tsx';
 import { Line } from './Tickets.tsx';
 
 const COLOURS = [1, 2, 3, 4, 5, 6, 7];
@@ -101,6 +102,14 @@ export function ProjectPage({ project: p }: { project: Project }) {
               onSave={(about) => save({ about })}
             />
           </fieldset>
+          {tickets.some(isActive) && (
+            <section className="batch">
+              <header>
+                <h2>Who’s on it</h2>
+              </header>
+              <TeamMap tickets={tickets} people={p.team} columns={byStage.filter((c) => tickets.some(c.has))} />
+            </section>
+          )}
           {sprints.map((s) => (
             <SprintSection key={s.id} sprint={s} tickets={tickets.filter((t) => t.sprint === s.id)} mayChange={mayChange} />
           ))}

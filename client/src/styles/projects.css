@@ -80,26 +80,144 @@ fieldset:disabled .chip {
 .batch .empty {
   padding: 10px 0;
 }
+/* who works on what, with whom */
 .page.team {
+  max-width: 1360px;
+  padding-inline: 28px;
+}
+.page.team > .seg {
+  margin: 0 0 14px 4px;
+}
+.map-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.map-row {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
-  gap: 34px 48px;
-  align-items: start;
+  grid-template-columns: 158px repeat(var(--columns), minmax(158px, 1fr));
+  gap: 6px;
+  min-width: min-content;
+  padding: 8px 0;
+  transition: opacity 0.2s;
 }
-.page.team > section {
-  margin: 0;
+.map-row + .map-row:not(.map-top) {
+  box-shadow: inset 0 1px 0 var(--line);
 }
-.team header {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin-bottom: 6px;
+.map-row.far {
+  opacity: 0.28;
 }
-.team .line {
-  height: 40px;
+.map-top {
+  padding: 0 0 8px;
+}
+.map-top .row {
+  gap: 8px;
+}
+.map-top > div {
+  padding: 0 10px;
+}
+.map-top button {
+  display: grid;
+  gap: 2px;
   width: calc(100% + 20px);
   margin: 0 -10px;
+  padding: 7px 10px;
+  border-radius: 12px;
 }
-.team .none-yet {
-  padding: 8px 0;
+.map-top button:hover {
+  background: var(--fill);
+}
+.map-top .mut {
+  font-size: 13px;
+}
+.map-who {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 12px;
+  min-height: 60px;
+  padding-inline-start: 4px;
+  background: var(--bg);
+}
+.map-who b {
+  display: block;
+  font-size: 15px;
+}
+.map-who .mut {
+  font-size: 13px;
+}
+.map-with {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.map-cell > .mut {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border-radius: 14px;
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.map-tile {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  min-height: 60px;
+  padding: 8px 10px 8px 13px;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--c, #8e8e93) 13%, var(--bg));
+  transition:
+    background 0.12s,
+    transform 0.2s var(--pop-in);
+}
+.map-tile:hover {
+  background: color-mix(in oklab, var(--c, #8e8e93) 21%, var(--bg));
+}
+.map-tile:active {
+  transform: scale(0.98);
+}
+.map-tile .row {
+  gap: 6px;
+  min-height: 18px;
+}
+.who-map .avs .av + .av {
+  margin-inline-start: -4px;
+}
+.map-tile .mut {
+  font-size: 12.5px;
+}
+.map-project {
+  display: none;
+}
+@container space (max-width: 700px) {
+  .map-row {
+    display: block;
+    padding: 14px 0;
+  }
+  .map-top {
+    display: none;
+  }
+  .map-who {
+    min-height: 44px;
+    margin-bottom: 8px;
+  }
+  .map-cell:not(:has(.map-tile)) {
+    display: none;
+  }
+  .map-cell {
+    margin-top: 6px;
+  }
+  .map-project {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
 }
