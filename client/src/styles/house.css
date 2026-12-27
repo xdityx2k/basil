@@ -355,6 +355,13 @@
   pointer-events: none;
   animation: hint 6s ease 0.6s both;
 }
+/* In a low window the roof reaches up to it. */
+@media (max-height: 760px) and (min-width: 821px) {
+  .house-full .hint {
+    right: 84px;
+    text-align: end;
+  }
+}
 @keyframes hint {
   0%,
   100% {
