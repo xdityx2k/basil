@@ -122,12 +122,9 @@
 .stars {
   inset: 0 0 45%;
   background:
-    radial-gradient(1.4px 1.4px at 12% 22%, #fff, transparent),
-    radial-gradient(1px 1px at 28% 64%, #fff, transparent),
-    radial-gradient(1.6px 1.6px at 41% 14%, #cfe0ff, transparent),
-    radial-gradient(1px 1px at 63% 48%, #fff, transparent),
-    radial-gradient(1.3px 1.3px at 78% 20%, #ffeccc, transparent),
-    radial-gradient(1px 1px at 91% 70%, #fff, transparent);
+    radial-gradient(1.4px 1.4px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 28% 64%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 41% 14%, #cfe0ff, transparent), radial-gradient(1px 1px at 63% 48%, #fff, transparent),
+    radial-gradient(1.3px 1.3px at 78% 20%, #ffeccc, transparent), radial-gradient(1px 1px at 91% 70%, #fff, transparent);
   background-size: 260px 200px;
 }
 /* A cloud is a few soft circles, so nothing has to be blurred while it drifts. */

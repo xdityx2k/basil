@@ -133,6 +133,7 @@ const pet = shape({
   at: str(40),
   born: str(40),
   meals: list(shape({ id, what: str(300), size, at: str(40) }), 60),
+  home: bool,
 });
 const widget = shape({ id, size: one('s', 'm', 'l'), x: num, y: num });
 const stage = one(...STAGES.map((s) => s.id));

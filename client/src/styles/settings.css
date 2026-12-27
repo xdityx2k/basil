@@ -49,67 +49,169 @@
 .ba.both .pic:first-child {
   opacity: 0.55;
 }
+/* Settings: names on the left, what you choose on the right, and hairlines between them. */
+.split.prefs {
+  grid-template-columns: 236px minmax(0, 1fr);
+}
+.prefs .side {
+  background: none;
+}
+.prefs .side h3 {
+  padding: 20px 12px 6px;
+}
+.prefs .side .sn + .sn {
+  margin-top: 1px;
+}
+.prefs .side .sn {
+  height: 36px;
+  font-weight: 450;
+  border-radius: 10px;
+}
+.prefs .side .sn.on {
+  background: var(--fill2);
+  font-weight: 550;
+}
 .set {
-  max-width: 680px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: 12px 32px 80px;
-  display: grid;
-  gap: 18px;
-  justify-items: start;
+  padding: 0 40px 90px;
+  animation: veil 0.16s;
 }
-.set > * {
-  width: 100%;
+.set > h1 + .opts {
+  margin-top: 26px;
 }
-.set > .btn {
-  width: auto;
+.set > h1 {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
-.set section {
-  display: grid;
-  gap: 12px;
+.opts {
+  margin-top: 34px;
 }
-.set section + section {
-  margin-top: 22px;
+.opts > header {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-bottom: 12px;
 }
-.group {
-  border-radius: 18px;
-  background: var(--fill);
-  padding: 2px 16px;
+.opts > header h2 {
+  font-size: 16px;
+  letter-spacing: -0.016em;
 }
-.group > div {
+.opts > header p {
+  max-width: 62ch;
+  margin-top: 2px;
+}
+.opt,
+.members li {
   display: flex;
   align-items: center;
-  gap: 13px;
-  min-height: 64px;
-  padding: 9px 0;
-}
-.group > div + div {
+  gap: 14px;
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 0;
   box-shadow: 0 -1px 0 var(--line);
 }
-.group.thin > div {
-  min-height: 44px;
-  padding: 0;
-}
-.group .grow {
+.opt > .grow {
   display: grid;
+  gap: 1px;
 }
-.group .off {
-  opacity: 0.55;
+.opt b {
+  font-weight: 500;
 }
-.group .chip {
-  background: var(--pop);
+.opt .mut {
+  font-size: 13px;
 }
-.group .btn {
-  background: var(--pop);
+.opt > .grow > .mut {
+  max-width: 58ch;
 }
-.ag {
-  flex-wrap: wrap;
+.opt.tall {
+  display: block;
+  padding: 16px 0 20px;
 }
+.opt.tall > .grow + * {
+  margin-top: 14px;
+}
+.opt.tall > .grow > b > .row {
+  gap: 14px;
+}
+.opt.tall .row .mut {
+  display: block;
+  font-weight: 400;
+}
+.opt > .inp {
+  width: 260px;
+}
+.opt > .inp:read-only {
+  background: none;
+  box-shadow: none;
+  text-align: end;
+  color: var(--mut);
+}
+.opt .meter {
+  width: 120px;
+}
+button.opt {
+  position: relative;
+}
+button.opt:not(:disabled):hover {
+  background: var(--fill);
+  box-shadow:
+    0 -1px 0 var(--line),
+    -12px 0 0 var(--fill),
+    12px 0 0 var(--fill);
+}
+.opt .four {
+  max-width: 480px;
+}
+.two-in {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+}
+.keys {
+  display: flex;
+  gap: 4px;
+}
+.keys kbd {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 28px;
+  text-align: center;
+  background: var(--fill);
+}
+/* On, or not. The dot says it before the word does. */
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--mut);
+}
+.state::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: light-dark(#c4c4c9, #5d5d63);
+}
+.state.on {
+  color: var(--ink);
+}
+.state.on::before {
+  background: var(--good);
+}
+
 .perm {
-  flex-basis: 100%;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 18px;
-  padding-inline-start: 53px;
+  padding-inline-start: 50px;
 }
 .perm label {
   display: flex;
@@ -123,37 +225,6 @@
   height: 16px;
   margin: 0;
   accent-color: var(--ink);
-}
-.stack {
-  display: grid;
-  gap: 10px;
-  justify-items: start;
-}
-
-.side .you {
-  height: 60px;
-  margin-bottom: 8px;
-}
-.you > span:last-child {
-  display: grid;
-}
-.you .mut {
-  font-size: 13px;
-  font-weight: 400;
-}
-.tabgroup {
-  display: grid;
-  gap: 1px;
-  padding: 7px 0;
-}
-.tile {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 7.5px;
-  color: #fff;
-  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
 }
 .looks {
   display: flex;

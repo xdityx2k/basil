@@ -2,8 +2,9 @@
 import type { ReactNode } from 'react';
 import type { Ticket } from '../../../../shared/model.ts';
 import { useHour } from '../../data/clock.ts';
+import { HOME_PARTS, showPart, useHidden, type HomePart } from '../../data/home.ts';
 import { usePerson } from '../../data/people.ts';
-import { get, put, useBasil, useLevel } from '../../data/store.ts';
+import { get, useBasil, useLevel } from '../../data/store.ts';
 import { finish, useTodos, type Todo } from '../../data/todo.ts';
 import { addTask, coverOf, isWaiting, pickUp, useRounds } from '../../data/work.ts';
 import { go, press, toast } from '../../nav.ts';
@@ -21,20 +22,11 @@ const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 const COVERS = 3;
 const LINES = 7;
 
-const EXTRAS = [
-  { id: 'house', name: 'Pet’s house and weather' },
-  { id: 'music', name: 'Record player' },
-  { id: 'toss', name: 'Paper toss' },
-  { id: 'pet', name: 'Your pet, walking around' },
-];
-const NONE: string[] = [];
-const useHidden = () => useBasil((s) => s.prefs.find((p) => p.id === 'home')?.shut ?? NONE);
-
 export function Home() {
   const on = useOpenApp() === 'home';
   const hidden = useHidden();
   const today = new Date(useHour()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  const shows = (id: string) => !hidden.includes(id);
+  const shows = (id: HomePart) => !hidden.includes(id);
   const mayAsk = useLevel('tickets') > 0;
   return (
     <>
@@ -42,7 +34,7 @@ export function Home() {
         <WhatShows hidden={hidden} />
       </Bar>
       <div className="body">
-        <div className={cx('home', !EXTRAS.some((x) => x.id !== 'pet' && shows(x.id)) && 'alone')}>
+        <div className={cx('home', !HOME_PARTS.some((x) => x.id !== 'pet' && shows(x.id)) && 'alone')}>
           <div className="home-main">
             {mayAsk && <Waiting />}
             <UpNext />
@@ -63,14 +55,8 @@ const WhatShows = ({ hidden }: { hidden: string[] }) => (
   <Menu className="ib" label="What shows here" end button={<Symbol name="widgets" />}>
     {() => (
       <ul>
-        {EXTRAS.map((x) => (
-          <MenuItem
-            key={x.id}
-            on={!hidden.includes(x.id)}
-            onClick={() =>
-              put('prefs', { id: 'home', shut: hidden.includes(x.id) ? hidden.filter((id) => id !== x.id) : [...hidden, x.id] })
-            }
-          >
+        {HOME_PARTS.map((x) => (
+          <MenuItem key={x.id} on={!hidden.includes(x.id)} onClick={() => showPart(x.id, hidden.includes(x.id))}>
             {x.name}
           </MenuItem>
         ))}

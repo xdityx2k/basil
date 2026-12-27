@@ -1,8 +1,18 @@
-// Choosing a pet, on the home screen the first time and from the pet itself after that.
+// Choosing a pet, in its house the first time, and from the pet itself or the settings after that.
 import { useState, type FormEvent } from 'react';
 import { PETS, type PetKind } from '../../../shared/model.ts';
 import { adopt, usePet } from '../data/pet.ts';
 import { PET_KINDS } from './kinds.ts';
+
+export const WhichPet = ({ value, onChange }: { value: PetKind; onChange: (kind: PetKind) => void }) => (
+  <div className="four" role="radiogroup" aria-label="Which pet">
+    {PETS.map((k) => (
+      <button type="button" key={k} role="radio" aria-checked={k === value} aria-label={PET_KINDS[k].name} onClick={() => onChange(k)}>
+        <img src={`pets/${k}.webp`} alt="" draggable={false} />
+      </button>
+    ))}
+  </div>
+);
 
 export function Adopt({ onDone }: { onDone?: () => void }) {
   const old = usePet();
@@ -15,13 +25,7 @@ export function Adopt({ onDone }: { onDone?: () => void }) {
   };
   return (
     <form className="adopt" onSubmit={save}>
-      <div className="four" role="radiogroup" aria-label="Which pet">
-        {PETS.map((k) => (
-          <button type="button" key={k} role="radio" aria-checked={k === kind} aria-label={PET_KINDS[k].name} onClick={() => setKind(k)}>
-            <img src={`pets/${k}.webp`} alt="" draggable={false} />
-          </button>
-        ))}
-      </div>
+      <WhichPet value={kind} onChange={setKind} />
       <div className="row">
         <input
           className="inp grow"

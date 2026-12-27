@@ -1,18 +1,86 @@
-/* access */
-.person {
+/* who is on the team */
+.members {
+  margin: 0;
+}
+.members li > .grow {
+  display: grid;
+}
+.members b {
+  font-weight: 500;
+}
+.members .mut {
+  font-size: 13px;
+  font-weight: 400;
+}
+.members li > :nth-child(3) {
+  width: 142px;
+}
+.members li > :nth-child(4) {
+  width: 148px;
+}
+.members .chip {
+  margin-inline-start: -11px;
+  box-shadow: none;
+}
+.members .chip:hover,
+.members .chip[aria-expanded='true'] {
+  background: var(--fill);
+}
+.members .off {
+  opacity: 0.55;
+}
+.lookup {
   display: flex;
   align-items: center;
-  gap: 13px;
-  width: 100%;
-  min-height: 64px;
-  color: inherit;
+  gap: 7px;
+  width: 190px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  color: var(--mut);
+  background: var(--fill);
 }
-.person + .person {
+.lookup input {
+  color: var(--ink);
+}
+.kinds {
+  width: 100%;
+  border-collapse: collapse;
+}
+.kinds :is(th, td) {
+  height: 58px;
+  padding: 8px 10px;
+  text-align: center;
+  font-weight: 400;
   box-shadow: 0 -1px 0 var(--line);
 }
-.person:disabled {
-  cursor: default;
+.kinds thead :is(th, td) {
+  height: 36px;
+  font-weight: 550;
+  box-shadow: none;
 }
+.kinds th[scope='row'] {
+  padding-inline-start: 0;
+  text-align: start;
+  font-weight: 500;
+}
+.kinds .mut {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.kinds .level-0 {
+  color: light-dark(#a5a5aa, #6d6d72);
+}
+.kinds .level-1 {
+  color: var(--mut);
+}
+.kinds .level-2 {
+  font-weight: 550;
+}
+
+/* access */
 .sheet.who {
   width: min(640px, 100%);
 }
@@ -56,30 +124,6 @@
 }
 
 /* inviting */
-.invite {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  padding: 26px 24px 28px;
-  border-radius: 22px;
-  background: var(--fill);
-  text-align: center;
-}
-.invite .avs .av {
-  box-shadow: 0 0 0 3px var(--fill);
-}
-.invite h2 {
-  margin-top: 10px;
-  font-size: 22px;
-  letter-spacing: -0.024em;
-}
-.invite p {
-  max-width: 46ch;
-  text-wrap: balance;
-}
-.invite .btn {
-  margin-top: 12px;
-}
 .steps {
   display: grid;
   gap: 20px;

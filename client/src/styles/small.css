@@ -296,6 +296,17 @@
   .set {
     padding: 6px 18px 60px;
   }
+  .split.prefs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prefs .side .sn {
+    height: 46px;
+    font-size: 16px;
+  }
+  /* The app is its list here, and nothing in it is open yet. */
+  .prefs:not(.open) .sn.on {
+    background: none;
+  }
   .corner,
   .sidebar-on .corner {
     display: inline-flex;
@@ -396,6 +407,55 @@
 
 /* On a phone an app's own controls get a row of their own, under its name and what is always there. */
 @media (max-width: 620px) {
+  .opt:not(.tall):has(> .inp, > .seg, > .place-form) {
+    flex-wrap: wrap;
+  }
+  .opt:has(> .inp, > .seg, > .place-form) > .grow {
+    flex: 1 0 100%;
+  }
+  .opt > .inp {
+    width: 100%;
+    text-align: start !important;
+  }
+  .two-in {
+    grid-template-columns: 1fr;
+  }
+  .looks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .looks button {
+    justify-items: stretch;
+    text-align: center;
+  }
+  .mock {
+    width: auto;
+    height: 74px;
+  }
+  .opts > header {
+    flex-wrap: wrap;
+  }
+  .opts > header > .grow {
+    flex: 1 0 100%;
+  }
+  .lookup {
+    flex: 1;
+  }
+  .members li {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .members li > .grow {
+    flex: 1 0 60%;
+  }
+  .members li > :nth-child(3) {
+    margin-inline-start: 50px;
+  }
+  .kinds {
+    display: block;
+    overflow-x: auto;
+  }
   .bar:has(> .seg):not(:has(> .back)) {
     flex-wrap: wrap;
     height: auto;
