@@ -71,7 +71,6 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
               {(isDesigner || !!t.project || !!t.sprint) && (
                 <PlacePicker value={{ project: t.project ?? '', sprint: t.sprint ?? '' }} disabled={!isDesigner} onChange={save} />
               )}
-              {t.from && t.from !== 'design' && <TeamPicker value={t.from} onChange={(from) => save({ from })} />}
               <button type="button" className="ghost" aria-expanded={more} onClick={() => setMore(!more)}>
                 {more ? 'Less' : 'More'}
               </button>

@@ -2,10 +2,11 @@
 .split {
   flex: 1;
   display: grid;
-  grid-template-columns: 288px minmax(0, 1fr);
+  grid-template-columns: min(var(--w-settings, 288px), 45%) minmax(0, 1fr);
   min-height: 0;
 }
 .side {
+  position: relative;
   background: var(--side);
   display: flex;
   flex-direction: column;
@@ -20,7 +21,9 @@
 .side h3 {
   padding: 14px 12px 6px;
 }
+/* What is in it goes by how wide the pane is, and not by the window. */
 .pane {
+  container: space / inline-size;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -100,4 +103,40 @@
 }
 .turn .row {
   margin-top: 8px;
+}
+
+/* The edge you drag to change a width. You see it when you are near it. */
+.divider {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: 11px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.divider.end {
+  right: -6px;
+}
+.divider.start {
+  left: -6px;
+}
+.divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 4px;
+  border-radius: 2px;
+  background: var(--blue);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.divider:hover::after {
+  opacity: 0.45;
+  transition-delay: 0.12s;
+}
+.divider:is(:active, :focus-visible)::after {
+  opacity: 1;
+}
+.divider:focus-visible {
+  outline: none;
 }

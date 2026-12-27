@@ -1,12 +1,12 @@
 // The record player on its own: everything on it can be touched, the crate is beside it, and the room takes the colours of the cover.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { play, putAway, setRoom, setVolume, step, toggle, useDeck, type DiscId, type RoomId } from '../../data/music.ts';
+import { ALBUMS, albumOf, lengthOf } from '../../data/library.ts';
+import { play, putAway, setRoom, setVolume, step, toggle, useDeck, type RoomId } from '../../data/music.ts';
 import { useBasil } from '../../data/store.ts';
 import { leaveFull } from '../../nav.ts';
 import { cx, IconButton } from '../../parts/basics.tsx';
 import { Symbol, type SymbolName } from '../../parts/icons.tsx';
-import { Controls } from './Player.tsx';
-import { DISCS, discOf, SPOTIFY_COVER } from './records.tsx';
+import { Controls, Cover, Label } from './Player.tsx';
 import { useSpotify } from './spotify.ts';
 import { Turntable } from './Turntable.tsx';
 
@@ -17,101 +17,149 @@ const ROOMS: { id: RoomId; name: string; icon: SymbolName }[] = [
 ];
 const SPOTIFY_ROOM = ['#0a2213', '#1c8a48'];
 
+const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+
 export default function PlayerFull() {
-  const { disc: id, spinning, down, volume, room, loading } = useDeck();
+  const { album: id, song, spinning, down, volume, room, loading } = useDeck();
   const [isSpotify, setIsSpotify] = useState(false);
   const service = useBasil((s) => s.backend.spotify);
   const spotify = useSpotify(service, isSpotify);
-  const disc = discOf(id);
-  const [far, near] = isSpotify ? SPOTIFY_ROOM : disc.room;
+  const album = albumOf(id);
+  const [far, near] = isSpotify ? SPOTIFY_ROOM : album.room;
   useKeys();
   const { track } = spotify;
   const canSteer = !!service?.steer;
-  const put = (d: DiscId) => {
+  const put = (a: string) => {
     setIsSpotify(false);
-    play(d);
+    play(a);
   };
   const toSpotify = () => {
     putAway();
     setIsSpotify(true);
   };
   const crate = useCrate(put);
+  const theirs = track?.cover ? <img src={track.cover} alt="" /> : <SpotifySleeve />;
   return (
     <div className={cx('player-full', crate.dragged && 'dragging')} style={{ '--far': far, '--near': near } as CSSProperties}>
       <div className="stage">
         <Turntable
           live
-          label={isSpotify ? track?.cover ? <img src={track.cover} alt="" /> : SPOTIFY_COVER : disc.cover}
+          cover={isSpotify ? theirs : <Cover id={id} />}
+          label={isSpotify ? theirs : <Label id={id} />}
           other={isSpotify ? { on: !!track?.playing } : undefined}
         />
         <div className="mix">
-          <div className="playing">
-            <span className="grow">
-              <b className="one">{isSpotify ? (track?.name ?? 'Spotify') : disc.name}</b>
-              <span className="mut one">
-                {isSpotify
-                  ? (track?.by ?? (service ? 'Nothing is playing' : 'Not connected yet'))
-                  : loading
-                    ? 'Taking it out of its sleeve'
-                    : disc.about}
-              </span>
-            </span>
-            {!isSpotify && <Controls on={spinning && down} onPlay={toggle} onStep={step} />}
-            {isSpotify && canSteer && (
-              <Controls
-                on={!!track?.playing}
-                onPlay={() => void spotify.run(track?.playing ? 'pause' : 'play')}
-                onStep={(n) => void spotify.run(n < 0 ? 'previous' : 'next')}
-              />
-            )}
-            {isSpotify && !canSteer && track?.url && <Open url={track.url} />}
-          </div>
+          <header>
+            <p className="mut">{isSpotify ? 'From' : album.kind}</p>
+            <h2>{isSpotify ? 'Spotify' : album.name}</h2>
+            <p className="mut">{isSpotify ? (service ? 'Whatever you play there' : 'Not connected yet') : album.by}</p>
+          </header>
           {isSpotify ? (
-            <SpotifyFinder {...spotify} />
+            <>
+              <div className="playing">
+                <span className="grow">
+                  <b className="one">{track?.name ?? 'Nothing is playing'}</b>
+                  <span className="mut one">{track?.by}</span>
+                </span>
+                {canSteer && (
+                  <Controls
+                    on={!!track?.playing}
+                    onPlay={() => void spotify.run(track?.playing ? 'pause' : 'play')}
+                    onStep={(n) => void spotify.run(n < 0 ? 'previous' : 'next')}
+                  />
+                )}
+                {!canSteer && track?.url && <Open url={track.url} />}
+              </div>
+              <SpotifyFinder {...spotify} />
+            </>
           ) : (
             <>
+              <ol className="songs">
+                {album.songs.map((s, i) => (
+                  <li key={s.id}>
+                    <button type="button" className={cx(i === song && down && 'on')} onClick={() => play(id, i)}>
+                      <span className="num">{i === song && down ? <Bars on={spinning && !loading} /> : i + 1}</span>
+                      <span className="grow one">
+                        {s.name}
+                        {s.by && <span className="mut"> {s.by}</span>}
+                      </span>
+                      <span className="mut num">{minutes(lengthOf(s))}</span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+              <div className="playing steer">
+                <Controls on={spinning && down} onPlay={toggle} onStep={step} />
+              </div>
               <Slider name="Volume" icon="volume" value={volume} onChange={setVolume} />
-              <h3>In the room</h3>
-              {ROOMS.map((r) => (
-                <Slider key={r.id} name={r.name} icon={r.icon} value={room[r.id]} onChange={(v) => setRoom(r.id, v)} />
-              ))}
-              <p className="mut">Drag the record to scratch it, or the needle to anywhere on it.</p>
+              <div className="rooms">
+                {ROOMS.map((r) => (
+                  <Slider key={r.id} name={r.name} icon={r.icon} value={room[r.id]} onChange={(v) => setRoom(r.id, v)} />
+                ))}
+              </div>
             </>
           )}
         </div>
       </div>
       <ul className="crate">
-        {DISCS.map((d) => (
-          <li key={d.id}>
+        {ALBUMS.map((a) => (
+          <li key={a.id}>
             <button
               type="button"
-              className={cx('sleeve', !isSpotify && d.id === id && 'on', crate.dragged === d.id && 'gone')}
-              aria-label={`Play ${d.name}`}
-              {...crate.grip(d.id)}
+              className={cx('sleeve', !isSpotify && a.id === id && 'on', crate.dragged === a.id && 'gone')}
+              aria-label={`Play ${a.name}, ${a.kind}`}
+              {...crate.grip(a.id)}
             >
               <i className="vinyl" />
-              <span>{d.cover}</span>
+              <span>
+                <Cover id={a.id} small />
+              </span>
             </button>
-            <span className="one">{d.name}</span>
+            <span className="one">{a.kind}</span>
           </li>
         ))}
         <li>
           <button type="button" className={cx('sleeve', isSpotify && 'on')} aria-label="Spotify" onClick={toSpotify}>
             <i className="vinyl" />
-            <span>{SPOTIFY_COVER}</span>
+            <span>
+              <SpotifySleeve />
+            </span>
           </button>
           <span className="one">Spotify</span>
         </li>
       </ul>
       {crate.dragged && (
         <span className="flying" ref={crate.flying}>
-          {discOf(crate.dragged).cover}
+          <Cover id={crate.dragged} small />
         </span>
       )}
       <IconButton icon="x" className="leave" label="Close" onClick={leaveFull} />
     </div>
   );
 }
+
+const SpotifySleeve = () => (
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <rect width="100" height="100" fill="#1ed760" />
+    {[0, 1, 2].map((i) => (
+      <path
+        key={i}
+        d={`M${24 + i * 3.5} ${39 + i * 14}q${27 - i * 3} ${-10 + i * 1.5} ${52 - i * 7} ${4 - i * 0.4}`}
+        fill="none"
+        stroke="#0b2b16"
+        strokeWidth={8 - i * 1.2}
+        strokeLinecap="round"
+      />
+    ))}
+  </svg>
+);
+const Bars = ({ on }: { on: boolean }) => (
+  <i className={cx('bars', on && 'on')} aria-label="Playing">
+    <i />
+    <i />
+    <i />
+  </i>
+);
 
 const Slider = ({ name, icon, value, onChange }: { name: string; icon: SymbolName; value: number; onChange: (v: number) => void }) => (
   <label className={cx('slide', !value && 'off')} style={{ '--at': value } as CSSProperties}>
@@ -137,12 +185,12 @@ function useKeys() {
 
 const DRAG = 6;
 /** Records can be clicked, or taken out of the crate and dropped on the player. */
-function useCrate(put: (d: DiscId) => void) {
-  const [dragged, setDragged] = useState<DiscId>();
+function useCrate(put: (d: string) => void) {
+  const [dragged, setDragged] = useState<string>();
   const flying = useRef<HTMLSpanElement>(null);
   const from = useRef<{ x: number; y: number } | null>(null);
   const move = (e: PointerEvent) => flying.current && (flying.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`);
-  const grip = (id: DiscId) => ({
+  const grip = (id: string) => ({
     onPointerDown(e: PointerEvent<HTMLElement>) {
       if (e.button) return;
       from.current = { x: e.clientX, y: e.clientY };

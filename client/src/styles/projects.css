@@ -90,11 +90,12 @@ fieldset:disabled .chip {
 }
 .map-scroll {
   overflow-x: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fill2) transparent;
 }
 .map-row {
   display: grid;
-  grid-template-columns: 158px repeat(var(--columns), minmax(158px, 1fr));
+  grid-template-columns: clamp(126px, 17cqw, 158px) repeat(var(--columns), var(--w-map, minmax(clamp(112px, 13.4cqw, 158px), 1fr)));
   gap: 6px;
   min-width: min-content;
   padding: 8px 0;
@@ -113,6 +114,7 @@ fieldset:disabled .chip {
   gap: 8px;
 }
 .map-top > div {
+  position: relative;
   padding: 0 10px;
 }
 .map-top button {

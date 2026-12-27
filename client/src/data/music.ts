@@ -1,25 +1,11 @@
 // The record player's engine: a platter that is heavy, a needle, and a hand that can hold the record. What you hear is always the
 // record at the speed it really turns, so it starts, stops and scratches the way a record does.
 import { create } from 'zustand';
+import { ALBUMS, albumOf, lengthOf, type Song } from './library.ts';
 
-export type DiscId = 'sunday' | 'chai' | 'rooftop' | 'keys' | 'monsoon' | 'nightbus' | 'planes' | 'bluehour';
 export type RoomId = 'rain' | 'waves' | 'hush';
-/** How long each recording is, in seconds, before it begins again. They are made by tools/records.py. */
-const LENGTHS: Record<DiscId, number> = {
-  sunday: 51.8919,
-  chai: 46.8293,
-  rooftop: 43.6363,
-  keys: 58.1818,
-  monsoon: 54.8571,
-  nightbus: 50.5263,
-  planes: 41.7391,
-  bluehour: 61.9355,
-};
-export const DISC_IDS = Object.keys(LENGTHS) as DiscId[];
-/** The file goes on a little past its end, so the loop can stay clear of both. */
+/** The file of a beat goes on a little past its end, so the loop can stay clear of both. */
 const LEAD = 0.6;
-/** One side is this many rounds. Then the next record goes on. */
-const ROUNDS = 4;
 /** How long the arm takes to the record, or back. */
 export const SWING = 620;
 /** One turn at 33, in milliseconds. */
@@ -27,7 +13,9 @@ export const TURN = 1800;
 export const RPM = { 33: 1, 45: 1.35 } as const;
 
 interface Deck {
-  disc: DiscId;
+  album: string;
+  /** Which of its songs the needle is in. */
+  song: number;
   spinning: boolean;
   /** The needle is on the record. */
   down: boolean;
@@ -41,7 +29,8 @@ interface Deck {
   loading: boolean;
 }
 export const useDeck = create<Deck>()(() => ({
-  disc: 'sunday',
+  album: ALBUMS[0]!.id,
+  song: 0,
   spinning: false,
   down: false,
   rpm: 33,
@@ -79,42 +68,52 @@ function rest() {
   }, 2500);
 }
 
-interface Pressing {
-  on: AudioBuffer;
-  back?: AudioBuffer;
-}
-const pressings = new Map<DiscId, Promise<Pressing>>();
-const press = (id: DiscId) => {
-  const old = pressings.get(id);
+/** Songs as they came from the net. Only the one you hear is unpacked, because that takes a lot of memory. */
+const parcels = new Map<string, Promise<ArrayBuffer>>();
+function fetchSong({ id }: Song) {
+  const old = parcels.get(id);
   if (old) return old;
-  const made = fetch(new URL(`music/${id}.mp3`, document.baseURI))
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error('No such record'))))
-    .then(async (data) => ({ on: await wake().decodeAudioData(data) }));
-  pressings.set(id, made);
-  made.catch(() => pressings.delete(id));
-  return made;
-};
-/** Turned around, for a hand that pulls the record back. */
-function backwards({ on }: Pressing) {
-  const back = new AudioBuffer({ length: on.length, numberOfChannels: on.numberOfChannels, sampleRate: on.sampleRate });
-  for (let c = 0; c < on.numberOfChannels; c++) back.copyToChannel(on.getChannelData(c).slice().reverse(), c);
+  const parcel = fetch(new URL(`music/${id}.mp3`, document.baseURI)).then((r) =>
+    r.ok ? r.arrayBuffer() : Promise.reject(new Error('No such song')),
+  );
+  parcels.set(id, parcel);
+  parcel.catch(() => parcels.delete(id));
+  return parcel;
+}
+let pressing: { id: string; sound: AudioBuffer } | undefined;
+async function unpack(song: Song) {
+  if (pressing?.id === song.id) return pressing;
+  const parcel = await fetchSong(song);
+  // Unpacking empties the parcel. The browser still has the file.
+  parcels.delete(song.id);
+  return { id: song.id, sound: await wake().decodeAudioData(parcel) };
+}
+/** The last seconds before a place, turned around, for a hand that pulls the record back. */
+const PULL = 10;
+function backwards(from: AudioBuffer, until: number) {
+  const { sampleRate, numberOfChannels } = from;
+  const end = Math.min(from.length, Math.round(until * sampleRate));
+  const start = Math.max(0, end - PULL * sampleRate);
+  const back = new AudioBuffer({ length: Math.max(1, end - start), numberOfChannels, sampleRate });
+  for (let c = 0; c < numberOfChannels; c++) back.copyToChannel(from.getChannelData(c).slice(start, end).reverse(), c);
   return back;
 }
 
-let pressing: Pressing | undefined;
 let playing: { source: AudioBufferSourceNode; gain: GainNode; back: boolean } | undefined;
-/** Where the needle is, in seconds of this side, when that was, and how fast it went since. */
+/** Where the needle is, in seconds of this song, when that was, and how fast it went since. */
 let place = 0;
 let placed = 0;
 let rate = 0;
-const side = () => LENGTHS[deck().disc] * ROUNDS;
+const now = () => albumOf(deck().album).songs[deck().song]!;
 function follow() {
-  const now = performance.now();
-  if (deck().down) place = Math.max(0, place + ((now - placed) / 1000) * rate);
-  placed = now;
+  const at = performance.now();
+  if (deck().down) place = Math.max(0, place + ((at - placed) / 1000) * rate);
+  placed = at;
 }
-/** How far through the side the needle is, from 0 to 1. */
-export const progress = () => (follow(), Math.min(1, place / side()));
+/** How far through this song the needle is, from 0 to 1. */
+export const progress = () => (follow(), Math.min(1, place / lengthOf(now())));
+/** Where it is on the record: 1.5 is halfway through the second song. */
+export const groove = () => deck().song + progress();
 
 const SOFT = 0.012;
 function hush() {
@@ -128,16 +127,17 @@ function hush() {
 function sound(back: boolean) {
   if (!pressing || !ctx) return;
   hush();
-  const length = LENGTHS[deck().disc];
-  const buffer = back ? (pressing.back ??= backwards(pressing)) : pressing.on;
-  const start = back ? buffer.duration - LEAD - length : LEAD;
-  const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: start, loopEnd: start + length });
+  const { seconds, rounds } = now();
+  // A beat goes round and round. A song has an end.
+  const loop = !!rounds && !back;
+  const at = rounds ? LEAD + (place % seconds) : place;
+  const buffer = back ? backwards(pressing.sound, at) : pressing.sound;
+  const source = new AudioBufferSourceNode(ctx, { buffer, loop, loopStart: LEAD, loopEnd: LEAD + seconds });
   source.playbackRate.value = Math.max(0.001, Math.abs(rate));
   const gain = new GainNode(ctx, { gain: 0 });
   gain.gain.setTargetAtTime(1, ctx.currentTime, SOFT / 2);
   source.connect(gain).connect(needle);
-  const at = place % length;
-  source.start(0, start + (back ? length - at : at));
+  source.start(0, back ? 0 : at);
   playing = { source, gain, back };
 }
 
@@ -191,59 +191,85 @@ function lift() {
   change({ down: false });
   hush();
 }
-/** The needle lands, `at` this part of the side. */
+/** The needle lands on this groove of the record, as `groove` counts them. */
 export async function drop(at = 0) {
-  const { disc, spinning } = deck();
+  const { album, spinning } = deck();
+  const { songs } = albumOf(album);
+  const n = Math.min(songs.length - 1, Math.floor(at));
+  const song = songs[n]!;
   lift();
-  place = at * side();
-  change({ down: true, spinning: true, loading: !pressings.has(disc) });
+  place = (at - n) * lengthOf(song);
+  change({ song: n, down: true, spinning: true, loading: pressing?.id !== song.id });
   if (!spinning) settle();
-  let next: Pressing;
+  const begun = performance.now();
+  const isStill = () => deck().down && deck().album === album && now() === song;
   try {
-    next = await press(disc);
+    const next = await unpack(song);
+    if (!isStill()) return;
+    pressing = next;
   } catch {
-    return change({ loading: false, down: false });
+    if (isStill()) change({ loading: false, down: false });
+    return;
   }
   change({ loading: false });
   clearTimeout(landing);
-  landing = window.setTimeout(() => {
-    if (!deck().down || deck().disc !== disc) return;
-    pressing = next;
-    place = at * side();
-    placed = performance.now();
-    needle.gain.value = 1;
-    sound(false);
-    const check = () => {
-      if (progress() >= 1) return play(neighbour(1));
-      ending = window.setTimeout(check, 2000);
-    };
-    check();
-  }, SWING);
+  landing = window.setTimeout(
+    () => {
+      if (!isStill()) return;
+      place = (at - n) * lengthOf(song);
+      placed = performance.now();
+      needle.gain.value = 1;
+      sound(false);
+      listen();
+    },
+    Math.max(0, SWING - (performance.now() - begun)),
+  );
+}
+/** After the last note comes the next song, and after the last song the next record. */
+function listen() {
+  const left = (1 - progress()) * lengthOf(now());
+  if (left <= 0) return step(1);
+  if (left < 30) {
+    const after = beside(1);
+    void fetchSong(albumOf(after.album).songs[after.song]!).catch(() => {});
+  }
+  ending = window.setTimeout(listen, Math.min(2000, Math.max(60, left * 1000)));
 }
 
 /* What the buttons do */
-const neighbour = (n: number) => DISC_IDS[(DISC_IDS.indexOf(deck().disc) + n + DISC_IDS.length) % DISC_IDS.length]!;
+/** The song after this one, or before it. */
+function beside(n: number) {
+  const { album, song } = deck();
+  if (albumOf(album).songs[song + n]) return { album, song: song + n };
+  const next = ALBUMS[(ALBUMS.indexOf(albumOf(album)) + n + ALBUMS.length) % ALBUMS.length]!;
+  return { album: next.id, song: n < 0 ? next.songs.length - 1 : 0 };
+}
 /** Puts a record on, and the needle on it. The arm goes back first when another one is playing. */
-export function play(disc: DiscId = deck().disc) {
+export function play(album = deck().album, song = 0) {
   wake();
-  const { down, disc: before } = deck();
-  if (!down || before === disc) {
-    change({ disc });
-    return void drop();
+  const { down, album: before } = deck();
+  if (!down || before === album) {
+    change({ album });
+    return void drop(song);
   }
   lift();
-  void press(disc).catch(() => {});
+  void fetchSong(albumOf(album).songs[song]!).catch(() => {});
   landing = window.setTimeout(() => {
-    change({ disc });
-    void drop();
+    change({ album });
+    void drop(song);
   }, SWING * 0.8);
 }
-export const step = (n: number) => play(neighbour(n));
+export function step(n: number) {
+  // Back first goes to the beginning of the song.
+  if (n < 0 && place > 4) return play(deck().album, deck().song);
+  const { album, song } = beside(n);
+  play(album, song);
+}
 /** Stops the platter where it is, or lets it go on. */
 export function toggle() {
   wake();
   const { spinning, down } = deck();
-  if (!spinning && !down) return play();
+  if (!spinning && !down) return play(deck().album, deck().song);
   change({ spinning: !spinning });
   settle();
 }

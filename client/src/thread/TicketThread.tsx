@@ -7,6 +7,7 @@ import { addComment, chaptersOf, saidIn, type Chapter, type Post } from '../data
 import { ago } from '../data/time.ts';
 import { addFeedback, feedbackOf, standingOf, useComments, useRounds } from '../data/work.ts';
 import { cx, IconButton, Picture } from '../parts/basics.tsx';
+import { Divider } from '../parts/Divider.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Editable } from '../parts/text.tsx';
 import { Composer } from './Composer.tsx';
@@ -76,6 +77,7 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
     );
   return (
     <aside className="talk" aria-label="Conversation">
+      <Divider of="talk" at="start" label="the conversation" />
       <header>
         <b>Conversation</b>
         {said > 0 && <span className="mut">{said}</span>}

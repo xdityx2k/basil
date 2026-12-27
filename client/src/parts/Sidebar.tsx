@@ -8,6 +8,7 @@ import { ago } from '../data/time.ts';
 import { stageSince } from '../data/work.ts';
 import { compose, go, nearly, press, search, useRoute } from '../nav.ts';
 import { cx, IconButton } from './basics.tsx';
+import { Divider } from './Divider.tsx';
 import { Icon, Symbol } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
 import { HOW_TO_MOVE, Sortable, SortableTile, useCount, useTiles } from './tiles.tsx';
@@ -22,6 +23,7 @@ export function Sidebar({ on }: { on: string }) {
   const mayAsk = useLevel('tickets') > 0;
   return (
     <nav className={cx('sidebar', slim && 'slim')} aria-label="Main">
+      {!slim && <Divider of="sidebar" label="the sidebar" />}
       <header>
         {!slim && <Icon name="basil" size={28} />}
         <IconButton icon="sidebar" label={slim ? 'Open the sidebar' : 'Close the sidebar'} onClick={() => setLook({ slim: !slim })} />

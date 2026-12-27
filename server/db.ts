@@ -37,6 +37,8 @@ const MIGRATIONS = [
    ALTER TABLE links ADD COLUMN gives jsonb`,
   // Version 8: each person's own Spotify account. `token` is encrypted.
   `CREATE TABLE spotify (user_id text PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE, token text NOT NULL)`,
+  // Version 15: the character people chose as their picture.
+  `ALTER TABLE users ADD COLUMN face text`,
 ];
 const LOCK = 'SELECT pg_advisory_xact_lock(724100)';
 

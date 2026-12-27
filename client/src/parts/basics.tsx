@@ -73,11 +73,7 @@ export const Bar = ({
 export function Avatar({ who, size = 24 }: { who: Who; size?: number }) {
   const p = usePerson()(who);
   if (!who) return <span className="av nobody" title="No one has this yet" style={{ width: size, height: size }} />;
-  return (
-    <span className="av" title={p.name} style={{ width: size, height: size, fontSize: Math.max(11, size * 0.43), background: p.tint }}>
-      {p.name[0]!.toUpperCase()}
-    </span>
-  );
+  return <img className="av" src={`faces/${p.face}.webp`} title={p.name} alt={p.name} width={size} height={size} draggable={false} />;
 }
 
 /** A stage as a small circle that fills up. */

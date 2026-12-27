@@ -15,6 +15,7 @@ import {
   type Capture,
   type Coll,
   type Docs,
+  type FaceId,
   type FigmaRef,
   type Person,
 } from '../../../shared/model.ts';
@@ -88,6 +89,8 @@ export interface Backend {
   ai?(prompt: string): Promise<unknown>;
   /** Super admins: sets someone's team and what they may do. For NEWCOMERS, it is what people start with. */
   setPerson?(id: string, change: Pick<Person, 'team' | 'access'>): Promise<unknown>;
+  /** Chooses the character others see next to your work. */
+  setFace(face: FaceId): Promise<unknown>;
   /** Joins the people on a board. `onPeers` hears everyone else whenever anyone moves. */
   company?(board: string, onPeers: (peers: Peer[]) => void): Company;
   weather?: {
@@ -123,7 +126,7 @@ export interface State extends Lists {
   backend: Backend;
 }
 
-const nothing: Backend = { kind: 'sample', start() {} };
+const nothing: Backend = { kind: 'sample', start() {}, setFace: async () => {} };
 export const useBasil = create<State>()(() => ({
   tickets: [],
   rounds: [],

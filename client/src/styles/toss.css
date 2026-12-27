@@ -29,6 +29,9 @@
 .toss > :not(canvas, button) {
   pointer-events: none;
 }
+.toss > .cover {
+  inset: 0;
+}
 .toss-name {
   left: 18px;
   bottom: 14px;

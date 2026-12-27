@@ -1,7 +1,8 @@
 // The Tickets app: every ticket as a board, a list or a calendar, and the one you opened.
-import { Activity, memo, useEffect, useState, type ReactNode } from 'react';
+import { Activity, memo, useEffect, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { STAGES, stageOf, type Ticket } from '../../../shared/model.ts';
+import { setLook, useLook } from '../data/look.ts';
 import { usePerson } from '../data/people.ts';
 import { warm } from '../data/pictures.ts';
 import { useBasil } from '../data/store.ts';
@@ -17,6 +18,7 @@ import { Review } from './Review.tsx';
 import { TicketPage } from './Ticket.tsx';
 import { TicketBoard } from './TicketBoard.tsx';
 import { TicketCalendar } from './TicketCalendar.tsx';
+import { TicketList } from './TicketList.tsx';
 
 export default function TicketsApp() {
   const { page, round } = useRoute();
@@ -55,15 +57,16 @@ interface Only {
 }
 const EVERYTHING: Only = { tag: '', who: '', project: '', waiting: false };
 const VIEWS = [
-  { id: 'board', name: 'Board', icon: 'board' },
   { id: 'list', name: 'List', icon: 'list' },
+  { id: 'board', name: 'Board', icon: 'board' },
   { id: 'calendar', name: 'Calendar', icon: 'calendar' },
 ] as const;
-/** Kept while Basil is open, so coming back shows the same view. */
-const useView = create<Only & { view: (typeof VIEWS)[number]['id'] }>()(() => ({ view: 'board', ...EVERYTHING }));
+/** Kept while Basil is open, so coming back shows the same tickets. */
+const useView = create<Only>()(() => EVERYTHING);
 
 function Tickets() {
-  const { view, tag, who, project, waiting } = useView();
+  const { tag, who, project, waiting } = useView();
+  const { tickets: view } = useLook();
   const person = usePerson();
   const shown = useBasil((s) => s.tickets)
     .filter(
@@ -74,46 +77,25 @@ function Tickets() {
         (!waiting || isWaiting(t)),
     )
     .sort((a, b) => (a.at < b.at ? 1 : -1));
-  const stages = STAGES.map((s) => ({ ...s, tickets: shown.filter((t) => t.stage === s.id) }));
   return (
     <>
       <Bar title="Tickets">
         <Filter />
-        <Segments label="View" value={view} options={VIEWS} onChange={(v) => useView.setState({ view: v })} />
+        <Segments label="View" value={view} options={VIEWS} onChange={(v) => setLook({ tickets: v })} />
       </Bar>
       <div className="body">
         {view === 'board' ? (
-          <TicketBoard stages={stages} project={project} />
+          <TicketBoard stages={STAGES.map((s) => ({ ...s, tickets: shown.filter((t) => t.stage === s.id) }))} project={project} />
         ) : view === 'calendar' ? (
           <TicketCalendar tickets={shown} project={project} />
         ) : (
-          <div className="rows">
-            {stages.map((s) => (
-              <Rows key={s.id} mark={<Ring stage={s.id} />} name={s.name} tickets={s.tickets} />
-            ))}
-            {!shown.length && <p className="empty pad">No tickets here.</p>}
-          </div>
+          <TicketList tickets={shown} project={project} />
         )}
       </div>
     </>
   );
 }
 
-function Rows({ mark, name, tickets }: { mark: ReactNode; name: string; tickets: Ticket[] }) {
-  const [open, setOpen] = useState(true);
-  if (!tickets.length) return null;
-  return (
-    <section>
-      <button type="button" className="rows-head" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {mark}
-        <b>{name}</b>
-        <span className="mut">{tickets.length}</span>
-        <Symbol name="next" size={13} />
-      </button>
-      {open && tickets.map((t) => <Line key={t.id} ticket={t} />)}
-    </section>
-  );
-}
 /** `inProject`: the project is already clear from where the line is. */
 export const Line = memo(function Line({ ticket: t, inProject }: { ticket: Ticket; inProject?: boolean }) {
   const cover = coverOf(useRounds(t.id));

@@ -62,7 +62,12 @@ export interface Decision {
   ticket: Ticket;
   n: number;
   next: Round | null;
+  outcome: 'happened' | 'making' | 'waiting';
 }
+/** A decision has happened once a design followed it. Until then it depends on whether someone is designing. */
+const outcomeOf = (round: Round, next: Round | null, { stage }: Ticket): Decision['outcome'] =>
+  next || round.status === 'approved' || stage === 'done' ? 'happened' : stage === 'explore' || stage === 'refine' ? 'making' : 'waiting';
+
 export function useDecisions(ticket?: string): Decision[] {
   const rounds = useBasil((s) => s.rounds);
   const tickets = useBasil((s) => s.tickets);
@@ -74,7 +79,8 @@ export function useDecisions(ticket?: string): Decision[] {
         const t = byId.get(r.t);
         const all = roundIndex(rounds).get(r.t) ?? NONE;
         const i = all.indexOf(r);
-        return t ? [{ round: r, ticket: t, n: i + 1, next: all.find((x) => x.id === r.pick) ?? all[i + 1] ?? null }] : [];
+        const next = all.find((x) => x.id === r.pick) ?? all[i + 1] ?? null;
+        return t ? [{ round: r, ticket: t, n: i + 1, next, outcome: outcomeOf(r, next, t) }] : [];
       })
       .sort((a, b) => oldestFirst(b.round, a.round));
   }, [rounds, tickets, ticket]);
@@ -89,6 +95,23 @@ export function standingOf(r: Round, latest: boolean, feedback: Feedback[]): { s
   const open = feedback.filter((f) => f.ok == null && !f.re).length;
   if (open) return { state: 'open', words: `${open} to decide` };
   return { state: 'open', words: feedback.length ? 'All decided' : 'Waiting for feedback' };
+}
+
+/** The tickets whose newest design is waiting for someone to decide. */
+export function useUndecided() {
+  const tickets = useBasil((s) => s.tickets);
+  const rounds = useBasil((s) => s.rounds);
+  const feedback = useBasil((s) => s.feedback);
+  return useMemo(
+    () =>
+      tickets.flatMap((ticket) => {
+        const round = roundIndex(rounds).get(ticket.id)?.at(-1);
+        if (!round || round.dec || ticket.stage === 'done') return [];
+        const { state, words } = standingOf(round, true, feedbackIndex(feedback).get(round.id) ?? NONE);
+        return state === 'open' ? [{ ticket, round, words }] : [];
+      }),
+    [tickets, rounds, feedback],
+  );
 }
 
 /* Projects, sprints and how the work is going */

@@ -8,7 +8,7 @@ import { coverOf, roundsOf, useGoing, useProject } from '../data/work.ts';
 import { compose, go, press, useRoute } from '../nav.ts';
 import { Avatars, Bar, cx, HealthMark, Picture, Progress, ProjectMark, Segments } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
-import { DecisionLog } from './Decisions.tsx';
+import { Decisions } from './Decisions.tsx';
 import { ProjectPage } from './Project.tsx';
 import { byStage, TeamMap, type Column } from './TeamMap.tsx';
 
@@ -40,7 +40,7 @@ export default function ProjectsApp() {
             </button>
           )}
         </Bar>
-        <div className="body">{view === 'team' ? <Team /> : view === 'decisions' ? <DecisionLog /> : <AllProjects />}</div>
+        <div className="body">{view === 'team' ? <Team /> : view === 'decisions' ? <Decisions /> : <AllProjects />}</div>
       </Activity>
     </>
   );

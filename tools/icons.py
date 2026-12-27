@@ -1,4 +1,5 @@
-# Draws every app icon from flat layers of glass, the way Apple's own icons are built: a coloured plate, and a few clear shapes on it.
+# Draws every app icon from layers of glass, the way app icons are built for the Mac and iPhone now: a plate with one clean colour, and
+# one simple shape on it that is solid at the top, clear at the bottom and has a fine line of light all the way round.
 # Nothing is painted by hand. A layer is only an outline; its light, its shadow and the blur behind it come from that outline.
 # Run it with: npm run draw:icons
 import sys
@@ -6,11 +7,11 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import gaussian_filter
 
 SIZE, SAVED = 1024, 256
 Y, X = np.mgrid[0:SIZE, 0:SIZE].astype(np.float32) + 0.5
-LIGHT = np.array([-0.42, -0.91])  # From the top, a little to the left.
+LIGHT = np.array([-0.5, -0.87])  # From the top, a little to the left.
 
 
 def rgb(code):
@@ -92,15 +93,28 @@ def melt(a, b, k):
     return b * (1 - h) + a * h - k * h * (1 - h)
 
 
-# The plate has Apple's corners: the curve starts early and never has an edge.
-def squircle(half, n=5.0):
-    u, v = np.abs(X - SIZE / 2) / half, np.abs(Y - SIZE / 2) / half
-    f = (u**n + v**n) ** (1 / n)
-    slope = np.hypot((u / np.maximum(f, 1e-6)) ** (n - 1), (v / np.maximum(f, 1e-6)) ** (n - 1))
-    return (f - 1) * half / np.maximum(slope, 0.5)
+def bezier(a, b, c, d, n=24):
+    t = np.linspace(0, 1, n, endpoint=False)[:, None]
+    a, b, c, d = (np.array(p, dtype=np.float32) for p in (a, b, c, d))
+    return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t**2 * c + t**3 * d
 
 
-PLATE = squircle(458)
+def plate(half, r):
+    """A square whose corners start to bend early and gently, so they have no visible beginning."""
+    bend = [(1.528665, 0), (1.088493, 0), (0.868407, 0), (0.631494, 0.074911), (0.372824, 0.16906)]
+    bend = [*bend, *((y, x) for x, y in reversed(bend))]
+    side = []
+    for a, b, c, d in ((0, 1, 2, 3), (3, 4, 5, 6), (6, 7, 8, 9)):
+        side.append(bezier(bend[a], bend[b], bend[c], bend[d]))
+    corner = np.concatenate([*side, [bend[9]]]) * r - half  # Top left, from the top edge to the left one.
+    whole = []
+    for turn in range(4):
+        c, k = np.cos(-turn * np.pi / 2), np.sin(-turn * np.pi / 2)
+        whole.append(np.stack([corner[:, 0] * c - corner[:, 1] * k, corner[:, 0] * k + corner[:, 1] * c], 1))
+    return polygon(np.concatenate(whole) + SIZE / 2)
+
+
+PLATE = plate(458, 214)
 
 # --- light -----------------------------------------------------------------------------------------------------------------------
 
@@ -109,199 +123,225 @@ def cover(d, soft=1.2):
     return np.clip(0.5 - d / soft, 0, 1)
 
 
-def ramp(top, bottom, d=None):
-    """One colour above and another below, between the ends of an outline."""
+def fall(d=None):
+    """0 at the top of an outline, 1 at its bottom."""
     lo, hi = (0, SIZE) if d is None else (lambda rows: (rows[0], rows[-1] + 1))(np.nonzero((d < 0).any(1))[0])
-    t = np.clip((Y - lo) / (hi - lo), 0, 1)[..., None]
+    return np.clip((Y - lo) / (hi - lo), 0, 1)[..., None]
+
+
+def ramp(top, bottom, d=None):
+    t = fall(d)
     return rgb(top) * (1 - t) + rgb(bottom) * t
 
 
-def edge(d):
-    """Which way the edge faces the light: 1 towards it, -1 away."""
+def facing(d):
+    """Which way an edge faces the light: 1 towards it, -1 away."""
     gy, gx = np.gradient(gaussian_filter(d, 1.5))
     return (gx * LIGHT[0] + gy * LIGHT[1]) / np.maximum(np.hypot(gx, gy), 1e-6)
 
 
-class Icon:
-    def __init__(self, top, bottom, glow=0.22):
-        self.rgb = ramp(top, bottom, PLATE)
-        # Light falls on the upper half of the plate.
-        shine = np.clip(1 - np.hypot((X - 400) / 640, (Y - 90) / 560), 0, 1)[..., None] ** 1.6
-        self.rgb += (1 - self.rgb) * shine * glow
+def blur(picture, much):
+    return np.stack([gaussian_filter(picture[..., i], much, mode='nearest') for i in range(3)], -1)
 
-    def glass(self, d, top='#ffffff', bottom=None, solid=0.9, frost=16, shadow=0.26, lift=16, rim=0.85, deep=None):
-        """A pane of coloured glass. `solid` is how much of its own colour it has; the rest is what lies behind it, blurred."""
-        colour = ramp(top, bottom or top, d)
-        under = rgb(deep) if deep else self.rgb[(np.abs(d) < 30) & (PLATE < 0)].mean(0) * 0.32
-        for blur, down, much in ((lift * 1.5, lift, shadow), (lift * 0.3, lift * 0.25, shadow * 0.55)):
-            dark = gaussian_filter(np.roll(cover(d), int(down), 0), blur)[..., None] * much
-            self.rgb = self.rgb * (1 - dark) + under * dark
-        inside, facing = cover(d)[..., None], edge(d)
-        behind = self.rgb
-        if solid < 1:
-            # Near its edge a pane bends what is behind it.
-            bend = np.clip(1 + d / 34, 0, 1) ** 2 * 26
-            gy, gx = np.gradient(gaussian_filter(d, 2))
-            at = np.stack([Y - 0.5 - gy * bend, X - 0.5 - gx * bend])
-            behind = np.stack([map_coordinates(gaussian_filter(self.rgb[..., i], frost), at, order=1, mode='nearest') for i in range(3)], -1)
-            behind = np.clip(behind * 1.06 + 0.03, 0, 1)
-        body = behind * (1 - solid) + colour * solid
-        # The body is brighter near the light and gathers a little at the far edge.
-        inner = np.clip(1 + d / 60, 0, 1) ** 2
-        body = body + (1 - body) * (inner * np.clip(facing, 0, 1) * 0.30)[..., None]
-        body = body * (1 - inner * np.clip(-facing, 0, 1) * 0.10)[..., None]
-        # The rim: a hair of light all the way round, strongest where it faces the light and where the light leaves again.
-        line = np.exp(-(((d + 3.4) / 2.8) ** 2)) * (0.20 + 0.80 * np.abs(facing) ** 2.2) * rim
-        body = body + (1 - body) * line[..., None]
+
+def line(d, wide):
+    """A thin line just inside an outline."""
+    return np.exp(-(((d + wide * 0.9) / wide) ** 2))
+
+
+class Icon:
+    def __init__(self, top, bottom):
+        self.rgb = ramp(top, bottom, PLATE)
+        self.pale = rgb(top).min() > 0.9
+
+    def shade(self, d, much, lift, spread):
+        """The soft shadow under a layer, in a deeper tone of what it falls on."""
+        dark = gaussian_filter(np.roll(cover(d), int(lift), 0), spread)[..., None] * much
+        under = self.rgb**2.2 * 0.72 if not self.pale else self.rgb * 0.62
+        self.rgb = self.rgb * (1 - dark) + under * dark
+
+    def glass(self, d, top='#ffffff', bottom=None, solid=(1, 0.6), frost=24, shadow=0.55, rim=1.0):
+        """White or tinted glass. `solid` is how much of its own colour it has at the top and at the bottom; the rest is what lies behind."""
+        behind = blur(self.rgb, frost)
+        behind = behind + (1 - behind) * 0.12
+        self.shade(d, shadow, 14, 22)
+        self.shade(d, shadow * 0.4, 3, 5)
+        t = fall(d)
+        t = t * t * (3 - 2 * t)
+        much = solid[0] * (1 - t) + solid[1] * t
+        body = behind * (1 - much) + ramp(top, bottom or top, d) * much
+        # Light gathers just inside the edge, and is brightest where the edge turns to the light or away from it.
+        turned = np.abs(facing(d))
+        glow = np.clip(1 + d / 30, 0, 1) ** 2.2 * 0.26 + line(d, 3.6) * (0.55 + 0.45 * turned)
+        body = body + (1 - body) * (glow * rim)[..., None]
+        inside = cover(d)[..., None]
         self.rgb = self.rgb * (1 - inside) + body * inside
         return self
 
-    def ink(self, d, top, bottom=None, much=1.0, hollow=0.0):
-        """Flat colour, for what is printed on a pane. `hollow` presses it in."""
+    def film(self, d, top, bottom, glow=0.34, clear=1.0):
+        """Coloured film on a pale plate. Where two overlap their colours mix and deepen, like ink."""
+        colour = ramp(top, bottom, d)
+        halo = gaussian_filter(np.roll(cover(d), 16, 0), 26)[..., None] * glow * (1 - cover(d)[..., None])
+        self.rgb = self.rgb * (1 - halo * (1 - colour) * 0.75)
+        inside, turned = cover(d)[..., None], facing(d)
+        body = self.rgb ** (0.92 * clear) * colour
+        # One edge catches the light, and the other holds a thin shade.
+        lit = line(d, 5.5) * (0.30 + 0.5 * np.clip(-turned, 0, 1)) + np.clip(1 + d / 40, 0, 1) ** 2 * 0.10
+        body = body + (1 - body) * lit[..., None] * 0.62
+        body = body * (1 - line(d - 1, 2.2) * 0.20 * np.clip(turned + 0.35, 0, 1))[..., None]
+        self.rgb = self.rgb * (1 - inside) + body * inside
+        return self
+
+    def ink(self, d, top, bottom=None, much=1.0):
         inside = cover(d)[..., None] * much
         self.rgb = self.rgb * (1 - inside) + ramp(top, bottom or top, d) * inside
-        if hollow:
-            deep = np.clip(1 + d / 22, 0, 1) ** 1.5 * np.clip(edge(d), 0, 1) * hollow * cover(d)
-            self.rgb = self.rgb * (1 - deep[..., None])
         return self
 
     def save(self, name, folder):
-        rim = np.exp(-(((PLATE + 4) / 3.4) ** 2)) * (0.10 + 0.62 * np.clip(edge(PLATE), 0, 1) ** 1.5 + 0.30 * np.clip(-edge(PLATE), 0, 1) ** 3)
-        self.rgb = self.rgb + (1 - self.rgb) * rim[..., None]
+        turned = facing(PLATE)
+        if self.pale:
+            # A white plate shows its edge by a hair of grey instead of a line of light.
+            self.rgb = self.rgb * (1 - np.exp(-((PLATE / 3.4) ** 2)) * (0.16 + 0.12 * np.clip(-turned, 0, 1)))[..., None]
+            self.rgb = self.rgb + (1 - self.rgb) * (line(PLATE - 0, 9) * 0.9)[..., None]
+        else:
+            lit = line(PLATE, 6.5) * (0.30 + 0.42 * np.abs(turned) ** 1.5) + np.clip(1 + PLATE / 44, 0, 1) ** 2.4 * 0.20
+            self.rgb = self.rgb + (1 - self.rgb) * lit[..., None]
         whole = np.dstack([np.clip(self.rgb, 0, 1), cover(PLATE)])
         # Colours are averaged as light, so thin edges keep their weight when the picture gets small.
         n = SIZE // SAVED
         lit = np.dstack([whole[..., :3] ** 2.2 * whole[..., 3:], whole[..., 3]]).reshape(SAVED, n, SAVED, n, 4).mean((1, 3))
         lit[..., :3] = (lit[..., :3] / np.maximum(lit[..., 3:], 1e-6)) ** (1 / 2.2)
-        Image.fromarray((np.clip(lit, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(folder / f'{name}.webp', quality=94, method=6)
+        Image.fromarray((np.clip(lit, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(folder / f'{name}.webp', quality=95, method=6)
 
 
 # --- the icons --------------------------------------------------------------------------------------------------------------------
 
 
+def soft(d, r=5):
+    """Takes the last sharpness off a corner."""
+    return gaussian_filter(d, r)
+
+
 def home():
-    house = polygon([(512, 236), (800, 494), (736, 494), (736, 762), (288, 762), (288, 494), (224, 494)], 34)
-    house = melt(house, box(676, 330, 74, 170, 16), 14)
-    door = join(box(512, 690, 148, 190, 30), disc(512, 612, 74))
-    door = np.maximum(door, Y - 726)
-    return Icon('#ffc247', '#ff5a36').glass(house, '#ffffff', '#ffeadb', 0.94, deep='#7c1d00').ink(door, '#ff9a3d', '#ff6a37', hollow=0.35)
+    """A roof laid over the walls."""
+    walls = cut(box(512, 592, 452, 420, 76), box(512, 734, 138, 236, 69))
+    roof = soft(stroke([(236, 500), (512, 262), (788, 500)], 128), 3)
+    return Icon('#ffffff', '#eceef1').film(walls, '#ffc400', '#ffad0a').film(roof, '#ff5a4d', '#ff3b52')
 
 
 def inbox():
-    letter = box(512, 520, 640, 452, 74)
-    icon = Icon('#54c7ff', '#0a5cf5').glass(letter, '#ffffff', '#dcebff', 0.95, deep='#00226e')
-    fold = curve([(214, 700), (420, 520), (470, 486)]), curve([(810, 700), (604, 520), (554, 486)])
-    for line in fold:
-        icon.ink(np.maximum(stroke(line, 13), letter + 8), '#8fb9f2', much=0.75)
-    flap = polygon([(196, 262), (828, 262), (828, 330), (560, 560), (512, 584), (464, 560), (196, 330)], 40)
-    return icon.glass(np.maximum(flap, letter), '#ffffff', '#f1f7ff', 0.97, shadow=0.34, lift=12, deep='#0b3f9c')
+    letter = box(512, 520, 612, 436, 84)
+    icon = Icon('#4fc3ff', '#0a5df0').glass(letter, solid=(0.94, 0.5))
+    flap = np.maximum(polygon([(150, 226), (874, 226), (874, 330), (574, 566), (512, 592), (450, 566), (150, 330)], 60), letter)
+    return icon.glass(soft(flap, 3), solid=(1, 0.88), shadow=0.6)
 
 
 def ticket_shape(x, y, turn, grow=1.0):
     c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn))
     at = lambda u, v: (x + (u * c - v * s) * grow, y + (u * s + v * c) * grow)
-    body = box(x, y, 600 * grow, 356 * grow, 58 * grow, turn)
-    return cut(body, disc(*at(118, -178), 44 * grow), disc(*at(118, 178), 44 * grow)), at
+    body = box(x, y, 600 * grow, 380 * grow, 74 * grow, turn)
+    return soft(cut(body, disc(*at(128, -190), 50 * grow), disc(*at(128, 190), 50 * grow)), 3), at
 
 
 def tickets():
-    back, _ = ticket_shape(540, 430, 13, 0.92)
-    front, at = ticket_shape(500, 556, -11)
-    icon = Icon('#c08bff', '#6a2cf0').glass(back, '#ffffff', '#e8d6ff', 0.46, deep='#2b007a')
-    icon.glass(front, '#ffffff', '#f0e6ff', 0.96, shadow=0.36, deep='#2b007a')
-    icon.ink(join(*(disc(*at(118, v), 9.5) for v in range(-112, 113, 32))), '#b58cf5')
-    icon.ink(stroke([at(-172, 6), at(-108, 66), at(22, -72)], 50), '#8b45ff', '#6a2cf0')
-    return icon
+    back, _ = ticket_shape(572, 410, 16, 0.90)
+    front, at = ticket_shape(492, 560, -10)
+    tick = stroke([at(-190, 8), at(-122, 74), at(16, -74)], 54)
+    holes = join(*(disc(*at(128, v), 12) for v in (-88, -30, 30, 88)))
+    icon = Icon('#b583ff', '#5b21e6').glass(back, solid=(0.62, 0.30))
+    return icon.glass(front, solid=(1, 0.70), frost=20).ink(join(tick, holes), '#8a4bff', '#6424ee')
 
 
 def projects():
-    back = melt(box(512, 512, 620, 460, 66), box(352, 316, 300, 130, 52), 18)
-    paper = box(512, 440, 516, 330, 34)
-    front = box(512, 596, 664, 366, 66)
-    icon = Icon('#5fe6cf', '#049a9c').glass(back, '#e9fffb', '#9fe9e0', 0.72, deep='#00403f')
-    icon.glass(paper, '#ffffff', '#f4fffd', 1, lift=8, shadow=0.2, deep='#00403f')
-    icon.ink(join(stroke([(330, 352), (560, 352)], 20), stroke([(330, 396), (470, 396)], 20)), '#8ad9d1')
-    return icon.glass(front, '#ffffff', '#d9fbf5', 0.9, frost=20, shadow=0.36, deep='#00403f')
+    back = soft(melt(box(512, 494, 588, 430, 74), box(366, 318, 296, 150, 62), 26), 3)
+    front = box(512, 594, 636, 376, 82)
+    icon = Icon('#46e3d4', '#0590a8').glass(back, solid=(0.70, 0.42))
+    return icon.glass(front, solid=(1, 0.58), frost=28, shadow=0.65)
 
 
 def notes():
-    """A wall with notes on it: sheets of coloured glass, one over the other."""
-    icon = Icon('#ffffff', '#e4e8ef', 0)
-    icon.glass(box(640, 372, 330, 330, 40, 9), '#ff8fc4', '#ff4f9a', 0.86, deep='#6b0034')
-    icon.glass(box(664, 676, 316, 316, 40, -7), '#6fd0ff', '#1f8fff', 0.84, deep='#002f6b')
-    icon.glass(box(396, 536, 432, 432, 48, -5), '#ffe063', '#ffb800', 0.92, frost=12, shadow=0.34, deep='#6b4300')
-    line = curve([(268, 560), (330, 452), (392, 560), (330, 616), (452, 590), (536, 470)])
-    return icon.ink(stroke(line, 32), '#5b3b00', much=0.86)
+    """Three notes on a wall. Where they overlap, you see both."""
+    icon = Icon('#ffffff', '#eceef1')
+    icon.film(box(642, 384, 352, 352, 70, 8), '#ff7db6', '#ff5b98')
+    icon.film(box(630, 664, 352, 352, 70, -7), '#5cbcff', '#3a96ff')
+    return icon.film(box(388, 520, 392, 392, 74, -4), '#ffdb3d', '#ffca1a')
 
 
-def gear(x, y, teeth, outer, root, taper=0.56, turn=0.0):
-    """A wheel with straight teeth. The teeth are a wave round the rim, flattened at both ends."""
+def gear(x, y, teeth, outer, root, wide=0.5, turn=0.0):
+    """A wheel with straight teeth, a little wider at the root than at the tip."""
     r, a = np.hypot(X - x, Y - y), np.arctan2(Y - y, X - x) + turn
-    wave = np.cos(a * teeth)
-    # Wider at the root than at the tip.
-    t = np.clip((wave + taper * 0.5) * r * np.pi / teeth / 26 + 0.5, 0, 1)
-    rim = root + (outer - root) * t * t * (3 - 2 * t)
-    return gaussian_filter((r - rim).astype(np.float32), 2.4)
+    step = 2 * np.pi / teeth
+    off = np.abs((a + step / 2) % step - step / 2) * r  # How far to the side of the nearest tooth's middle.
+    half = np.pi * root / teeth * wide
+    tooth = np.maximum(off - half + (r - root) * 0.24, r - outer)
+    return soft(melt(r - root, tooth, 14), 4)
 
 
 def settings():
-    wheel = gear(512, 512, 12, 340, 282, turn=np.pi / 12)
-    r = np.hypot(X - 512, Y - 512)
-    window = np.maximum(r - 208, 92 - r)
-    spokes = join(*(stroke([(512, 512), (512 + 240 * np.cos(a), 512 + 240 * np.sin(a))], 50) for a in np.radians([-90, 30, 150])))
-    body = cut(wheel, cut(window, spokes - 6))
-    body = cut(body, disc(512, 512, 40))
-    icon = Icon('#b9bec8', '#5c626e', 0.30)
-    # The well that the gear turns in.
-    icon.ink(disc(512, 512, 388), '#4b505b', '#8b919d', 0.62, hollow=0.45)
-    icon.glass(disc(512, 512, 236), '#2f333c', '#474d59', 0.92, rim=0.25, shadow=0)
-    return icon.glass(body, '#ffffff', '#b9c0cc', 0.97, shadow=0.55, lift=14, rim=1, deep='#14161b')
+    wheel = gear(512, 512, 10, 344, 276, 0.56, np.pi / 10)
+    ring = cut(wheel, disc(512, 512, 196))
+    spokes = join(*(stroke([(512, 512), (512 + 214 * np.cos(a), 512 + 214 * np.sin(a))], 44) for a in np.radians([-90, 30, 150])))
+    hub = cut(melt(spokes, disc(512, 512, 84), 22), disc(512, 512, 34))
+    icon = Icon('#a9afba', '#4b505b')
+    icon.glass(np.maximum(hub, disc(512, 512, 214)), solid=(0.86, 0.5), shadow=0.4)
+    return icon.glass(ring, solid=(1, 0.62), shadow=0.6)
 
 
 def music():
-    record = disc(512, 512, 330)
-    icon = Icon('#ff7a9c', '#f0204f').glass(record, '#33343b', '#0d0d11', 1, shadow=0.42, rim=0.7, deep='#5b0015')
+    """A record, shiny and black, with the light lying across its grooves."""
+    record = disc(512, 512, 322)
+    icon = Icon('#ff6b81', '#f0163e')
+    icon.shade(record, 0.75, 20, 26)
     r, a = np.hypot(X - 512, Y - 512), np.arctan2(Y - 512, X - 512)
-    groove = (np.sin(r * 0.42) * 0.5 + 0.5) * (r > 150) * (r < 312)
-    shine = np.clip(np.cos((a + np.radians(58)) * 2), 0, 1) ** 10 * (r > 146) * (r < 318)
-    icon.rgb += (groove * 0.035 + shine * (0.30 + groove * 0.16))[..., None]
-    icon.glass(disc(512, 512, 132), '#ffd76a', '#ff9d2e', 1, shadow=0.2, lift=6, deep='#000000')
-    return icon.ink(disc(512, 512, 24), '#3a1206', '#6b2a10', hollow=0.3)
+    groove = 0.5 + 0.5 * np.sin(r * 0.55)
+    gap = np.exp(-(((r - 236) / 5) ** 2))
+    beam = lambda at, tight: np.clip(np.cos(a - np.radians(at)), 0, 1) ** tight + np.clip(np.cos(a - np.radians(at + 180)), 0, 1) ** tight
+    black = np.ones((SIZE, SIZE, 3), np.float32) * rgb('#0c0c10')
+    playing = np.clip((r - 134) / 8, 0, 1) * np.clip((306 - r) / 8, 0, 1)
+    light = (beam(-52, 26) * 0.62 + beam(-52, 5) * 0.16) * playing * (0.72 + 0.28 * groove) * (1 - gap * 0.6)
+    black += light[..., None] * rgb('#f4f6ff') + (beam(-20, 40) * playing * 0.22)[..., None] * rgb('#ff8fb0')
+    black += (beam(-84, 40) * playing * 0.20)[..., None] * rgb('#8fb8ff')
+    edge = line(record, 4) * (0.28 + 0.5 * np.abs(facing(record)) ** 2)
+    black += (1 - black) * edge[..., None]
+    inside = cover(record)[..., None]
+    icon.rgb = icon.rgb * (1 - inside) + np.clip(black, 0, 1) * inside
+    icon.glass(disc(512, 512, 128), '#ffffff', '#ffd9e0', solid=(1, 1), shadow=0.2)
+    return icon.ink(disc(512, 512, 22), '#2a2a30', '#0c0c10')
 
 
 def weather():
-    icon = Icon('#57b8ff', '#1c6df2').glass(disc(400, 396, 168), '#ffe574', '#ffb21a', 1, shadow=0.18, rim=0.6, deep='#7a4300')
-    cloud = join(disc(420, 606, 128), disc(566, 520, 172), disc(712, 620, 114), box(566, 668, 420, 132, 66))
-    cloud = melt(melt(disc(420, 606, 128), disc(566, 520, 172), 40), disc(712, 620, 114), 40)
-    cloud = melt(cloud, box(566, 672, 440, 124, 62), 26)
-    return icon.glass(cloud, '#ffffff', '#dcecff', 0.80, frost=26, deep='#002a7a')
+    icon = Icon('#5fb2ff', '#1551cf')
+    icon.glass(disc(398, 400, 176), '#ffe267', '#ffb300', solid=(1, 1), shadow=0.3, rim=0.55)
+    cloud = melt(melt(disc(412, 622, 124), disc(560, 536, 172), 16), disc(706, 628, 118), 16)
+    cloud = melt(cloud, box(562, 684, 420, 124, 62), 10)
+    return icon.glass(cloud, solid=(0.90, 0.34), frost=34, shadow=0.4)
 
 
 def toss():
-    icon = Icon('#ffd36b', '#ff8a1f')
-    basket = polygon([(262, 470), (762, 470), (694, 818), (330, 818)], 44)
-    ball = polygon([(420, 214), (520, 176), (622, 222), (664, 322), (610, 426), (500, 452), (398, 402), (366, 300)], 30)
-    icon.glass(ball, '#ffffff', '#f0e7dc', 1, deep='#7a3300')
-    for line in ([(420, 226), (498, 300), (470, 446)], [(498, 300), (616, 230)], [(498, 300), (560, 372), (652, 326)], [(560, 372), (530, 446)]):
-        icon.ink(stroke(line, 8), '#cdbfae', much=0.8)
-    icon.glass(basket, '#ffffff', '#ffe9cf', 0.66, frost=14, deep='#7a3300')
-    bars = [[(340 + i * 86, 556), (372 + i * 70, 742)] for i in range(5)]
-    icon.ink(np.maximum(join(*(stroke(b, 26) for b in bars)), basket + 12), '#ff9a3a', '#f47a10', 0.75)
-    return icon.glass(box(512, 474, 572, 78, 39), '#ffffff', '#fff3e3', 0.96, lift=9, deep='#7a3300')
+    """A ball of paper on its way into the bin."""
+    icon = Icon('#ffd84a', '#ff8a00')
+    ball = polygon([(452, 168), (560, 180), (640, 250), (640, 348), (560, 420), (446, 414), (376, 340), (382, 236)], 34)
+    icon.glass(ball, solid=(1, 0.9), shadow=0.45)
+    fold = [[(400, 262), (496, 296), (468, 404)], [(496, 296), (600, 216)], [(496, 296), (560, 352), (632, 336)]]
+    icon.ink(np.maximum(join(*(stroke(f, 9) for f in fold)), ball + 10), '#f0b45a', '#eda23c', 0.62)
+    bin_ = polygon([(262, 486), (762, 486), (690, 838), (334, 838)], 62)
+    slots = [stroke([(512 + u * 1.0, 612), (512 + u * 0.80, 740)], 38) for u in (-116, 0, 116)]
+    icon.glass(cut(bin_, *slots), solid=(0.86, 0.50), frost=20)
+    return icon.glass(box(512, 494, 588, 92, 46), solid=(1, 0.92), shadow=0.5)
+
+
+def star(x, y, r, n=0.66):
+    """A star with four soft points."""
+    u, v = np.abs(X - x) / r + 1e-4, np.abs(Y - y) / r + 1e-4
+    f = (u**n + v**n) ** (1 / n)
+    gy, gx = np.gradient(f)
+    return soft(np.clip((f - 1) / np.maximum(np.hypot(gx, gy), 1e-4), -200, 200), 12) - 20
 
 
 def agents():
     """Two stars: something here thinks along."""
-    icon = Icon('#8f7bff', '#3a1fd1')
-
-    def star(x, y, r, n=0.62):
-        u, v = np.abs(X - x) / r + 1e-4, np.abs(Y - y) / r + 1e-4
-        f = (u**n + v**n) ** (1 / n)
-        gy, gx = np.gradient(f)
-        return gaussian_filter(np.clip((f - 1) / np.maximum(np.hypot(gx, gy), 1e-4), -200, 200), 5) - 5
-
-    icon.glass(star(454, 560, 330), '#ffffff', '#ded6ff', 0.94, deep='#12005c')
-    return icon.glass(star(728, 300, 156), '#ffffff', '#efeaff', 0.78, lift=10, deep='#12005c')
+    icon = Icon('#8b8bff', '#3b22d8').glass(star(692, 340, 196), solid=(0.72, 0.44))
+    return icon.glass(star(448, 562, 316), solid=(1, 0.60), frost=20)
 
 
 def leaf(tip, root, belly):
@@ -311,51 +351,42 @@ def leaf(tip, root, belly):
     side, half = np.array([-along[1], along[0]]), np.linalg.norm(b - a) / 2
     r = (half**2 + belly**2) / (2 * belly)
     one, two = middle + side * (r - belly), middle - side * (r - belly)
-    return np.maximum(disc(*one, r), disc(*two, r))
+    return soft(np.maximum(disc(*one, r), disc(*two, r)), 6)
 
 
 def basil():
-    icon = Icon('#8be36a', '#128a3c')
-    left, right, top = leaf((196, 470), (512, 742), 104), leaf((828, 470), (512, 742), 104), leaf((512, 180), (512, 742), 158)
-    icon.glass(gaussian_filter(left, 5), '#eaffdf', '#b9f29f', 0.66, deep='#00380f')
-    icon.glass(gaussian_filter(right, 5), '#eaffdf', '#b9f29f', 0.66, deep='#00380f')
-    icon.glass(gaussian_filter(top, 5), '#ffffff', '#dcffd0', 0.94, deep='#00380f')
-    icon.ink(stroke([(512, 330), (512, 836)], 20), '#37a34f', '#ffffff', 0.9)
-    return icon
+    icon = Icon('#6fe667', '#0f9b45')
+    icon.glass(leaf((188, 426), (524, 776), 118), solid=(0.72, 0.40))
+    icon.glass(leaf((836, 426), (500, 776), 118), solid=(0.72, 0.40))
+    return icon.glass(leaf((512, 172), (512, 806), 172), solid=(1, 0.66)).ink(stroke([(512, 430), (512, 742)], 20), '#39c45a', '#0f9a45')
 
 
 def figma():
-    icon = Icon('#43464f', '#15161a', 0.14)
-    s, x, y = 178, 512, 512
-    half = lambda cx, cy, left, right: np.maximum(box(cx, cy, s, s, s / 2), -1e9) if left and right else join(
-        box(cx, cy, s, s, s / 2), box(cx + (s / 4 if left else -s / 4), cy, s / 2, s, 0)
-    )
-    icon.glass(half(x - s / 2, y - s, True, False), '#ff7a55', '#f24e1e', 0.96, shadow=0.3, lift=8)
-    icon.glass(half(x + s / 2, y - s, False, True), '#ff9c86', '#ff6a50', 0.96, shadow=0.3, lift=8)
-    icon.glass(half(x - s / 2, y, True, False), '#bd7dff', '#9747ff', 0.96, shadow=0.3, lift=8)
-    icon.glass(box(x + s / 2, y, s, s, s / 2), '#5cc8ff', '#1a9cf5', 0.96, shadow=0.3, lift=8)
-    foot = join(box(x - s / 2, y + s, s, s, s / 2), box(x - s / 4, y + s * 0.75, s / 2, s / 2, 0))
-    return icon.glass(foot, '#3fe0a0', '#0cbf77', 0.96, shadow=0.3, lift=8)
+    icon = Icon('#ffffff', '#eceef1')
+    s, x, y, over = 186, 512, 512, 14
+    left = lambda cy: join(box(x - s / 2, cy, s, s, s / 2), box(x - s / 4 + over / 2, cy, s / 2 + over, s, 12))
+    right = lambda cy: join(box(x + s / 2, cy, s, s, s / 2), box(x + s / 4 - over / 2, cy, s / 2 + over, s, 12))
+    icon.film(left(y - s), '#ff6a3d', '#ff4a24').film(right(y - s), '#ff8f7d', '#ff6f5e')
+    icon.film(left(y), '#b06bff', '#9747ff').film(box(x + s / 2, y, s, s, s / 2), '#3cbcff', '#1a9cf5')
+    foot = join(box(x - s / 2, y + s, s, s, s / 2), box(x - s / 4, y + s * 0.75, s / 2, s / 2, 12))
+    return icon.film(foot, '#2fdc97', '#0cc47c')
 
 
 def whatsapp():
-    icon = Icon('#6df089', '#12b642')
-    bubble = melt(disc(520, 498, 292), polygon([(246, 806), (300, 610), (436, 742)], 14), 24)
-    icon.glass(bubble, '#ffffff', '#e4ffeb', 0.95, deep='#00430f')
-    horn = curve([(418, 392), (424, 470), (482, 556), (566, 612), (636, 612)])
-    phone = join(stroke(horn, 62), stroke([(408, 380), (440, 440)], 92), stroke([(588, 588), (646, 622)], 92))
-    return icon.ink(gaussian_filter(phone, 4), '#2fd35d', '#10ad3e')
+    icon = Icon('#5cf07a', '#12b03f')
+    bubble = soft(melt(disc(522, 500, 296), polygon([(238, 800), (304, 604), (440, 740)], 26), 26), 3)
+    horn = curve([(420, 396), (426, 472), (482, 556), (562, 610), (634, 612)])
+    phone = soft(join(stroke(horn, 58), stroke([(410, 384), (440, 442)], 88), stroke([(588, 588), (646, 620)], 88)), 5)
+    return icon.glass(cut(bubble, phone), solid=(1, 0.62))
 
 
 def tomato():
-    icon = Icon('#ffffff', '#ffe3da', 0)
-    fruit = melt(disc(420, 566, 236), disc(604, 566, 236), 60)
-    icon.glass(fruit, '#ff6a50', '#db1f14', 1, shadow=0.4, rim=0.5, deep='#6b0b00')
-    shine = np.clip(1 - np.hypot((X - 376) / 120, (Y - 456) / 74), 0, 1)[..., None]
-    icon.rgb += (1 - icon.rgb) * shine * 0.55
-    tips = [(300, 352), (404, 258), (520, 236), (640, 262), (730, 356)]
-    crown = join(*(leaf(t, (512, 420), 34) for t in tips), stroke([(512, 420), (540, 250), (578, 196)], 34))
-    return icon.glass(gaussian_filter(crown, 5), '#6fd45c', '#1f8f36', 1, shadow=0.34, lift=8, rim=0.5, deep='#4a0800')
+    icon = Icon('#ffffff', '#eceef1')
+    fruit = melt(disc(420, 572, 232), disc(604, 572, 232), 70)
+    icon.film(fruit, '#ff5a45', '#ff2f2a')
+    tips = [(286, 372), (392, 250), (640, 250), (742, 372)]
+    crown = join(*(leaf(t, (516, 428), 42) for t in tips), stroke([(514, 420), (530, 280), (566, 196)], 44))
+    return icon.glass(soft(crown, 3), '#5fe06a', '#1fa83e', solid=(1, 0.96), shadow=0.4, rim=0.6)
 
 
 ICONS = [home, inbox, tickets, projects, notes, settings, music, weather, toss, agents, basil, figma, whatsapp, tomato]

@@ -1,6 +1,6 @@
 // Accounts, sessions, invites and roles. Passwords are kept as scrypt hashes; session, invite and agent tokens only as SHA-256 hashes.
 import crypto from 'node:crypto';
-import { FULL, readAccess, teamOf, type Access, type Actor, type Person, type TeamId } from '../shared/model.ts';
+import { FULL, faceOf, readAccess, teamOf, type Access, type Actor, type Person, type TeamId } from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 export interface User {
@@ -10,6 +10,7 @@ export interface User {
   password: string;
   role: 'admin' | 'user';
   color: string;
+  face: string | null;
   off: boolean;
   team: TeamId;
   /** null for accounts made before version 5, which could always do everything. */
@@ -64,6 +65,7 @@ export const publicView = (u: User): Person => ({
   email: u.email,
   role: u.role,
   color: u.color,
+  face: faceOf(u.face),
   off: u.off,
   team: teamOf(u.team).id,
   access: actorOf(u).access,
@@ -201,6 +203,7 @@ export function accounts(db: Db) {
       tries.delete(`p:${u.id}`);
     },
     rename: (u: User, name: unknown) => db.query('UPDATE users SET name = $1 WHERE id = $2', [goodName(name), u.id]),
+    setFace: (u: User, face: unknown) => db.query('UPDATE users SET face = $1 WHERE id = $2', [faceOf(face) ?? null, u.id]),
     setPerson: (id: string, c: Body) =>
       db.tx(async (sql) => {
         const u = await userById(id, sql);

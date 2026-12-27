@@ -9,7 +9,7 @@ const VERTEX = `#version 300 es
 layout(location=0) in vec3 at; layout(location=1) in float what; layout(location=2) in vec3 normal; layout(location=3) in vec3 lies;
 layout(location=4) in float hair; layout(location=5) in vec4 colour; layout(location=6) in uvec4 bones; layout(location=7) in vec4 weights;
 uniform vec4 bone[66]; uniform vec3 flow[22]; uniform vec4 hand[${HANDS}]; uniform vec2 stroke[${HANDS}];
-uniform vec2 turn; uniform vec4 frame; uniform float layers, fat, breath; uniform vec2 tilt;
+uniform vec2 turn; uniform vec4 frame; uniform float layers, fat, breath, tongue; uniform vec2 tilt;
 out vec3 root, facing, strand, paint; out float t, shade, deep; flat out int kind; out vec3 local;
 vec3 whole(uint b, vec4 v) { int i = int(b) * 3; return vec3(dot(bone[i], v), dot(bone[i + 1], v), dot(bone[i + 2], v)); }
 void main() {
@@ -17,6 +17,7 @@ void main() {
   t = kind == 0 ? float(gl_InstanceID) / layers : 0.;
   // Places are stored as whole numbers: 8192 to a unit, and a thousandth of a unit for hair.
   vec4 rest = vec4(at * (32767. / 8192.), 1); float reach = hair * .255;
+  if (kind == 4) rest.xyz += lies * reach * (1. - tongue);
   vec3 p = vec3(0), n = vec3(0), l = vec3(0), blown = vec3(0);
   float body = 0.;
   for (int i = 0; i < 4; i++) {
@@ -58,14 +59,18 @@ const vec3 KEY = normalize(vec3(.42, -.68, .60)), RIM = normalize(vec3(-.62, .45
 void main() {
   vec3 n = normalize(facing), c = paint; float alpha = 1., gloss = 0.;
   if (kind == 0) {
-    // Short hair is finer, and hides less of the light.
-    vec2 f = mix(texture(fuzz, root * dense * 1.9).rg, texture(fuzz, root * dense).rg, step(.35, deep));
+    // Fine hairs, that gather in locks where the coat is long.
+    vec2 f = texture(fuzz, root * dense * mix(1.9, 1.35, deep)).rg;
+    vec2 lock = texture(fuzz, root * dense * .42).rg;
     // Hairs are thinner towards their ends, and some are longer than others.
-    alpha = t == 0. ? 1. : smoothstep(0., .22, f.r - t * .94);
-    if (alpha < .12) discard;
-    c *= mix(1., .74 + .52 * f.g, .3 + .7 * deep) * mix(mix(.86, .40, deep), mix(1.06, 1.24, deep), t);
-    float along = dot(normalize(strand), HALF);
-    gloss = .16 * pow(max(0., 1. - along * along), 18.) * t;
+    alpha = t == 0. ? 1. : smoothstep(0., .24, f.r * mix(1., .62 + .62 * lock.r, deep) - t * .92);
+    if (alpha < .1) discard;
+    c *= mix(1., .80 + .30 * f.g + .16 * lock.g, .35 + .65 * deep) * mix(mix(.88, .46, deep), mix(1.05, 1.2, deep), t);
+    // Light runs along a hair twice: white off its surface, and a little lower in its own colour.
+    vec3 s = normalize(strand);
+    float a = dot(normalize(s + n * .12), HALF), b = dot(normalize(s - n * .16), HALF);
+    gloss = .10 * pow(max(0., 1. - a * a), 40.) * t;
+    c += c * .42 * pow(max(0., 1. - b * b), 9.) * t * (.6 + .8 * f.g);
   } else if (kind == 1) {
     // The eye: a dark rim, a coloured ring, the pupil, and a lid that closes over it.
     vec3 e = normalize(local); float r = length(e.yz);
@@ -78,9 +83,8 @@ void main() {
     c = mix(c, mix(cover * .8, vec3(.02, .012, .01), smoothstep(.16, .02, e.z - edge)), closed);
     gloss = (1. - closed) * (1.3 * pow(max(0., dot(n, HALF)), 260.) + .12 * pow(max(0., dot(n, normalize(vec3(-.4, -.8, .5)))), 40.));
     n = mix(n, normalize(n + KEY), .4);
-  } else if (kind == 2) {
-    gloss = .5 * pow(max(0., dot(n, HALF)), 34.);
-  } else alpha = .5;
+  } else if (kind == 3) alpha = .5;
+  else gloss = .5 * pow(max(0., dot(n, HALF)), 34.);
   float sun = max(0., (dot(n, KEY) + .34) / 1.34), back = max(0., dot(n, RIM));
   vec3 light = vec3(1., .955, .89) * sun * 1.42 + vec3(.90, .95, 1.) * (.36 + .20 * n.z) + vec3(.88, .94, 1.) * back * (.35 + .75 * t);
   c = (c * light * mix(.34, 1., shade) + gloss) * lit * tint;
@@ -213,10 +217,11 @@ export class Painter {
     const layers = Math.round(Math.min(34, 12 + scale / 14));
     gl.uniform1f(u('layers'), layers);
     // Hairs never get thinner than the screen can show.
-    gl.uniform1f(u('dense'), Math.min(4.8, Math.max(1.8, scale / 42)));
+    gl.uniform1f(u('dense'), Math.min(6.4, Math.max(1.8, scale / 40)));
     gl.uniform1f(u('fat'), body.fat);
     gl.uniform1f(u('breath'), body.breath);
     gl.uniform1f(u('lid'), body.lid);
+    gl.uniform1f(u('tongue'), body.tongue);
     gl.uniform1f(u('lit'), light);
     gl.uniform3f(u('tint'), ...tint);
     gl.uniform2f(u('pupil'), ...this.#model.pupil);

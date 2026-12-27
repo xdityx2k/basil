@@ -7,6 +7,7 @@ import { see, useTodos, type Todo } from '../data/todo.ts';
 import { addTask } from '../data/work.ts';
 import { compose, go, press, useRoute } from '../nav.ts';
 import { AddLine, Avatar, Check, Corner, cx, Segments } from '../parts/basics.tsx';
+import { Divider } from '../parts/Divider.tsx';
 import { Icon, Symbol } from '../parts/icons.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
 import { useWide } from '../parts/wide.ts';
@@ -73,6 +74,7 @@ export default function Inbox() {
           ))}
           {!listed.length && <li className="empty pad">{list === 'todo' ? 'You’re all caught up.' : 'Nothing done yet.'}</li>}
         </ul>
+        {wide && <Divider of="inbox" label="the list" />}
       </section>
       <div className="pane">
         {shown?.kind === 'ticket' && <TicketPage key={shown.id} ticket={shown.ticket} onBack={back} />}

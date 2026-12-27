@@ -758,7 +758,9 @@
       "img": "img/island.jpg",
       "title": "Bengaluru first",
       "at": "2026-12-25T10:00:00Z",
-      "what": "One floating island per city, each with its own landmark."
+      "what": "One floating island per city, each with its own landmark.",
+      "dec": "Every city is an island with one landmark",
+      "why": "One thing you recognise beats a whole skyline."
     },
     {
       "id": "dsn-27-r1",
@@ -830,7 +832,9 @@
       "title": "Taller for a higher salary",
       "word": "Changed",
       "at": "2026-12-26T08:30:00Z",
-      "what": "The stack grows as you drag. The band shows the number."
+      "what": "The stack grows as you drag. The band shows the number.",
+      "dec": "The stack stops growing at one crore",
+      "why": "Past that it looks like a heist, not a salary."
     },
     {
       "id": "dsn-29-r2",
@@ -841,7 +845,9 @@
       "word": "Changed",
       "at": "2026-12-25T06:00:00Z",
       "what": "The six digits appear on the small screen.",
-      "status": "changes"
+      "status": "changes",
+      "dec": "The code rolls in on the dial, one digit at a time",
+      "why": "People looked away from the phone to read it."
     },
     {
       "id": "dsn-27-r2",

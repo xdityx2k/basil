@@ -1,26 +1,32 @@
 // The record player on the home screen. It plays right here, and opens in full to touch everything.
 import { useRef } from 'react';
+import { albumOf } from '../../data/library.ts';
 import { play, step, toggle, useDeck } from '../../data/music.ts';
 import { fillScreen } from '../../nav.ts';
 import { IconButton } from '../../parts/basics.tsx';
 import { Symbol } from '../../parts/icons.tsx';
-import { discOf } from './records.tsx';
 import { Turntable } from './Turntable.tsx';
 
+export const Cover = ({ id, small }: { id: string; small?: boolean }) => (
+  <img src={`covers/${id}${small ? '-small' : ''}.webp`} alt="" draggable={false} decoding="async" />
+);
+export const Label = ({ id }: { id: string }) => <img src={`covers/${id}-label.webp`} alt="" draggable={false} />;
+
 export function Player() {
-  const { disc: id, spinning } = useDeck();
-  const disc = discOf(id);
+  const { album: id, song, spinning } = useDeck();
+  const album = albumOf(id);
   const box = useRef<HTMLDivElement>(null);
+  const { name, by } = album.songs[song]!;
   return (
     <section className="music" aria-label="Music">
-      <div className="card-of" ref={box}>
-        <Turntable label={disc.cover} />
+      <div className="player-card" ref={box}>
+        <Turntable cover={<Cover id={id} small />} label={<Label id={id} />} />
         <button type="button" className="cover" aria-label="Open the record player" onClick={() => fillScreen('music', box.current!)} />
       </div>
       <div className="playing">
         <span className="grow">
-          <b className="one">{disc.name}</b>
-          <span className="mut one">{disc.about}</span>
+          <b className="one">{name}</b>
+          <span className="mut one">{by ?? album.by}</span>
         </span>
         <Controls on={spinning} onPlay={toggle} onStep={step} />
       </div>

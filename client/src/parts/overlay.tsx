@@ -49,28 +49,48 @@ export function Sheet({
   );
 }
 
-/** Slides a menu up or down just enough to stay inside the window it opened in, also when it grows. */
-function useKeepInside(open: boolean) {
+const GAP = 6;
+const EDGE = 8;
+/** Opens a menu above everything else on the page, next to its button and always whole: no panel can cut it off. */
+function useBeside(open: boolean, { end, up }: { end?: boolean; up?: boolean }) {
+  const wrap = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = menu.current;
     if (!open || !el) return;
-    const gap = 10;
-    const fit = () => {
-      if (!el.offsetParent) return; // Its screen is out of sight.
-      el.style.translate = '';
-      const edge = (el.closest('.win') ?? document.documentElement).getBoundingClientRect();
-      const top = el.offsetParent.getBoundingClientRect().top + el.offsetTop;
-      const over = Math.max(0, top + el.offsetHeight - Math.min(edge.bottom, innerHeight) + gap);
-      const shift = Math.max(-over, edge.top + gap - top);
-      if (over) el.style.translate = `0 ${Math.min(0, shift)}px`;
+    el.showPopover();
+    const place = () => {
+      const button = wrap.current!.getBoundingClientRect();
+      const [wide, high] = [document.documentElement.clientWidth, innerHeight];
+      el.style.setProperty('--button', `${button.width}px`);
+      el.style.maxHeight = '';
+      const [w, h] = [el.offsetWidth, el.offsetHeight];
+      const [above, below] = [button.top - GAP - EDGE, high - button.bottom - GAP - EDGE];
+      const goesUp = up ? h <= above || above > below : h > below && above > below;
+      const room = Math.max(goesUp ? above : below, Math.min(h, 160));
+      const top = goesUp ? button.top - GAP - Math.min(h, room) : button.bottom + GAP;
+      const left = end ? button.right - w : button.left;
+      const x = Math.max(EDGE, Math.min(wide - w - EDGE, left));
+      el.style.maxHeight = `${room}px`;
+      el.style.left = `${x}px`;
+      el.style.top = `${Math.max(EDGE, Math.min(high - EDGE - Math.min(h, room), top))}px`;
+      el.style.transformOrigin = `${button.left + button.width / 2 - x}px ${goesUp ? '100%' : '0'}`;
     };
-    fit();
-    const grown = new ResizeObserver(fit);
+    place();
+    const grown = new ResizeObserver(place);
     grown.observe(el);
-    return () => grown.disconnect();
-  }, [open]);
-  return menu;
+    grown.observe(wrap.current!);
+    // A list can move under it, and take the button along.
+    const moved = (e: Event) => !el.contains(e.target as Node) && place();
+    addEventListener('scroll', moved, { capture: true, passive: true });
+    addEventListener('resize', place);
+    return () => {
+      grown.disconnect();
+      removeEventListener('scroll', moved, { capture: true });
+      removeEventListener('resize', place);
+    };
+  }, [open, end, up]);
+  return { wrap, menu };
 }
 
 /** A menu that closes when you click away or press Escape. */
@@ -92,11 +112,10 @@ export function Menu({
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  const menu = useKeepInside(open);
+  const { wrap, menu } = useBeside(open, { end, up });
   useEffect(() => {
     if (!open) return;
-    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const away = (e: PointerEvent) => !wrap.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
@@ -106,7 +125,7 @@ export function Menu({
     setOpen(false);
   };
   return (
-    <span className="menu-wrap" ref={box} onKeyDown={onKeyDown}>
+    <span className="menu-wrap" ref={wrap} onKeyDown={onKeyDown}>
       <button
         type="button"
         className={className}
@@ -118,7 +137,7 @@ export function Menu({
         {button}
       </button>
       {open && (
-        <div className={cx('menu', end && 'end', up && 'up')} ref={menu}>
+        <div className="menu" popover="manual" ref={menu}>
           {children(() => setOpen(false))}
         </div>
       )}

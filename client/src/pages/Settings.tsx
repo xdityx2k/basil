@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useBasil } from '../data/store.ts';
 import { go, press, useRoute } from '../nav.ts';
 import { Corner, cx, IconButton } from '../parts/basics.tsx';
+import { Divider } from '../parts/Divider.tsx';
 import { Symbol, type SymbolName } from '../parts/icons.tsx';
 import { AccessPage } from './settings/AccessPage.tsx';
 import { Account } from './settings/Account.tsx';
@@ -55,6 +56,7 @@ export default function Settings() {
   return (
     <div className={cx('split prefs', rest && 'open')}>
       <nav className="side" aria-label="Settings">
+        <Divider of="settings" label="the list" />
         <header className="bar">
           <h1>Settings</h1>
         </header>

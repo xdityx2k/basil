@@ -18,6 +18,7 @@ import { coverOf, isWaiting, moveTicket, useProject, useRounds } from '../data/w
 import { compose, go, nearly, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, Picture, ProjectMark, Ring } from '../parts/basics.tsx';
 import { Cycles } from '../parts/Cycles.tsx';
+import { Divider } from '../parts/Divider.tsx';
 import { Due } from '../parts/Due.tsx';
 
 type Stage = (typeof STAGES)[number] & { tickets: Ticket[] };
@@ -46,8 +47,8 @@ export function TicketBoard({ stages, project }: { stages: Stage[]; project: str
       onDragCancel={() => setHeld(undefined)}
     >
       <div className="board">
-        {stages.map((s) => (
-          <Column key={s.id} stage={s} project={project} />
+        {stages.map((s, i) => (
+          <Column key={s.id} stage={s} project={project} nth={i + 1} />
         ))}
       </div>
       <DragOverlay dropAnimation={{ duration: 200, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' }}>
@@ -60,11 +61,12 @@ export function TicketBoard({ stages, project }: { stages: Stage[]; project: str
     </DndContext>
   );
 }
-function Column({ stage: s, project }: { stage: Stage; project: string }) {
+function Column({ stage: s, project, nth }: { stage: Stage; project: string; nth: number }) {
   const { setNodeRef, isOver } = useDroppable({ id: s.id });
   const isDesigner = useLevel('tickets') === 2;
   return (
     <section ref={setNodeRef} className={cx('col', `in-${STAGES.indexOf(stageOf(s.id))}`, isOver && 'over')} aria-label={s.name}>
+      <Divider of="column" nth={nth} label="the columns" />
       <header>
         <Ring stage={s.id} />
         <b>{s.name}</b>

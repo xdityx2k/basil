@@ -8,6 +8,7 @@ import { span } from '../data/time.ts';
 import { isWaiting, stageSince, useProject } from '../data/work.ts';
 import { go, nearly, press } from '../nav.ts';
 import { Avatar, Avatars, cx, ProjectMark, Ring } from '../parts/basics.tsx';
+import { Divider } from '../parts/Divider.tsx';
 
 export interface Column {
   id: string;
@@ -71,8 +72,11 @@ export function TeamMap({ tickets, people, columns }: Props) {
       <div className="who-map" style={{ '--columns': columns.length } as object} onPointerLeave={() => setNear('')}>
         <div className="map-row map-top">
           <span />
-          {columns.map((c) => (
-            <div key={c.id}>{c.title}</div>
+          {columns.map((c, i) => (
+            <div key={c.id}>
+              {c.title}
+              <Divider of="map" nth={i + 1} label="the columns" />
+            </div>
           ))}
         </div>
         {ids.map((id) => (

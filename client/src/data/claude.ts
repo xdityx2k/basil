@@ -3,6 +3,7 @@ import {
   FULL,
   MINE,
   SHARED,
+  faceOf,
   isMine,
   readAccess,
   teamOf,
@@ -132,6 +133,7 @@ export async function claudeBackend(): Promise<Backend | null> {
         .doc('config/access')
         .set({ value: { ...allowedTo, [id]: change } })
         .catch(refused),
+    setFace: (face) => db.doc(`members/${uid}`).set({ at: now(), face }).catch(refused),
     del: (c, id) => write(c, id, (d) => d.delete()),
     start() {
       // The first screen needs these. The rest fills in as it arrives.
@@ -231,11 +233,16 @@ function watchPeople(
   lost: () => void,
 ) {
   let base: Person[] = [];
-  let members: { id: string; role?: string }[] = [];
+  let members: { id: string; role?: string; face?: string }[] = [];
   let names: Record<string, string> = {};
   const show = () => {
-    const known = base.map((p) => ({ ...p, name: names[p.uid ?? ''] || p.name, role: members.find((m) => m.id === p.uid)?.role }));
-    const others = members.filter((m) => !base.some((p) => p.uid === m.id)).map((m) => ({ id: m.id, uid: m.id, name: names[m.id] ?? '' }));
+    const known = base.map((p) => {
+      const m = members.find((x) => x.id === p.uid);
+      return { ...p, name: names[p.uid ?? ''] || p.name, role: m?.role, face: faceOf(m?.face ?? p.face) };
+    });
+    const others = members
+      .filter((m) => !base.some((p) => p.uid === m.id))
+      .map((m) => ({ id: m.id, uid: m.id, name: names[m.id] ?? '', face: faceOf(m.face) }));
     const people = [...known, ...others].map((p) => {
       const given = allowedTo[p.id] ?? allowedTo[NEWCOMERS];
       return { ...p, team: teamOf(given?.team).id, access: given?.access ? readAccess(given.access) : FULL };

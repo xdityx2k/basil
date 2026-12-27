@@ -82,6 +82,8 @@ export class Body {
   readonly flow = new Float32Array(COUNT * 3);
   turn = -TURN;
   lid = 0;
+  /** How far its tongue is out, from 0 to 1. */
+  tongue = 0;
   breath = 0;
   fat = 0;
   orders: Orders = { move: 'stand', facing: 'left', speed: 0, pace: 1, fat: 0, happy: true, held: false };
@@ -125,6 +127,8 @@ export class Body {
     this.fat += (orders.fat - this.fat) * (1 - exp(-dt * 3));
     this.breath = sin((this.#time * 2 * PI) / (this.#move === 'sleep' ? 3.6 : 2.4));
     this.#blink();
+    const pants = orders.happy && (this.#move === 'walk' || this.#move === 'sit' || this.#move === 'stand');
+    this.tongue += ((pants ? 0.86 + 0.14 * sin(this.#time * 13) : 0) - this.tongue) * (1 - exp(-dt * 9));
 
     const p = this.#now;
     const mats: M[] = [];

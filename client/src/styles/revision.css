@@ -2,7 +2,7 @@
 .tk-split {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-columns: minmax(0, 1fr) min(var(--w-talk, clamp(320px, 34cqw, 400px)), 56%);
   min-height: 0;
 }
 .tk-split > article {
@@ -170,7 +170,7 @@
   background: var(--state);
 }
 
-@container space (max-width: 900px) {
+@container space (max-width: 760px) {
   .tk-split {
     display: block;
     overflow-y: auto;

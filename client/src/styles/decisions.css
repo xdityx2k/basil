@@ -1,0 +1,205 @@
+/* Decisions, laid out like a magazine. */
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif.woff2') format('woff2');
+  font-display: swap;
+}
+.mag {
+  --yes: light-dark(#1f8a4c, #63d08f);
+  --soon: light-dark(#a86400, #f0b44c);
+  --no: light-dark(#c62a1f, #ff8379);
+  max-width: 1180px;
+}
+.mag header p {
+  max-width: 17em;
+  font:
+    400 clamp(34px, 5cqi, 58px) / 1.04 'Instrument Serif',
+    Georgia,
+    serif;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.mag .happened {
+  color: var(--yes);
+}
+.mag .making {
+  color: var(--soon);
+}
+.mag .waiting {
+  color: var(--no);
+}
+.mag-marks {
+  display: flex;
+  gap: 4px;
+  margin-top: 22px;
+}
+.mag-marks button {
+  flex: 1;
+  height: 26px;
+  padding: 0;
+}
+.mag-marks button::before {
+  content: '';
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+  transition: transform 0.14s;
+}
+.mag-marks button:hover::before {
+  transform: scaleY(1.9);
+}
+.mag section {
+  margin-top: 44px;
+}
+.mag h2 {
+  padding-bottom: 12px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  font-weight: 600;
+}
+.mag-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 40px 28px;
+}
+.story {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  text-align: start;
+}
+.story-art {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  height: 212px;
+  border-radius: 18px;
+  overflow: hidden;
+  transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.story:hover .story-art {
+  transform: scale(1.012);
+}
+/* What it was steps back, so that what it became stands out. */
+.story-art .pic:has(+ .pic:not(.nothing)) img {
+  opacity: 0.5;
+}
+.story-art .nothing {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px dashed light-dark(#c4c4c6, #5c5c61);
+  border-radius: 0 18px 18px 0;
+  background: none;
+  color: var(--mut);
+  font-size: 13.5px;
+  text-align: center;
+}
+.nothing .av {
+  width: 112px;
+  height: 112px;
+}
+.nothing::after {
+  display: none;
+}
+.story-text {
+  display: grid;
+  gap: 7px;
+}
+.story strong {
+  font:
+    400 27px/1.1 'Instrument Serif',
+    Georgia,
+    serif;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+.story .why {
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.story .mut {
+  font-size: 13px;
+}
+.came {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.came i {
+  width: 9px;
+  height: 9px;
+  border: 2px solid;
+  border-radius: 50%;
+}
+.came.making i {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.story.big {
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 36px;
+  margin-bottom: 44px;
+}
+.big .story-art {
+  height: 400px;
+  border-radius: 24px;
+}
+.big .story-text {
+  gap: 12px;
+}
+.big strong {
+  font-size: clamp(34px, 4.4cqi, 50px);
+  line-height: 1.03;
+}
+.big .why {
+  font-size: 18px;
+}
+.mag-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 6px 16px;
+  margin-inline: -10px;
+}
+.mag-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 16px;
+  text-align: start;
+}
+.mag-list button:hover {
+  background: var(--fill);
+}
+.mag-list .pic {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+}
+.mag-list b,
+.mag-list .mut {
+  display: block;
+}
+@container space (max-width: 760px) {
+  .mag section {
+    margin-top: 34px;
+  }
+  .story.big {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .big .story-art {
+    height: 260px;
+  }
+}

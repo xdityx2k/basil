@@ -155,9 +155,12 @@
 .share {
   width: min(480px, 100%);
 }
-.share .menu-wrap,
-.share .menu {
+.share .menu-wrap {
   width: 100%;
+}
+.share .menu {
+  width: var(--button);
+  max-width: none;
 }
 .share .who-can .menu-wrap,
 .share .who-can .menu {

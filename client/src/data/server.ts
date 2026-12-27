@@ -115,6 +115,7 @@ export async function serverBackend(): Promise<Backend | null> {
     },
     update: (coll, id, part) => call('PATCH', `/api/docs/${coll}/${encodeURIComponent(id)}`, part),
     del: (coll, id) => call('DELETE', `/api/docs/${coll}/${encodeURIComponent(id)}`),
+    setFace: (face) => call('PATCH', '/api/me', { face }),
     setPerson: (id, change) => call('PATCH', `/api/people/${id}`, change),
     company(board, onPeers) {
       let mine: Parameters<ReturnType<NonNullable<Backend['company']>>['tell']>[0] = {};

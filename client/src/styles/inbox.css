@@ -2,7 +2,7 @@
 .split.inbox {
   position: absolute;
   inset: 0;
-  grid-template-columns: 340px minmax(0, 1fr);
+  grid-template-columns: min(var(--w-inbox, clamp(250px, 26cqw, 340px)), 46%) minmax(0, 1fr);
 }
 .inbox .side {
   background: var(--side);
@@ -256,6 +256,8 @@
   background: var(--fill2);
 }
 .to-people {
+  position: absolute;
+  z-index: 12;
   top: 100%;
   left: 0;
   right: 0;

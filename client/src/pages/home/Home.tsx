@@ -11,6 +11,7 @@ import { go, nearly, press, toast } from '../../nav.ts';
 import { useOpenApp } from '../../where.ts';
 import { AddLine, Avatar, Bar, Check, cx, Picture, Ring, TeamName } from '../../parts/basics.tsx';
 import { Cycles } from '../../parts/Cycles.tsx';
+import { Divider } from '../../parts/Divider.tsx';
 import { Due } from '../../parts/Due.tsx';
 import { Symbol } from '../../parts/icons.tsx';
 import { Menu, MenuItem } from '../../parts/overlay.tsx';
@@ -41,6 +42,7 @@ export function Home() {
             <ToPickUp />
           </div>
           <aside>
+            <Divider of="company" at="start" label="this side" />
             {shows('house') && <HouseCard on={on} />}
             {shows('music') && <Player />}
             {shows('toss') && <TossCard />}

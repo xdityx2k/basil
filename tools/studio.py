@@ -4,11 +4,12 @@ import os
 
 import bpy
 import numpy as np
-from mathutils import Euler
+from mathutils import Euler, Vector
 
 # DRAFT=1 draws everything small and rough, in a tenth of the time.
 DRAFT = bool(os.environ.get('DRAFT'))
 SIZE = 256 if DRAFT else 384
+FONTS = '/usr/share/fonts/opentype/inter'
 
 
 def linear(hex_, a=1.0):
@@ -66,6 +67,37 @@ def metal(color='#e8eaee', rough=0.24, spun=False):
 
 def glow(color, strength=4):
     return material('glow', Base_Color=(0, 0, 0, 1), Emission_Color=linear(color), Emission_Strength=strength)
+
+
+def walnut():
+    m = material('walnut', Roughness=0.38, Coat_Weight=0.35, Coat_Roughness=0.2)
+    t = m.node_tree
+    p = t.nodes['Principled BSDF']
+    pos, stretch, grain, fine, ramp, mix, bump = (
+        t.nodes.new('ShaderNode' + k) for k in ('NewGeometry', 'Mapping', 'TexNoise', 'TexNoise', 'ValToRGB', 'MixRGB', 'Bump')
+    )
+    stretch.inputs['Scale'].default_value = (0.55, 6.5, 1)
+    grain.inputs['Scale'].default_value, grain.inputs['Detail'].default_value, grain.inputs['Distortion'].default_value = 1.5, 7, 1.1
+    fine.inputs['Scale'].default_value, fine.inputs['Detail'].default_value = 16, 4
+    e = ramp.color_ramp.elements
+    e[0].position, e[0].color = 0.3, linear('#4a2a18')
+    e[1].position, e[1].color = 0.72, linear('#a4683c')
+    e.new(0.5).color = linear('#7a4526')
+    mix.blend_type, mix.inputs[0].default_value = 'MULTIPLY', 0.35
+    for a, b in (
+        (pos.outputs['Position'], stretch.inputs['Vector']),
+        (stretch.outputs[0], grain.inputs['Vector']),
+        (stretch.outputs[0], fine.inputs['Vector']),
+        (grain.outputs[0], ramp.inputs[0]),
+        (ramp.outputs[0], mix.inputs[1]),
+        (fine.outputs[0], mix.inputs[2]),
+        (mix.outputs[0], p.inputs['Base Color']),
+        (fine.outputs[0], bump.inputs['Height']),
+        (bump.outputs[0], p.inputs['Normal']),
+    ):
+        t.links.new(a, b)
+    bump.inputs['Strength'].default_value = 0.06
+    return m
 
 
 # ---- shapes: outlines in the plane of the tile, made thick, with soft edges ----
@@ -146,6 +178,53 @@ def ball(r, mat, at, squash=(1, 1, 1)):
     bpy.ops.object.shade_smooth()
     ob.scale = squash
     return add(ob, mat, at)
+
+
+def box(middle, size, mat, soft=0.01, turn=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cube_add(size=1)
+    ob = bpy.context.object
+    ob.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    b = ob.modifiers.new('soft', 'BEVEL')
+    b.width, b.segments = soft, 3
+    return add(ob, mat, middle, turn)
+
+
+def lathe(profile, mat, at=(0, 0, 0), n=96):
+    """A shape turned around: `profile` is radius and height, from the bottom up."""
+    points = [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z) for r, z in profile for i in range(n)]
+    faces = [
+        (k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(len(profile) - 1) for i in range(n)
+    ]
+    me = bpy.data.meshes.new('lathe')
+    me.from_pydata(points, [], faces)
+    me.shade_smooth()
+    return add(bpy.data.objects.new('lathe', me), mat, at)
+
+
+def lamp(kind, at, to, power, size, colour):
+    data = bpy.data.lights.new('lamp', kind)
+    data.energy, data.color = power, linear(colour)[:3]
+    if kind == 'SUN':
+        data.angle = size
+    elif kind == 'AREA':
+        data.size = size
+    else:
+        data.shadow_soft_size = size
+    ob = bpy.data.objects.new('lamp', data)
+    ob.location = at
+    ob.rotation_euler = (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.collection.objects.link(ob)
+    return ob
+
+
+def words(text, size, mat, at, turn=(0, 0, 0), weight='SemiBold', align='CENTER', spacing=1.0):
+    """Print, a hair thicker than the ink of a real one."""
+    c = bpy.data.curves.new('words', 'FONT')
+    c.body, c.size, c.extrude = text, size, 0.0012
+    c.align_x, c.align_y, c.space_character = align, 'CENTER', spacing
+    c.font = bpy.data.fonts.load(f'{FONTS}/InterDisplay-{weight}.otf', check_existing=True)
+    return add(bpy.data.objects.new('words', c), mat, at, turn)
 
 
 # ---- the stage ----

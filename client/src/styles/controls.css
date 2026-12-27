@@ -243,6 +243,7 @@ a.chip {
 .av {
   display: inline-grid;
   place-items: center;
+  vertical-align: middle;
   border-radius: 50%;
   font-weight: 600;
   flex: none;
@@ -351,29 +352,23 @@ a.chip {
   display: inline-flex;
   max-width: 100%;
 }
+/* It lies above the whole page. parts/overlay.tsx puts it beside its button. */
 .menu {
-  position: absolute;
-  z-index: 12;
-  top: calc(100% + 6px);
-  left: 0;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
   width: max-content;
   min-width: 208px;
-  max-width: min(320px, 86vw);
+  max-width: min(320px, calc(100vw - 16px));
   border-radius: 16px;
   padding: 6px;
-  transform-origin: 0 0;
+  color: inherit;
   font-weight: 400;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
   animation: appear 0.13s ease-out;
-}
-.menu.end {
-  left: auto;
-  right: 0;
-  transform-origin: 100% 0;
-}
-.menu.up {
-  top: auto;
-  bottom: calc(100% + 6px);
-  transform-origin: 0 100%;
 }
 .menu h3 {
   padding: 8px 10px 4px;

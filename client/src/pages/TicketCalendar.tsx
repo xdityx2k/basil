@@ -31,6 +31,7 @@ import { inOrder, isWaiting, useProject } from '../data/work.ts';
 import { compose, go, nearly, press, toast } from '../nav.ts';
 import { Avatar, cx, IconButton, ProjectMark } from '../parts/basics.tsx';
 import { Month } from '../parts/Calendar.tsx';
+import { Divider } from '../parts/Divider.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Menu } from '../parts/overlay.tsx';
 import { useWide } from '../parts/wide.ts';
@@ -270,6 +271,7 @@ function Undated({ tickets }: { tickets: Ticket[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: NO_DAY });
   return (
     <aside ref={setNodeRef} className={cx('cal-tray', isOver && 'over')}>
+      <Divider of="tray" at="start" label="this list" />
       <h3>
         No date <span className="mut">{tickets.length || ''}</span>
       </h3>

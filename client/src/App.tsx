@@ -1,5 +1,5 @@
 import { Activity, lazy, memo, startTransition, Suspense, useEffect, useState, type ComponentType } from 'react';
-import { useLook, useTheme } from './data/look.ts';
+import { useLook, useMyWidths, useTheme } from './data/look.ts';
 import { useBasil } from './data/store.ts';
 import { closeOverlay, compose, search, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
@@ -49,6 +49,7 @@ export function App() {
   const wide = useWide();
   const sidebar = wide && layout === 'sidebar';
   useTheme();
+  useMyWidths();
   useShortcuts(ready && !auth);
   if (auth)
     return (

@@ -13,7 +13,7 @@ import numpy as np
 from skimage.measure import marching_cubes
 
 OUT = Path(__file__).parent.parent / 'client' / 'public' / 'pets'
-TRIANGLES = 15_000
+TRIANGLES = 20_000
 
 # --- shapes ---------------------------------------------------------------------------------------------------------------------
 
@@ -30,16 +30,6 @@ def limb(p, a, b, ra, rb, flat=(1, 1, 1)):
     along = b - a
     t = np.clip(((p - a) @ along) / (along @ along), 0, 1)
     return (np.linalg.norm(p - a - t[..., None] * along, axis=-1) - (ra + (rb - ra) * t)) / flat.max()
-
-
-def around(at, size, shapes):
-    """The same shapes, larger or smaller around one point."""
-    at = np.array(at, dtype=np.float32)
-    return lambda p, *rest: [d * size for d in shapes(at + (p - at) / size, *rest)]
-
-
-def grown(at, size, p):
-    return tuple(a + (b - a) * size for a, b in zip(at, p))
 
 
 def ball(p, at, r):
@@ -75,33 +65,37 @@ def cat():
         ear=((0.625, 0.098, 1.185), (0.605, 0.142, 1.355)), ear_shape=(0.088, 0.012, (2.1, 1, 1)),
         eye=((0.788, 0.074, 1.095), 0.042, (0.34, 0.40, 0.10), (0.90, 0.40)),
         nose=((0.858, 0, 1.052), (0.014, 0.019, 0.013), (0.55, 0.22, 0.21)),
-        fur=0.062, coat=cat_coat, lid=(0.50, 0.22, 0.07), big=1.10, pupil=(0.34, 0.80), whiskers=True, droops=False, fluffy=False, feathers=False, tail_fur=0.6,
+        fur=0.062, coat=cat_coat, lid=(0.50, 0.22, 0.07), big=1.42, short=0.72, pupil=(0.56, 0.86), whiskers=True, droops=False, fluffy=False, feathers=False, tail_fur=0.6,
     )  # fmt: skip
 
 
 def dog():
+    """A golden retriever, a few months old: more head than legs, and paws it still has to grow into."""
     return dict(
         joints=dict(
-            hip=(-0.50, 0.92), chest=(0.30, 0.89), neck=(0.50, 1.10), head=(0.76, 1.37), snout=(1.16, 1.28),
-            tail=[(-0.70, 0.97), (-0.92, 0.95), (-1.13, 1.02), (-1.30, 1.18)],
-            fore=[(0.32, 0.78), (0.20, 0.54), (0.23, 0.21), (0.32, 0.055)],
-            hind=[(-0.48, 0.84), (-0.29, 0.54), (-0.62, 0.27), (-0.48, 0.055)],
-            apart=0.13,
+            hip=(-0.44, 0.70), chest=(0.20, 0.70), neck=(0.36, 0.92), head=(0.55, 1.14), snout=(0.93, 1.03),
+            tail=[(-0.62, 0.77), (-0.80, 0.85), (-0.95, 0.98), (-1.04, 1.16)],
+            fore=[(0.22, 0.58), (0.13, 0.39), (0.17, 0.16), (0.25, 0.07)],
+            hind=[(-0.42, 0.62), (-0.24, 0.41), (-0.52, 0.21), (-0.39, 0.07)],
+            apart=0.145,
         ),
-        body=dict(chest=0.29, waist=0.215, hip=0.24, belly=0.05, narrow=1.28, neck=0.18),
-        legs=dict(fore=[0.15, 0.085, 0.062, 0.075], hind=[0.205, 0.125, 0.06, 0.072]),
-        tail=[0.062, 0.06, 0.058, 0.03],
+        body=dict(chest=0.275, waist=0.235, hip=0.235, belly=0.0, narrow=1.12, neck=0.19),
+        legs=dict(fore=[0.145, 0.098, 0.078, 0.088], hind=[0.195, 0.128, 0.074, 0.086]),
+        tail=[0.07, 0.068, 0.062, 0.03],
         head=lambda p: [
-            ball(p, (0.775, 0, 1.40), (0.168, 0.150, 0.140)),
-            limb(p, (0.90, 0, 1.355), (1.10, 0, 1.30), 0.094, 0.072, (1, 1.05, 1)),
-            limb(p, (0.88, 0, 1.285), (1.075, 0, 1.255), 0.070, 0.048),
-            *(limb(p, (0.98, 0.035 * s, 1.29), (1.10, 0.034 * s, 1.265), 0.05, 0.045) for s in (1, -1)),
-            *(ball(p, (0.875, 0.062 * s, 1.462), (0.05, 0.035, 0.024)) for s in (1, -1)),
+            # The skull, a clear step down to the muzzle, and cheeks.
+            ball(p, (0.535, 0, 1.185), (0.205, 0.198, 0.182)),
+            ball(p, (0.655, 0, 1.225), (0.105, 0.135, 0.095)),
+            limb(p, (0.70, 0, 1.095), (0.865, 0, 1.075), 0.108, 0.088, (1, 0.96, 1)),
+            *(limb(p, (0.72, 0.05 * s, 1.055), (0.875, 0.048 * s, 1.035), 0.075, 0.062) for s in (1, -1)),
+            *(ball(p, (0.60, 0.115 * s, 1.09), (0.10, 0.075, 0.085)) for s in (1, -1)),
         ],
-        ear=((0.735, 0.148, 1.455), (0.80, 0.190, 1.262)), ear_shape=(0.052, 0.070, (1, 2.5, 1)),
-        eye=((0.925, 0.081, 1.415), 0.031, (0.075, 0.030, 0.012), (0.84, 0.50)),
-        nose=((1.168, 0, 1.338), (0.030, 0.040, 0.029), (0.014, 0.012, 0.012)),
-        fur=0.10, coat=dog_coat, lid=(0.52, 0.30, 0.12), big=1.08, pupil=(0.62, 0.62), whiskers=False, droops=True, fluffy=True, feathers=True, tail_fur=1.5,
+        jaw=lambda p: limb(p, (0.66, 0, 0.995), (0.835, 0, 0.955), 0.062, 0.05, (1, 0.86, 1)),
+        tongue=((0.80, 0, 0.990), (0.925, 0, 0.965), (0.955, 0, 0.900)),
+        ear=((0.505, 0.165, 1.250), (0.600, 0.250, 1.030)), ear_shape=(0.085, 0.098, (1, 1.75, 1)),
+        eye=((0.728, 0.098, 1.200), 0.046, (0.085, 0.034, 0.012), (0.90, 0.36)),
+        nose=((0.945, 0, 1.108), (0.040, 0.054, 0.038), (0.016, 0.013, 0.013)),
+        fur=0.115, coat=dog_coat, lid=(0.52, 0.30, 0.12), big=1.12, short=1, pupil=(0.66, 0.66), whiskers=False, droops=True, fluffy=True, feathers=True, tail_fur=1.7,
     )  # fmt: skip
 
 
@@ -124,9 +118,9 @@ def fox():
             *(limb(p, (0.655, 0.085 * s, 1.11), (0.75, 0.102 * s, 1.065), 0.078, 0.038) for s in (1, -1)),
         ],
         ear=((0.625, 0.088, 1.25), (0.60, 0.124, 1.435)), ear_shape=(0.088, 0.012, (1.9, 1, 1)),
-        eye=((0.788, 0.073, 1.178), 0.028, (0.50, 0.25, 0.04), (0.86, 0.48)),
+        eye=((0.782, 0.074, 1.178), 0.034, (0.50, 0.25, 0.04), (0.86, 0.48)),
         nose=((0.992, 0, 1.078), (0.020, 0.024, 0.018), (0.014, 0.012, 0.012)),
-        fur=0.10, coat=fox_coat, lid=(0.52, 0.17, 0.035), big=1.12, pupil=(0.40, 0.78), whiskers=True, droops=False, fluffy=True, feathers=False, tail_fur=1.5,
+        fur=0.10, coat=fox_coat, lid=(0.52, 0.17, 0.035), big=1.36, short=0.74, pupil=(0.62, 0.82), whiskers=True, droops=False, fluffy=True, feathers=False, tail_fur=1.5,
     )  # fmt: skip
 
 
@@ -147,10 +141,10 @@ def rabbit():
             limb(p, (0.52, 0, 0.635), (0.62, 0, 0.60), 0.094, 0.062),
             *(ball(p, (0.635, 0.025 * s, 0.585), (0.042, 0.036, 0.034)) for s in (1, -1)),
         ],
-        ear=((0.385, 0.052, 0.775), (0.275, 0.092, 1.18)), ear_shape=(0.046, 0.040, (1, 1.8, 1)),
+        ear=((0.385, 0.058, 0.775), (0.300, 0.098, 1.10)), ear_shape=(0.042, 0.056, (2.2, 1, 1)),
         eye=((0.525, 0.107, 0.70), 0.034, (0.045, 0.022, 0.014), (0.36, 0.92)),
         nose=((0.678, 0, 0.618), (0.012, 0.017, 0.011), (0.55, 0.26, 0.25)),
-        fur=0.082, coat=rabbit_coat, lid=(0.42, 0.33, 0.25), big=1.08, pupil=(0.78, 0.78), whiskers=True, droops=False, fluffy=False, feathers=False, tail_fur=1.0,
+        fur=0.082, coat=rabbit_coat, lid=(0.42, 0.33, 0.25), big=1.32, short=1, pupil=(0.78, 0.78), whiskers=True, droops=False, fluffy=False, feathers=False, tail_fur=1.0,
     )  # fmt: skip
 
 
@@ -206,18 +200,27 @@ def cat_coat(p, near):
 
 
 def dog_coat(p, near):
-    gold, cream, warm = rgb(0.60, 0.335, 0.125), rgb(0.86, 0.68, 0.45), rgb(0.42, 0.195, 0.06)
+    gold, cream, deep = rgb(0.62, 0.345, 0.125), rgb(0.90, 0.735, 0.50), rgb(0.40, 0.175, 0.05)
+    dark = rgb(0.035, 0.02, 0.016)
     x, y, z = p.T
-    c = blend(np.tile(gold, (len(p), 1)), warm, (noise(p, 5) - 0.45) * 0.7 + np.clip((z - 1.02) * 3, 0, 0.35) * (near['head'] < 0.5))
-    c = blend(c, cream, np.clip((0.76 - z) * 3.4, 0, 0.85) * (near['leg'] < 0.5))
-    c = blend(c, cream, np.clip((0.30 - z) * 3.4, 0, 0.6))
-    c = blend(c, cream, np.clip((x - 0.40) * 3.4, 0, 0.7) * np.clip((1.16 - z) * 3, 0, 1) * np.clip(1.1 - near['head'] * 1.6, 0, 1))
-    c = blend(c, cream, near['tail'] * np.clip((0.96 - z) * 7 + 0.3, 0, 0.8))
-    c = blend(c, cream, np.clip((x - 0.92) * 6, 0, 0.62) * (near['head'] > 0.5) * np.clip((1.40 - z) * 9, 0, 1))
-    c = blend(c, warm * 0.86, near['ear'] * (0.65 + 0.3 * noise(p, 14)))
-    # The lips and the rims of the eyes are dark in every dog.
-    c = blend(c, rgb(0.05, 0.03, 0.025), near_line(p, [(1.17, 0.0, 1.272), (1.10, 0.078, 1.262), (0.98, 0.092, 1.268), (0.93, 0.09, 1.29)], 0.0065) * 0.85)
-    return blend(c, rgb(0.10, 0.05, 0.03), near_line(p, [(0.96, 0.072, 1.405), (0.90, 0.112, 1.415)], 0.016) * 0.8)
+    body, head = near['head'] < 0.5, near['head'] > 0.5
+    c = blend(np.tile(gold, (len(p), 1)), deep, (noise(p, 4) - 0.5) * 0.45 + np.clip((z - 0.80) * 2.4, 0, 0.42) * body)
+    # Paler underneath, on the chest, the paws, and under the tail.
+    c = blend(c, cream, np.clip((0.62 - z) * 3.2, 0, 0.8) * (near['leg'] < 0.5) * body)
+    c = blend(c, cream, np.clip((0.30 - z) * 4, 0, 0.75))
+    c = blend(c, cream, np.clip((x - 0.30) * 4, 0, 0.85) * np.clip((1.02 - z) * 4, 0, 1) * np.clip(1.1 - near['head'] * 1.6, 0, 1))
+    c = blend(c, cream, near['tail'] * np.clip((0.90 - z) * 5 + 0.25, 0, 0.7))
+    # The face: a pale muzzle and brows, a blaze that fades up between the eyes, and darker ears.
+    c = blend(c, cream, np.clip((x - 0.70) * 7, 0, 0.88) * head * np.clip((1.20 - z) * 8, 0, 1))
+    c = blend(c, cream, np.exp(-((y / 0.042) ** 2)) * np.clip((x - 0.60) * 8, 0, 0.6) * head)
+    c = blend(c, cream, near_line(p, [(0.735, 0.062, 1.285), (0.700, 0.105, 1.290)], 0.022) * 0.55)
+    c = blend(c, deep, near['ear'] * (0.55 + 0.4 * noise(p, 11)))
+    c = blend(c, deep, head * np.clip((z - 1.27) * 5, 0, 0.35))
+    # The rims of the eyes, the lips and the line between nose and mouth are dark in every dog.
+    c = blend(c, dark, near_line(p, [(0.775, 0.070, 1.178), (0.745, 0.125, 1.180), (0.72, 0.142, 1.205)], 0.013) * 0.85)
+    c = blend(c, dark, near_line(p, [(0.955, 0.0, 1.075), (0.945, 0.0, 1.030)], 0.008) * 0.9)
+    c = blend(c, dark, near_line(p, [(0.940, 0.0, 1.022), (0.925, 0.055, 1.000), (0.84, 0.112, 0.995), (0.74, 0.135, 1.020)], 0.011) * 0.92)
+    return blend(c, dark, near['toes'] * 0.55)
 
 
 def fox_coat(p, near):
@@ -282,23 +285,57 @@ def distance_to(p, a, b):
     return np.linalg.norm(p - a - t[:, None] * (b - a), axis=1), t
 
 
-def with_big_head(kind):
-    """A young animal's head is a little large for its body."""
-    size = kind['big']
+def made_young(kind):
+    """A young animal's head is large for its body (`big`) and its legs are short (`short`)."""
+    size, short = kind['big'], kind['short']
+    legs = 0.62 * kind['joints']['hip'][1]
+    drop = legs * (1 - short)
+    lower = lambda z: z * short if z < legs else z - drop
+    joints = {n: [(x, lower(z)) for x, z in v] if n in ('tail', 'fore', 'hind') else v for n, v in kind['joints'].items()}
+    joints.update({n: (kind['joints'][n][0], lower(kind['joints'][n][1])) for n in ('hip', 'chest', 'neck', 'head')})
     x, z = kind['joints']['head']
-    at = (x, 0, z)
-    (eye, r, iris, looks), (nose, wide, pink) = kind['eye'], kind['nose']
-    snout = grown(at, size, (kind['joints']['snout'][0], 0, kind['joints']['snout'][1]))
-    # Coats are painted on the head as it was drawn, before it grew.
-    kind['drawn'] = lambda p: np.array(at, dtype=np.float32) + (p - np.array(at, dtype=np.float32)) / size
-    kind['joints'] = dict(kind['joints'], snout=(snout[0], snout[2]))
-    kind['head'] = around(at, size, kind['head'])
-    kind['ear'] = tuple(grown(at, size, end) for end in kind['ear'])
+    old, at = np.array((x, 0, z), dtype=np.float32), np.array((x, 0, z - drop), dtype=np.float32)
+    grown = lambda p: tuple(float(v) for v in at + (np.array(p) - old) * size)
+    around = lambda shapes: lambda p: shapes(old + (p - at) / size)
+    (eye, r, iris, looks), (nose, wide, colour) = kind['eye'], kind['nose']
+    snout = grown((kind['joints']['snout'][0], 0, kind['joints']['snout'][1]))
+    kind['joints'] = dict(joints, snout=(snout[0], snout[2]))
+    # Coats are painted on the animal as it was drawn, before all this.
+    upright = lambda p: np.where(p[:, 2] < legs * short, p[:, 2] / short, p[:, 2] + drop)
+    kind['drawn'] = lambda p, head: np.where(head[:, None] > 0.5, old + (p - at) / size, np.stack([p[:, 0], p[:, 1], upright(p)], 1))
+    head = around(kind['head'])
+    kind['head'] = lambda p: [d * size for d in head(p)]
+    if 'jaw' in kind:
+        jaw = around(kind['jaw'])
+        kind['jaw'] = lambda p: jaw(p) * size
+        kind['tongue'] = tuple(grown(v) for v in kind['tongue'])
+    foot, end = (np.array(grown(v)) for v in kind['ear'])
+    kind['ear'] = tuple(foot), tuple(foot + (end - foot) * (1 if kind['droops'] else 0.8))
     root, tip, flat = kind['ear_shape']
     kind['ears'] = lambda p: [limb(p, *((x, y * s, z) for x, y, z in kind['ear']), root * size, tip * size, flat) for s in (1, -1)]
-    kind['eye'] = (grown(at, size, eye), r * size, iris, looks)
-    kind['nose'] = (grown(at, size, nose), tuple(v * size for v in wide), pink)
+    kind['eye'] = (grown(eye), r * size, iris, looks)
+    kind['nose'] = (grown(nose), tuple(v * size for v in wide), colour)
     return kind
+
+
+def toes_of(paw, y, r):
+    """Where each toe is, and how big. The two in the middle reach furthest."""
+    x, _ = paw
+    return [((x + r * reach, y + r * aside, r * 0.52), (r * 0.62, r * 0.36, r * 0.50)) for aside, reach in ((-0.74, 0.62), (-0.26, 0.98), (0.26, 0.98), (0.74, 0.62))]
+
+
+def between_toes(kind, points):
+    """1 in the grooves between two toes, and 0 elsewhere."""
+    out = np.zeros(len(points), np.float32)
+    for name, radii in kind['legs'].items():
+        r = radii[3]
+        for side in (1, -1):
+            y = kind['joints']['apart'] * side
+            for aside in (-0.5, 0, 0.5):
+                x = kind['joints'][name][3][0]
+                d, _ = distance_to(points, (x + r * 0.95, y + r * aside, r * 0.2), (x + r * 1.45, y + r * aside, r * 0.75))
+                out = np.maximum(out, np.clip(1.6 - d / (r * 0.1), 0, 1))
+    return out
 
 
 def depth(kind, flat):
@@ -318,9 +355,11 @@ def depth(kind, flat):
             joints = j[name]
             for i in range(3):
                 d = melt(d, limb(flat, at(joints[i], y), at(joints[i + 1], y), r[i], r[i + 1]), 0.03 if i else 0.06)
-            # The paw, longer than it is high.
+            # The paw, longer than it is high, with four toes.
             x, _ = joints[3]
-            d = melt(d, ball(flat, (x + 0.02, y, r[3] * 0.80), (r[3] * 1.35, r[3] * 1.05, r[3] * 0.80)), 0.03)
+            d = melt(d, ball(flat, (x + 0.01, y, r[3] * 0.80), (r[3] * 1.25, r[3] * 1.05, r[3] * 0.80)), 0.03)
+            for toe in toes_of(joints[3], y, r[3]):
+                d = melt(d, ball(flat, *toe), 0.012)
     tail = [j['hip'], *j['tail']]
     radii = [kind['tail'][0], *kind['tail']]
     for i in range(len(tail) - 1):
@@ -328,6 +367,9 @@ def depth(kind, flat):
     skull = None
     for part in kind['head'](flat):
         skull = part if skull is None else melt(skull, part, 0.035)
+    if 'jaw' in kind:
+        # It hangs a little open, so it only grows together with the head at the back.
+        skull = melt(skull, kind['jaw'](flat), 0.008)
     d = melt(d, skull, 0.05)
     ears = np.minimum(*kind['ears'](flat))
     d = melt(d, ears, 0.02)
@@ -335,7 +377,7 @@ def depth(kind, flat):
 
 
 def skin_of(kind):
-    step = 0.018
+    step = 0.015
     axes = [np.arange(-1.62, 1.36, step), np.arange(-0.36, 0.37, step), np.arange(-0.06, 1.68, step)]
     p = np.stack(np.meshgrid(*axes, indexing='ij'), -1).astype(np.float32)
     d = depth(kind, p.reshape(-1, 3))
@@ -392,7 +434,7 @@ def nearness(kind, points, bones, is_head, normals):
     ears = np.minimum(*kind['ears'](points)) < 0.015
     # The hollow of an ear looks ahead.
     in_ear = ears * (normals[:, 0] > 0.45) * (kind['droops'] is False)
-    return dict(tail=on_tail * 1.0, tail_at=along, leg=on_leg * 1.0, ear=ears * 1.0, in_ear=in_ear * 1.0, head=is_head)
+    return dict(tail=on_tail * 1.0, tail_at=along, leg=on_leg * 1.0, ear=ears * 1.0, in_ear=in_ear * 1.0, head=is_head, toes=between_toes(kind, points))
 
 
 def length_of(kind, points, bones, near):
@@ -411,7 +453,7 @@ def length_of(kind, points, bones, near):
             d, t = distance_to(points, a, b)
             behind = (x < a[0] + (b[0] - a[0]) * t - 0.02) * (d < 0.12)
             length = np.where(behind, 0.95, length)
-    length = np.where((near['tail'] < 0.5) & (z < 0.19 * j['hip'][1]), 0.16, length)
+    length = np.where((near['tail'] < 0.5) & (z < 0.19 * j['hip'][1]), 0.16, length) * (1 - 0.7 * near['toes'])
     length = np.where(is_head > 0.6, 0.34, length)
     length = np.where(near['ear'] > 0.5, 0.42 if kind['droops'] else 0.16, length)
     ruff = np.clip((x - j['chest'][0]) * 6, 0, 1) * (is_head < 0.5) * (near['leg'] < 0.5) * (z < j['neck'][1]) * (z > 0.4 * j['chest'][1])
@@ -452,7 +494,7 @@ def shade_of(kind, points, normals):
 
 # --- the file -------------------------------------------------------------------------------------------------------------------
 
-FUR, EYE, NOSE, WHISKER = range(4)
+FUR, EYE, NOSE, WHISKER, TONGUE = range(5)
 
 
 def thinned(points, faces, is_head):
@@ -524,6 +566,41 @@ class Parts:
         return out.tobytes(), np.concatenate(self.triangles).astype('<u2').tobytes()
 
 
+LONG, ROUND = 14, 16
+TONGUE_FACES = [
+    q
+    for i in range(LONG - 1)
+    for k in range(ROUND)
+    for a, b in ((i * ROUND + k, i * ROUND + (k + 1) % ROUND),)
+    for q in ((a, a + ROUND, b), (b, a + ROUND, b + ROUND))
+]
+
+
+def tongue_of(path):
+    """A soft flat shape along three points, with a hollow down its middle. In the order that `Parts.add` wants it."""
+    a, b, c = (np.array(v) for v in path)
+    points, normals, colour = [], [], []
+    for i in range(LONG):
+        f = i / (LONG - 1)
+        at = (1 - f) ** 2 * a + 2 * f * (1 - f) * b + f * f * c
+        along = 2 * (1 - f) * (b - a) + 2 * f * (c - b)
+        along /= np.linalg.norm(along)
+        up = np.array([-along[2], 0, along[0]])
+        wide = 0.044 * (1 - max(0, (f - 0.62) / 0.38) ** 2.4) ** 0.5 + 1e-4
+        for k in range(ROUND):
+            t = 2 * np.pi * k / ROUND
+            groove = 0.006 * np.exp(-((np.cos(t) / 0.22) ** 2)) * (np.sin(t) > 0)
+            points.append(at + np.array([0, 1, 0]) * wide * np.cos(t) + up * (0.012 * np.sin(t) * min(1, wide / 0.02) - groove))
+            n = np.array([0, 1, 0]) * np.cos(t) * 0.5 + up * np.sin(t)
+            normals.append(n / np.linalg.norm(n))
+            colour.append(np.array([0.86, 0.30, 0.32]) * (0.72 if groove > 0.003 else 1))
+    points = np.array(points)
+    # It keeps the way back into the mouth in the place of the fur, so the page can pull it in.
+    back = a - points
+    far = np.linalg.norm(back, axis=1)
+    return points, np.array(normals), back / np.maximum(far, 1e-6)[:, None], np.minimum(far, 0.25), np.array(colour), 1
+
+
 def add_face(parts, kind, head):
     """Eyes, a nose and whiskers. They move with the head alone."""
     ride = ([head, 0, 0, 0], [1, 0, 0, 0])
@@ -540,6 +617,8 @@ def add_face(parts, kind, head):
     at, size, colour = kind['nose']
     p, n, f = sphere(at, size)
     parts.add(p, n, np.zeros_like(p), 0, colour, 1, *ride, f, NOSE)
+    if 'tongue' in kind:
+        parts.add(*tongue_of(kind['tongue']), *ride, TONGUE_FACES, TONGUE)
     x, _, z = at
     for side in (1, -1) if kind['whiskers'] else ():
         for k, lift in enumerate((-0.07, 0.0, 0.05)):
@@ -549,15 +628,14 @@ def add_face(parts, kind, head):
 
 
 def export(name):
-    kind = with_big_head(KINDS[name]())
+    kind = made_young(KINDS[name]())
     bones = bones_of(kind)
     points, faces = skin_of(kind)
     _, _, is_head = weights_of(points, bones, kind)
     points, normals, faces = thinned(points, faces, is_head)
     names, w, is_head = weights_of(points, bones, kind)
     near = nearness(kind, points, bones, is_head, normals)
-    drawn = np.where(is_head[:, None] > 0.5, kind['drawn'](points), points)
-    colour = np.clip(kind['coat'](drawn, near), 0, 1)
+    colour = np.clip(kind['coat'](kind['drawn'](points, is_head), near), 0, 1)
     top = np.argsort(-w, 1)[:, :4]
     most = np.take_along_axis(w, top, 1)
     parts = Parts()

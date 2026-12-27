@@ -1,9 +1,9 @@
 // Who you are, and how Basil looks to you.
 import { useState } from 'react';
-import { teamOf } from '../../../../shared/model.ts';
+import { FACES, teamOf } from '../../../../shared/model.ts';
 import { setLook, useLook } from '../../data/look.ts';
 import { usePerson } from '../../data/people.ts';
-import { useBasil } from '../../data/store.ts';
+import { get, useBasil } from '../../data/store.ts';
 import { Avatar, cx, Switch } from '../../parts/basics.tsx';
 import { LAYOUTS, THEMES } from '../../parts/MeMenu.tsx';
 import { attempt, call } from '../../parts/server.tsx';
@@ -59,7 +59,7 @@ const KEYS = [
 function Profile() {
   const me = useBasil((s) => s.me);
   const onServer = useBasil((s) => s.backend.kind === 'server');
-  const { name, team } = usePerson()(me);
+  const { name, team, face } = usePerson()(me);
   const [typed, setTyped] = useState<string>();
   const save = async () => {
     const next = typed?.trim();
@@ -69,6 +69,23 @@ function Profile() {
   return (
     <Section title="Profile">
       <Option name={name} about={`${teamOf(team).name} team`} start={<Avatar who={me} size={56} />} />
+      <Option tall name="Picture" about="Everyone in Basil is something from the garden. Pick who you are today.">
+        <div className="faces" role="radiogroup" aria-label="Picture">
+          {FACES.map((f) => (
+            <button
+              type="button"
+              key={f}
+              role="radio"
+              aria-checked={f === face}
+              aria-label={f}
+              title={f[0]!.toUpperCase() + f.slice(1)}
+              onClick={() => attempt(() => get().backend.setFace(f))}
+            >
+              <img src={`faces/${f}.webp`} alt="" width={52} height={52} draggable={false} />
+            </button>
+          ))}
+        </div>
+      </Option>
       <Option name="Name" about={onServer ? 'What everyone sees next to your work.' : 'Comes from your Claude account.'}>
         <input
           className="inp"

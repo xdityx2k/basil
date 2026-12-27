@@ -1,10 +1,11 @@
 // Example data for trying Basil without a server. Nothing you change is kept.
 import { recent } from '../../../shared/sample.ts';
 import { dayOf } from './time.ts';
-import { update, type Backend, type State } from './store.ts';
+import { get, update, type Backend, type State } from './store.ts';
 
 export const sampleBackend = (): Backend => ({
   kind: 'sample',
+  setFace: async (face) => update({ people: get().people.map((p) => (p.id === get().me ? { ...p, face } : p)) }),
   upload: async (file) => URL.createObjectURL(file),
   async start() {
     const d: Partial<State> = await fetch('data/sample.json')

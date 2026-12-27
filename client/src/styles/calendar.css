@@ -1,7 +1,7 @@
 /* The month: days divided by hairlines, sprints as bands across them, tickets inside. */
 .cal {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 216px;
+  grid-template-columns: minmax(0, 1fr) min(var(--w-tray, 216px), 40%);
   min-height: 100%;
   padding: 0 14px 14px 18px;
   gap: 14px;

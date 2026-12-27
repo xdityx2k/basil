@@ -295,7 +295,10 @@ export async function createApp(cfg: Config) {
       });
 
       api.patch('/me', async (req) => {
-        await acc.rename(await signedIn(req), body(req).name);
+        const me = await signedIn(req);
+        const { name, face } = body(req);
+        if (name !== undefined) await acc.rename(me, name);
+        if (face !== undefined) await acc.setFace(me, face);
         streams.reload();
         return { ok: true };
       });

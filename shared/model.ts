@@ -365,10 +365,14 @@ export interface Pref {
   order?: string[];
   layout?: 'dock' | 'sidebar';
   theme?: 'auto' | 'light' | 'dark';
+  /** How the Tickets app shows them. */
+  tickets?: 'list' | 'board' | 'calendar';
   /** The sidebar shows only symbols. */
   slim?: boolean;
   /** What is closed: projects in the sidebar, parts of the home screen, or kinds of notifications. */
   shut?: string[];
+  /** How wide you made a panel or a column, in pixels. */
+  widths?: Record<string, number>;
   pet?: Pet;
   best?: number;
   /** Where the weather is for: a name, and how the weather service knows it. */
@@ -424,6 +428,28 @@ export const COLLS: readonly Coll[] = [...SHARED, ...MINE];
 export const isColl = (v: string): v is Coll => (COLLS as readonly string[]).includes(v);
 export const isMine = (v: Coll) => (MINE as readonly string[]).includes(v);
 
+/** Everything in the kitchen garden that people can be. Each has a picture in client/public/faces. */
+export const FACES = [
+  'tomato',
+  'garlic',
+  'aubergine',
+  'lemon',
+  'mushroom',
+  'chilli',
+  'avocado',
+  'carrot',
+  'blueberry',
+  'corn',
+  'onion',
+  'radish',
+  'peas',
+  'pumpkin',
+  'broccoli',
+  'strawberry',
+] as const;
+export type FaceId = (typeof FACES)[number];
+export const faceOf = (v: unknown) => FACES.find((f) => f === v);
+
 export interface Person {
   id: string;
   name: string;
@@ -431,6 +457,8 @@ export interface Person {
   email?: string;
   role?: string;
   color?: string;
+  /** The character they chose as their picture, from FACES. */
+  face?: FaceId;
   off?: boolean;
   team?: TeamId;
   access?: Access;

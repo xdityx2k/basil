@@ -1,5 +1,6 @@
 /* the conversation about a ticket */
 .talk {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -275,11 +276,6 @@
   width: 32px;
   height: 34px;
   font-size: 20px;
-}
-.over .menu,
-.likes .menu {
-  right: 0;
-  left: auto;
 }
 
 .likes {
@@ -558,7 +554,7 @@
   margin-top: 12px;
 }
 
-@container space (max-width: 900px) {
+@container space (max-width: 760px) {
   .tk-split .talk.away {
     flex-direction: row;
     width: calc(100% - 32px);

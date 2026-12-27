@@ -1,0 +1,382 @@
+[
+  {
+    "id": "coffee",
+    "name": "Morning Coffee",
+    "by": "HoliznaCC0",
+    "kind": "Lo-fi",
+    "room": ["#6b3f24", "#d9a679"],
+    "songs": [
+      {
+        "id": "morning-coffee",
+        "name": "Morning Coffee",
+        "seconds": 191.6
+      },
+      {
+        "id": "something-in-the-air",
+        "name": "Something in the Air",
+        "seconds": 131.4
+      },
+      {
+        "id": "laundry-on-the-wire",
+        "name": "Laundry on the Wire",
+        "seconds": 180.0
+      },
+      {
+        "id": "waves",
+        "name": "Waves",
+        "seconds": 129.6
+      }
+    ]
+  },
+  {
+    "id": "snow",
+    "name": "First Snow",
+    "by": "HoliznaCC0",
+    "kind": "Winter lo-fi",
+    "room": ["#2c4a6e", "#a9c6e2"],
+    "songs": [
+      {
+        "id": "first-snow",
+        "name": "First Snow",
+        "seconds": 170.9
+      },
+      {
+        "id": "snow-drift",
+        "name": "Snow Drift",
+        "seconds": 169.3
+      },
+      {
+        "id": "2-hour-delay",
+        "name": "2 Hour Delay",
+        "seconds": 131.6
+      },
+      {
+        "id": "winter-blues",
+        "name": "Winter Blues",
+        "seconds": 221.8
+      }
+    ]
+  },
+  {
+    "id": "window",
+    "name": "Windows Down",
+    "by": "HoliznaCC0",
+    "kind": "Lo-fi hip hop",
+    "room": ["#3a1d4e", "#e0719a"],
+    "songs": [
+      {
+        "id": "a-little-shade",
+        "name": "A Little Shade",
+        "seconds": 177.9
+      },
+      {
+        "id": "come-again",
+        "name": "Come Again",
+        "seconds": 179.6
+      },
+      {
+        "id": "pretty-little-lies",
+        "name": "Pretty Little Lies",
+        "seconds": 203.9
+      },
+      {
+        "id": "poor-but-happy",
+        "name": "Poor but Happy",
+        "seconds": 127.3
+      }
+    ]
+  },
+  {
+    "id": "sunflower",
+    "name": "Champ de Tournesol",
+    "by": "Komiku and friends",
+    "kind": "Guitar",
+    "room": ["#8a5a0c", "#f2c14e"],
+    "songs": [
+      {
+        "id": "champ-de-tournesol",
+        "name": "Champ de Tournesol",
+        "by": "Komiku",
+        "seconds": 115.8
+      },
+      {
+        "id": "la-citadelle",
+        "name": "La Citadelle",
+        "by": "Komiku",
+        "seconds": 159.5
+      },
+      {
+        "id": "landras-dream",
+        "name": "Landra’s Dream",
+        "by": "Jason Shaw",
+        "seconds": 88.3
+      },
+      {
+        "id": "night-in-venice",
+        "name": "Night in Venice",
+        "by": "Kevin MacLeod",
+        "seconds": 215.9
+      }
+    ]
+  },
+  {
+    "id": "hammock",
+    "name": "Relaxing Ukulele",
+    "by": "Monplaisir",
+    "kind": "Ukulele",
+    "room": ["#0f5a57", "#7fd0c0"],
+    "songs": [
+      {
+        "id": "red-hair-blue-sky",
+        "name": "Red Hair, Blue Sky",
+        "seconds": 136.1
+      },
+      {
+        "id": "sincere-love",
+        "name": "Sincere Love",
+        "seconds": 100.9
+      },
+      {
+        "id": "time-gap",
+        "name": "Time Gap",
+        "seconds": 115.4
+      },
+      {
+        "id": "stay-quiet",
+        "name": "Stay Quiet",
+        "seconds": 133.2
+      }
+    ]
+  },
+  {
+    "id": "strings",
+    "name": "A Waltz for Naseem",
+    "by": "dogsounds and friends",
+    "kind": "Strings and harp",
+    "room": ["#5b1522", "#d98a86"],
+    "songs": [
+      {
+        "id": "a-waltz-for-naseem",
+        "name": "A Waltz for Naseem",
+        "by": "dogsounds",
+        "seconds": 212.5
+      },
+      {
+        "id": "painting-room",
+        "name": "Painting Room",
+        "by": "Kevin MacLeod",
+        "seconds": 100.4
+      },
+      {
+        "id": "magic-in-the-garden",
+        "name": "Magic in the Garden",
+        "by": "Rafael Krux",
+        "seconds": 136.5
+      },
+      {
+        "id": "the-celebrated-minuet",
+        "name": "The Celebrated Minuet",
+        "by": "Boccherini, by Rafael Krux",
+        "seconds": 212.3
+      }
+    ]
+  },
+  {
+    "id": "piano",
+    "name": "Nostalgic Piano",
+    "by": "Rafael Krux and friends",
+    "kind": "Piano",
+    "room": ["#23262e", "#b9bfcc"],
+    "songs": [
+      {
+        "id": "lovely-piano-song",
+        "name": "Lovely Piano Song",
+        "by": "Rafael Krux",
+        "seconds": 95.8
+      },
+      {
+        "id": "horizon-flare",
+        "name": "Horizon Flare",
+        "by": "Alexander Nakarada",
+        "seconds": 98.9
+      },
+      {
+        "id": "nostalgic-piano",
+        "name": "Nostalgic Piano",
+        "by": "Rafael Krux",
+        "seconds": 193.3
+      },
+      {
+        "id": "isolation-waltz",
+        "name": "Isolation Waltz",
+        "by": "Bryan Teoh",
+        "seconds": 202.7
+      }
+    ]
+  },
+  {
+    "id": "martini",
+    "name": "Martini Sunset",
+    "by": "Kevin MacLeod and friends",
+    "kind": "Jazz",
+    "room": ["#0b3b3a", "#e9825b"],
+    "songs": [
+      {
+        "id": "martini-sunset",
+        "name": "Martini Sunset",
+        "by": "Kevin MacLeod",
+        "seconds": 171.5
+      },
+      {
+        "id": "flutey-jazz",
+        "name": "Flutey Jazz",
+        "by": "Kevin MacLeod",
+        "seconds": 240.1
+      },
+      {
+        "id": "midnight-in-the-green-house",
+        "name": "Midnight in the Green House",
+        "by": "Kevin MacLeod",
+        "seconds": 209.0
+      },
+      {
+        "id": "relaxing-ballad",
+        "name": "Relaxing Ballad",
+        "by": "Alexander Nakarada",
+        "seconds": 206.9
+      }
+    ]
+  },
+  {
+    "id": "wonder",
+    "name": "Infinite Wonder",
+    "by": "Kevin MacLeod and friends",
+    "kind": "Ambient",
+    "room": ["#141a3c", "#8f8be8"],
+    "songs": [
+      {
+        "id": "infinite-wonder",
+        "name": "Infinite Wonder",
+        "by": "Kevin MacLeod",
+        "seconds": 187.1
+      },
+      {
+        "id": "romantic-inspiration",
+        "name": "Romantic Inspiration",
+        "by": "Rafael Krux",
+        "seconds": 146.8
+      },
+      {
+        "id": "shining-stars",
+        "name": "Shining Stars",
+        "by": "Rafael Krux",
+        "seconds": 139.6
+      },
+      {
+        "id": "chill-awash",
+        "name": "Chill Awash",
+        "by": "Frank Nora",
+        "seconds": 167.9
+      }
+    ]
+  },
+  {
+    "id": "sun",
+    "name": "Adding the Sun",
+    "by": "Kevin MacLeod and friends",
+    "kind": "Focus",
+    "room": ["#a63f16", "#ffb978"],
+    "songs": [
+      {
+        "id": "adding-the-sun",
+        "name": "Adding the Sun",
+        "by": "Kevin MacLeod",
+        "seconds": 173.5
+      },
+      {
+        "id": "study-and-relax",
+        "name": "Study and Relax",
+        "by": "Kevin MacLeod",
+        "seconds": 217.0
+      },
+      {
+        "id": "be-chillin",
+        "name": "Be Chillin’",
+        "by": "Alexander Nakarada",
+        "seconds": 198.1
+      },
+      {
+        "id": "city-sunshine",
+        "name": "City Sunshine",
+        "by": "Kevin MacLeod",
+        "seconds": 181.8
+      }
+    ]
+  },
+  {
+    "id": "basil",
+    "name": "Basil Beats",
+    "by": "Basil",
+    "kind": "Beats made for work",
+    "room": ["#1d5a34", "#a6d99b"],
+    "songs": [
+      {
+        "id": "sunday",
+        "name": "Sunday Slowly",
+        "seconds": 51.8919,
+        "rounds": 4
+      },
+      {
+        "id": "chai",
+        "name": "Cutting Chai",
+        "seconds": 46.8293,
+        "rounds": 4
+      },
+      {
+        "id": "rooftop",
+        "name": "Rooftop",
+        "seconds": 43.6363,
+        "rounds": 4
+      },
+      {
+        "id": "keys",
+        "name": "Keys",
+        "seconds": 58.1818,
+        "rounds": 4
+      }
+    ]
+  },
+  {
+    "id": "dark",
+    "name": "After Dark",
+    "by": "Basil",
+    "kind": "Beats made for late work",
+    "room": ["#141a33", "#5a7bd6"],
+    "songs": [
+      {
+        "id": "monsoon",
+        "name": "Monsoon",
+        "seconds": 54.8571,
+        "rounds": 4
+      },
+      {
+        "id": "nightbus",
+        "name": "Night Bus",
+        "seconds": 50.5263,
+        "rounds": 4
+      },
+      {
+        "id": "planes",
+        "name": "Paper Planes",
+        "seconds": 41.7391,
+        "rounds": 4
+      },
+      {
+        "id": "bluehour",
+        "name": "Blue Hour",
+        "seconds": 61.9355,
+        "rounds": 4
+      }
+    ]
+  }
+]
