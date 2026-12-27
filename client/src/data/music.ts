@@ -22,7 +22,6 @@ interface Deck {
   rpm: 33 | 45;
   /** How much faster or slower, from -1 to 1. */
   pitch: number;
-  volume: number;
   /** How loud each sound of the room is, from 0 to 1. */
   room: Record<RoomId, number>;
   /** A record is on its way from the net. */
@@ -35,7 +34,6 @@ export const useDeck = create<Deck>()(() => ({
   down: false,
   rpm: 33,
   pitch: 0,
-  volume: 0.8,
   room: { rain: 0, waves: 0, hush: 0 },
   loading: false,
 }));
@@ -43,6 +41,8 @@ const deck = useDeck.getState;
 const change = useDeck.setState;
 
 /* What makes the sound */
+/** Always the same: how loud it is, is up to the device. */
+const LOUD = 0.9;
 let ctx: AudioContext | undefined;
 let out: GainNode;
 let needle: GainNode;
@@ -51,7 +51,7 @@ function wake() {
     ctx = new AudioContext();
     // Nothing gets louder than the speakers can take.
     const limit = new DynamicsCompressorNode(ctx, { threshold: -6, knee: 6, ratio: 12, attack: 0.004, release: 0.2 });
-    out = new GainNode(ctx, { gain: deck().volume });
+    out = new GainNode(ctx, { gain: LOUD });
     needle = new GainNode(ctx, { gain: 0 });
     needle.connect(out).connect(limit).connect(ctx.destination);
   }
@@ -284,10 +284,6 @@ export const pickUpNeedle = lift;
 export function setSpeed(part: Partial<Pick<Deck, 'rpm' | 'pitch'>>) {
   change(part);
   if (deck().spinning) settle(260);
-}
-export function setVolume(volume: number) {
-  change({ volume });
-  if (ctx) out.gain.setTargetAtTime(volume, ctx.currentTime, 0.03);
 }
 
 /* A hand on the record */

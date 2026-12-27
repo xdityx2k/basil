@@ -1,6 +1,6 @@
 // How Basil looks for you: the dock or a sidebar, light or dark. Saved with your account, so it follows you between devices.
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
-import type { Pref } from '../../../shared/model.ts';
+import type { Pref, WallId } from '../../../shared/model.ts';
 import { get, put, useBasil } from './store.ts';
 
 const NONE: string[] = [];
@@ -9,12 +9,13 @@ export const useLook = () => {
   return {
     layout: look?.layout ?? 'dock',
     theme: look?.theme ?? 'auto',
+    wall: look?.wall ?? 'basil',
     tickets: look?.tickets ?? 'list',
     slim: !!look?.slim,
     shut: look?.shut ?? NONE,
   } as const;
 };
-export const setLook = (change: Pick<Pref, 'layout' | 'theme' | 'tickets' | 'slim' | 'shut' | 'widths'>) =>
+export const setLook = (change: Pick<Pref, 'layout' | 'theme' | 'wall' | 'tickets' | 'slim' | 'shut' | 'widths'>) =>
   put('prefs', { ...get().prefs.find((p) => p.id === 'look'), ...change, id: 'look' });
 
 /** Everything that has a width of its own, in pixels. The styles know them as --w-inbox and so on. */
@@ -61,6 +62,23 @@ export function useTheme() {
     else if (given) dataset.theme = given;
     else delete dataset.theme;
   }, [theme]);
+}
+
+export const wallPicture = (id: WallId, small = false) => `walls/${id}${small ? '-small' : ''}.webp`;
+/** Basil's own wallpaper changes with day and night, so it comes from the styles. The others are the same all day. */
+export function useWall() {
+  const { wall } = useLook();
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    // The small copy lies underneath, because it is there first.
+    for (const [name, small] of [
+      ['--wall', false],
+      ['--wall-soon', true],
+    ] as const) {
+      if (wall === 'basil') style.removeProperty(name);
+      else style.setProperty(name, `url("${new URL(wallPicture(wall, small), document.baseURI)}")`);
+    }
+  }, [wall]);
 }
 
 const night = matchMedia('(prefers-color-scheme: dark)');

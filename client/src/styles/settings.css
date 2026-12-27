@@ -21,6 +21,7 @@
   font-weight: 550;
 }
 .set {
+  container: settings / inline-size;
   max-width: 760px;
   margin: 0 auto;
   padding: 0 40px 90px;
@@ -221,13 +222,17 @@ button.opt:not(:disabled):hover {
   background: light-dark(#c3ccb4, #35352f);
   transition: box-shadow 0.14s;
 }
-.looks button:hover .mock {
+.looks button:not([aria-checked='true']):hover .mock {
   box-shadow: 0 0 0 2px var(--line);
 }
 .looks [aria-checked='true'] .mock {
   box-shadow:
     0 0 0 3px var(--bg),
     0 0 0 5.5px var(--ink);
+}
+/* Half day and half night, as Basil's own is. */
+.walls .mock {
+  background: url(/walls/basil-small.webp) center/cover;
 }
 .mock i {
   position: absolute;
@@ -254,14 +259,14 @@ button.opt:not(:disabled):hover {
   background: #c3ccb4;
 }
 .theme-dark {
-  --m-bg: #212121;
-  --m-ink: #4d4d4d;
-  background: #3a4152;
+  --m-bg: #141416;
+  --m-ink: #3c3c42;
+  background: #2a3044;
 }
 .theme-auto {
-  --m-bg: linear-gradient(105deg, #fff 50%, #212121 50.5%);
+  --m-bg: linear-gradient(105deg, #fff 50%, #141416 50.5%);
   --m-ink: #9b9b9b;
-  background: linear-gradient(105deg, #c3ccb4 50%, #3a4152 50.5%);
+  background: linear-gradient(105deg, #c3ccb4 50%, #2a3044 50.5%);
 }
 .layout-sidebar {
   background: var(--side);

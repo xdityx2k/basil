@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter
 
 sys.path.insert(0, str(Path(__file__).parent))
-from studio import DRAFT, FONTS, add, ball, box, circle, lamp, lathe, linear, material, metal, paper, plastic, rounded, slab, smooth, stage, tube, walnut  # fmt: skip
+from studio import DRAFT, FONTS, add, ball, box, circle, lamp, lathe, linear, material, metal, paper, rounded, slab, smooth, stage, tube, walnut  # fmt: skip
 from turntable import one_leaf
 
 HERE = Path(__file__).parent

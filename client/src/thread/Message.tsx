@@ -109,7 +109,7 @@ function Over({ post, onReply }: { post: Post; onReply?: () => void }) {
   const mayRemove = useBasil((s) => s.me === post.who || s.admin);
   const remove = () => toast(post.feedback ? 'Feedback deleted' : 'Comment deleted', 'Undo', unsay(post));
   return (
-    <div className="over" onClick={(e) => e.stopPropagation()}>
+    <div className="acts" onClick={(e) => e.stopPropagation()}>
       <QuickReactions on={post.id} />
       {onReply && <IconButton icon="reply" size={17} label="Reply" onClick={onReply} />}
       {onReply && <IconButton icon="fold" size={17} label="Fold this thread" onClick={() => fold([post.id], true)} />}

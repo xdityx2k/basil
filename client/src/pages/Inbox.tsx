@@ -16,16 +16,14 @@ import { Conversation } from './inbox/Conversation.tsx';
 import { Outside } from './inbox/Outside.tsx';
 import { PasteChat } from './inbox/PasteChat.tsx';
 import { MyTask } from './inbox/MyTask.tsx';
+import { News } from './inbox/News.tsx';
 import { finishAndSay } from './inbox/TodoBar.tsx';
-import { TicketPage } from './Ticket.tsx';
 
 const ICONS: Record<string, string> = { WhatsApp: 'whatsapp', Figma: 'figma', Tomato: 'tomato', Agent: 'agents' };
 const LISTS = [
   { id: 'todo', name: 'To do' },
   { id: 'done', name: 'Done' },
 ] as const;
-
-const back = () => go('inbox');
 
 export default function Inbox() {
   const id = useRoute().rest;
@@ -77,7 +75,7 @@ export default function Inbox() {
         {wide && <Divider of="inbox" label="the list" />}
       </section>
       <div className="pane">
-        {shown?.kind === 'ticket' && <TicketPage key={shown.id} ticket={shown.ticket} onBack={back} />}
+        {shown?.kind === 'ticket' && <News key={shown.id} ticket={shown.ticket} />}
         {shown?.kind === 'task' && <MyTask key={shown.id} todo={shown} task={shown.task} />}
         {shown?.kind === 'thread' &&
           (shown.thread.message ? (

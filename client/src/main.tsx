@@ -6,7 +6,9 @@ import { sampleBackend } from './data/sample.ts';
 import { serverBackend } from './data/server.ts';
 import { connectTo } from './data/store.ts';
 import './styles/index.css';
+import { settle } from './where.ts';
 
+settle();
 createRoot(document.getElementById('app')!).render(
   <StrictMode>
     <App />

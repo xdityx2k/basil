@@ -117,6 +117,10 @@ fieldset:disabled .chip {
   position: relative;
   padding: 0 10px;
 }
+.map-top > div > b {
+  display: block;
+  padding: 7px 0;
+}
 .map-top button {
   display: grid;
   gap: 2px;

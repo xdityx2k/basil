@@ -1,8 +1,9 @@
 // Who you are, and how Basil looks to you.
 import { useState } from 'react';
-import { FACES, teamOf } from '../../../../shared/model.ts';
-import { setLook, useLook } from '../../data/look.ts';
+import { FACES, teamOf, WALLS, type WallId } from '../../../../shared/model.ts';
+import { setLook, useLook, wallPicture } from '../../data/look.ts';
 import { usePerson } from '../../data/people.ts';
+import { warm } from '../../data/pictures.ts';
 import { get, useBasil } from '../../data/store.ts';
 import { Avatar, cx, Switch } from '../../parts/basics.tsx';
 import { LAYOUTS, THEMES } from '../../parts/MeMenu.tsx';
@@ -12,7 +13,7 @@ import { Option, Section } from './parts.tsx';
 
 export function General() {
   const wide = useWide();
-  const { layout, theme, slim } = useLook();
+  const { layout, theme, wall, slim } = useLook();
   return (
     <>
       <Profile />
@@ -25,6 +26,11 @@ export function General() {
             <Option tall name="Layout" about="A Dock with your apps along the bottom, or a sidebar with your projects.">
               <Looks label="Layout" options={LAYOUTS} value={layout} onChange={(v) => setLook({ layout: v })} kind="layout" />
             </Option>
+            {layout === 'dock' && (
+              <Option tall name="Wallpaper" about="Behind your window and the Dock. Basil's own changes with day and night.">
+                <Walls value={wall} />
+              </Option>
+            )}
             {layout === 'sidebar' && (
               <Option name="Narrow sidebar" about="Only symbols, to leave more room for the work.">
                 <Switch on={slim} label="Narrow sidebar" onClick={() => setLook({ slim: !slim })} />
@@ -101,6 +107,24 @@ function Profile() {
     </Section>
   );
 }
+
+const Walls = ({ value }: { value: WallId }) => (
+  <div className="looks walls" role="radiogroup" aria-label="Wallpaper">
+    {WALLS.map(({ id, name }) => (
+      <button
+        type="button"
+        key={id}
+        role="radio"
+        aria-checked={id === value}
+        onPointerEnter={() => id !== 'basil' && void warm(wallPicture(id))}
+        onClick={() => setLook({ wall: id })}
+      >
+        <span className="mock" style={{ backgroundImage: id === 'basil' ? undefined : `url(${wallPicture(id, true)})` }} />
+        {name}
+      </button>
+    ))}
+  </div>
+);
 
 interface LooksProps<T extends string> {
   label: string;

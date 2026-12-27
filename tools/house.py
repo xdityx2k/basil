@@ -1,6 +1,6 @@
 """Draws the pet's house and its garden in Blender, by day and by night.
 
-pip install bpy pillow numpy, then: python tools/house.py client/public/house
+pip install -r tools/requirements.txt, then: python tools/house.py client/public/house
 The sky is left out, because the page draws the weather that it really is. Places in the garden are given as parts of the picture in
 client/src/pet/house/garden.ts, so keep them the same when you move something here.
 """
@@ -226,7 +226,6 @@ def leaves(middle, size, n, tones, mat):
 def garden():
     leaf = coloured('leaf', 0.55)
     n = 1500 if DRAFT else 7000
-    bark = coloured('bark', 0.9)
     bpy.ops.mesh.primitive_cone_add(radius1=0.2, radius2=0.12, depth=2.6, location=(-3.75, 0.9, 1.2), vertices=24)
     bpy.context.object.data.materials.append(material('trunk', Base_Color=linear('#7a5638'), Roughness=0.9))
     for at, size in (((-3.8, 0.9, 3.0), (1.25, 1.1, 1.0)), ((-4.5, 0.8, 2.5), (0.8, 0.8, 0.65)), ((-3.05, 0.7, 2.55), (0.72, 0.7, 0.58))):

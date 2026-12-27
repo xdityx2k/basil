@@ -69,11 +69,9 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
   }, [picked]);
   if (away)
     return (
-      <button type="button" className="talk away" title="Open the conversation" onClick={() => fold([PANEL], false)}>
-        <Symbol name="chat" size={19} />
-        <b>Conversation</b>
-        {said > 0 && <span className="mut">{said}</span>}
-      </button>
+      <aside className="away">
+        <IconButton icon="sidebar" size={18} label="Open the conversation" onClick={() => fold([PANEL], false)} />
+      </aside>
     );
   return (
     <aside className="talk" aria-label="Conversation">
@@ -106,7 +104,7 @@ export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare 
               </section>
             ),
           )}
-          {!chapters.length && <p className="empty">Nobody has said anything yet.</p>}
+          {!chapters.length && <p className="empty quiet">Nobody has said anything yet.</p>}
         </div>
       </div>
       {open && latest && <Outcome ticket={t} round={open} n={rounds.length} onShare={onShare} />}

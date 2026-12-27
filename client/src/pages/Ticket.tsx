@@ -2,13 +2,13 @@
 import { useState, type ReactNode } from 'react';
 import { stageOf, type Round, type Ticket } from '../../../shared/model.ts';
 import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
-import { handTo, isWaiting, moveTicket, pickUp, removeTicket, useRounds } from '../data/work.ts';
+import { handTo, isWaiting, pickUp, removeTicket, setStatus, statusOf, useRounds } from '../data/work.ts';
 import { go, toast, write } from '../nav.ts';
 import { AddLine, Bar, Check, cx, IconButton, Switch } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { DuePicker } from '../parts/Calendar.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
-import { PersonPicker, PlacePicker, SizePicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { PersonPicker, PlacePicker, SizePicker, StatusPicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
 import { Revision } from '../parts/Revision.tsx';
 import { TicketTasks } from '../parts/Tasks.tsx';
 import { Editable } from '../parts/text.tsx';
@@ -65,8 +65,9 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
           <fieldset disabled={!mayEdit}>
             <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
             <div className="facts">
-              <StagePicker value={t.stage} disabled={!isDesigner} onChange={(stage) => moveTicket(t, stage)} />
+              <StatusPicker value={statusOf(t)} disabled={!isDesigner} onChange={(status) => setStatus(t, status)} />
               <PersonPicker value={t.who} disabled={!isDesigner} onChange={(who) => handTo(t, who)} />
+              {isWaiting(t) && t.from !== 'design' && <TeamPicker value={t.from} onChange={(from) => save({ from })} />}
               <DuePicker value={t.due} onChange={(due) => save({ due })} />
               {(isDesigner || !!t.project || !!t.sprint) && (
                 <PlacePicker value={{ project: t.project ?? '', sprint: t.sprint ?? '' }} disabled={!isDesigner} onChange={save} />

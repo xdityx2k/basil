@@ -118,6 +118,8 @@ client/src/data/claude.ts   the same app as a Claude artifact; not used on a ser
 client/src/where.ts    which app is open, and the place you left each one at
 client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each app or screen
+tools/                 what draws the pictures and presses the records; not needed to run Basil
+CREDITS.md             who made the music and the fonts
 client/src/pages/home/  the home screen: record player and paper toss
 client/src/pages/house/  the pet's house, its garden and the weather over it
 client/src/pages/settings/  one file for each page of Settings
@@ -160,4 +162,4 @@ The pet is a live 3D model. `tools/pets.py` saves each animal as one small file 
 - The pet and the paper toss load after the rest of the home screen, and the toss stops drawing when an app covers it. The pet is drawn away from the page, in a worker.
 - A class name that is styled on its own belongs to one part of the interface. A shared one once threw the boards half off the screen.
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
-- The icons, the record player and the pets are drawn once, ahead of time, in Blender. To draw them again: `pip install bpy pillow numpy`, then `npm run draw:icons`, `draw:player` or `draw:pets`.
+- The pictures are drawn once, ahead of time, most of them in Blender. To draw them again: `pip install -r tools/requirements.txt`, then one of the `draw:` scripts, such as `npm run draw:icons`.

@@ -20,7 +20,7 @@
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: light-dark(rgba(20, 22, 34, 0.16), rgba(0, 0, 0, 0.38));
+  background: light-dark(rgba(20, 22, 34, 0.16), rgba(0, 0, 0, 0.52));
   animation: veil 0.12s ease-out;
   display: grid;
   place-items: start center;
@@ -38,7 +38,7 @@
 }
 /* Glass can't see through the glass it lies on. */
 :is(.glass, .menu) .menu {
-  background: light-dark(rgba(250, 250, 252, 0.97), rgba(54, 54, 60, 0.97));
+  background: light-dark(rgba(250, 250, 252, 0.97), rgba(36, 36, 41, 0.97));
   backdrop-filter: none;
 }
 .sheet {

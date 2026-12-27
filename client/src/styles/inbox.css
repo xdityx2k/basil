@@ -9,7 +9,8 @@
   box-shadow: inset -1px 0 0 var(--line);
 }
 .inbox .side .bar {
-  padding-inline: 20px 12px;
+  gap: 4px;
+  padding-inline: 18px 8px;
 }
 .inbox .side .add {
   flex: none;

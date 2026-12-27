@@ -260,7 +260,6 @@
 .due {
   flex: none;
   font-size: 13px;
-  color: var(--mut);
 }
 .np {
   flex: none;

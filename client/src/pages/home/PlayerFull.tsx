@@ -1,7 +1,7 @@
 // The record player on its own: everything on it can be touched, the crate is beside it, and the room takes the colours of the cover.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { ALBUMS, albumOf, lengthOf } from '../../data/library.ts';
-import { play, putAway, setRoom, setVolume, step, toggle, useDeck, type RoomId } from '../../data/music.ts';
+import { play, putAway, setRoom, step, toggle, useDeck, type RoomId } from '../../data/music.ts';
 import { useBasil } from '../../data/store.ts';
 import { leaveFull } from '../../nav.ts';
 import { cx, IconButton } from '../../parts/basics.tsx';
@@ -20,7 +20,7 @@ const SPOTIFY_ROOM = ['#0a2213', '#1c8a48'];
 const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 
 export default function PlayerFull() {
-  const { album: id, song, spinning, down, volume, room, loading } = useDeck();
+  const { album: id, song, spinning, down, room, loading } = useDeck();
   const [isSpotify, setIsSpotify] = useState(false);
   const service = useBasil((s) => s.backend.spotify);
   const spotify = useSpotify(service, isSpotify);
@@ -91,7 +91,6 @@ export default function PlayerFull() {
               <div className="playing steer">
                 <Controls on={spinning && down} onPlay={toggle} onStep={step} />
               </div>
-              <Slider name="Volume" icon="volume" value={volume} onChange={setVolume} />
               <div className="rooms">
                 {ROOMS.map((r) => (
                   <Slider key={r.id} name={r.name} icon={r.icon} value={room[r.id]} onChange={(v) => setRoom(r.id, v)} />
@@ -173,7 +172,7 @@ function useKeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as Element).closest('input, button')) return;
-      const does: Record<string, () => void> = { ' ': toggle, ArrowRight: () => step(1), ArrowLeft: () => step(-1) };
+      const does: Record<string, () => void> = { ArrowRight: () => step(1), ArrowLeft: () => step(-1) };
       if (!does[e.key]) return;
       e.preventDefault();
       does[e.key]!();

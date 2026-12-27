@@ -1,6 +1,6 @@
 // Every decision, laid out like a magazine: what was decided, why, and whether it has happened since.
 import type { Round } from '../../../shared/model.ts';
-import { warm } from '../data/pictures.ts';
+import { warmDesign } from '../data/pictures.ts';
 import { usePerson } from '../data/people.ts';
 import { dayMonth, dayOf, span } from '../data/time.ts';
 import { useDecisions, useUndecided, type Decision } from '../data/work.ts';
@@ -10,7 +10,7 @@ import { Symbol } from '../parts/icons.tsx';
 
 const OUTCOMES = { happened: 'happened', making: 'being made', waiting: 'not started' } as const;
 const isOver = (d: Decision) => d.outcome === 'happened';
-const open = (d: Decision) => ({ onPointerEnter: () => warm(d.round), ...press(() => go(`${d.ticket.id}~${d.n}`)) });
+const open = (d: Decision) => ({ onPointerEnter: () => warmDesign(d.round), ...press(() => go(`${d.ticket.id}~${d.n}`)) });
 
 export function Decisions() {
   const all = useDecisions();

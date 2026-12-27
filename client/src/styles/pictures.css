@@ -14,7 +14,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(20, 20, 10, 0.045);
+  background: light-dark(rgba(20, 20, 10, 0.045), rgba(10, 10, 16, 0.13));
   pointer-events: none;
 }
 .pic.tall img {

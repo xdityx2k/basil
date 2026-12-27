@@ -1,5 +1,29 @@
 # Versions
 
+## 15
+
+Polish: better pictures, a real library of music, and less in the way.
+
+- New icons, as thick coloured glass.
+- The record player is a real one, with an arm you can lift, headphones and a basil plant. There are twelve records with sleeves of their own: lo-fi, guitar, ukulele, strings, piano, jazz and ambient. `CREDITS.md` names the musicians.
+- The space bar, and the play, pause and skip keys of a keyboard, headphones or a phone's lock screen, work the record player. It has no volume of its own any more, so there is one volume: your device's.
+- Everyone is something from the kitchen garden instead of a letter. Choose yours in Settings, General.
+- Four animals drawn again. The dog is a golden retriever puppy.
+- Paper toss is played in an empty studio, and you can see the air from the fan. It carries the paper, and rolls old paper away.
+- Seven wallpapers to choose from in Settings, General, next to Basil's own.
+- A new dark mode: deeper, with clear layers.
+- Tickets opens on a plain list. Decisions reads like a magazine: what happened, what is being made, what hasn't started.
+- A ticket in Inbox shows only what is new, with a small picture, a place to answer and a button to the whole ticket.
+- New ticket can make a tag, and sets the status, from not picked up to handed off. "Brief" is now called In brief, and "Exploring" is Designing.
+- Every panel and column can be made wider or narrower. A hidden panel is just an icon.
+- Menus are never cut off by what they are in.
+- Dragging a ticket over a column or a day no longer pushes it aside, and a quick drop lands where you let go. `test/styles.test.ts` now catches class names that two parts share, which is what caused it.
+- A ticket, the record player and the house open in one piece, with their pictures ready.
+
+### Going from 14 to 15
+
+People get a new column, `users.face`, when Basil starts. Agents and Tomato see the same stages as before: only the names people read have changed.
+
 ## 14
 
 A pet with a house, a record player you can play with, and settings that are settings.

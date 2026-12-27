@@ -16,6 +16,9 @@
   padding: 4px 0 14px;
   scrollbar-width: none;
 }
+.talk .quiet {
+  padding-inline: 13px;
+}
 .talk-in > div {
   margin-bottom: auto;
 }
@@ -27,33 +30,26 @@
   height: 44px;
   padding-inline-start: 13px;
 }
+.away .ib,
 .talk > header .ib,
 .updates > header .ib {
   width: 32px;
   height: 32px;
 }
 /* The same sign as the sidebar, for the other side. */
+.away .sym,
 .talk > header .ib:last-child .sym {
   transform: scaleX(-1);
 }
-/* Put away: a strip along the edge that says how much is in it. */
+/* Put away: only the sign that brings it back, in the place where it was. */
 .tk-split:has(> .away) {
-  grid-template-columns: minmax(0, 1fr) 60px;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
 }
-.talk.away {
-  align-items: center;
-  gap: 8px;
-  padding: 14px 0;
-  color: var(--mut);
-  animation: veil 0.2s;
-}
-.talk.away:hover {
-  color: var(--ink);
-  background: var(--fill);
-}
-.talk.away b {
-  writing-mode: vertical-rl;
-  font-weight: 500;
+.away {
+  position: absolute;
+  top: 6px;
+  right: 14px;
 }
 /* One line runs down through the revisions, from the first to the one that is approved. */
 .chapter {
@@ -218,7 +214,7 @@
   }
 }
 /* what you can do with it, over its corner */
-.over {
+.acts {
   position: absolute;
   z-index: 2;
   top: -13px;
@@ -237,15 +233,15 @@
     opacity 0.1s,
     transform 0.16s var(--ease);
 }
-.msg:hover:not(:has(.msg:hover)) > .over,
-.letter:hover > .over,
-.over:focus-within,
-.over:has([aria-expanded='true']) {
+.msg:hover:not(:has(.msg:hover)) > .acts,
+.letter:hover > .acts,
+.acts:focus-within,
+.acts:has([aria-expanded='true']) {
   opacity: 1;
   pointer-events: auto;
   transform: none;
 }
-.over .ib,
+.acts .ib,
 .quick {
   width: 28px;
   height: 28px;
@@ -512,7 +508,7 @@
 
 /* the end of the latest revision: this is where the cycle turns */
 .gate {
-  --tint: light-dark(#f4f4f6, #2b2b2f);
+  --tint: light-dark(#f4f4f6, #1f1f22);
   flex: none;
   display: flex;
   align-items: center;
@@ -555,18 +551,6 @@
 }
 
 @container space (max-width: 760px) {
-  .tk-split .talk.away {
-    flex-direction: row;
-    width: calc(100% - 32px);
-    height: 48px;
-    margin: 0 16px 100px;
-    padding: 0 16px;
-    border-radius: 16px;
-    background: var(--fill);
-  }
-  .talk.away b {
-    writing-mode: horizontal-tb;
-  }
   .tk-split .talk {
     padding: 0 14px 90px;
     box-shadow: none;
@@ -580,7 +564,7 @@
 }
 /* With no pointer to hover with, what you can do is always there. */
 @media (hover: none) {
-  .over {
+  .acts {
     position: static;
     grid-column: 2;
     justify-self: start;
@@ -591,7 +575,7 @@
     pointer-events: auto;
     transform: none;
   }
-  .answers .over {
+  .answers .acts {
     display: none;
   }
 }

@@ -1,7 +1,7 @@
 // One revision up close: the design with its feedback pinned on it, and a way back to every earlier one.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { figmaRef, type Round, type Ticket } from '../../../shared/model.ts';
-import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
+import { fullPicture, safeLink, uploadDesign, warmDesign } from '../data/pictures.ts';
 import { friendly, patch, useBasil, useLevel } from '../data/store.ts';
 import type { Chapter } from '../data/talk.ts';
 import { addFeedback, captureFigma, useRounds } from '../data/work.ts';
@@ -27,8 +27,8 @@ export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
   const [adding, setAdding] = useState(false);
   // The rounds on either side are one key away.
   useEffect(() => {
-    warm(rounds[i + 1]);
-    warm(rounds[i - 1]);
+    warmDesign(rounds[i + 1]);
+    warmDesign(rounds[i - 1]);
   }, [rounds, i]);
   const open = (n: number) => rounds[n] && go(`${t.id}~${n + 1}`);
   useEffect(() => {

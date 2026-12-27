@@ -1,6 +1,7 @@
 // The garden with the pet's house, under the sky that is really out there. Everything that moves in it is moved by the browser alone.
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Pet } from '../../../../shared/model.ts';
+import { useWarm } from '../../data/pictures.ts';
 import { cx } from '../../parts/basics.tsx';
 import { Living, type Light } from '../../pet/Living.tsx';
 import type { Walker } from '../../pet/walker.ts';
@@ -37,7 +38,8 @@ export function Scene({ outside: { sky, day }, pet, full, mind, onLawn, children
   const wet = sky === 'rain' || sky === 'storm' || sky === 'snow';
   const dull = wet || sky === 'grey' || sky === 'fog';
   const time = day ? 'day' : 'night';
-  const file = `house/${time}${full ? '' : '-small'}.webp`;
+  const sharp = `house/${time}.webp`;
+  const isSharp = useWarm(full ? [sharp] : []) && full;
   return (
     <div ref={box} className={cx('garden', time, sky, dull && 'dull', full && 'full')}>
       <SkyArt sky={sky} day={day} />
@@ -49,7 +51,8 @@ export function Scene({ outside: { sky, day }, pet, full, mind, onLawn, children
           }
         >
           <img
-            src={file}
+            src={isSharp ? sharp : `house/${time}-small.webp`}
+            decoding="sync"
             alt=""
             draggable={false}
             onClick={onLawn && ((e) => onLawn(e.clientX - e.currentTarget.getBoundingClientRect().left))}

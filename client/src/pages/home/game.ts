@@ -1,5 +1,5 @@
 // Paper toss: flick the paper into the bin. The fan is always on, so straight at the bin is only right when it barely blows.
-import { BIN, PAPER, Room, type Point } from './room.ts';
+import { BIN, PAPER, Room, type Point, type Wisp } from './room.ts';
 
 const GRAVITY = 9.8;
 const START: Point = { x: 0, y: 0.17, z: 0.55 };
@@ -14,7 +14,16 @@ const STRONGEST = 2.4;
 /** How far a flick goes, in pixels, before it counts. */
 const FLICK = 22;
 const REST = 0.75;
-const STREAKS = [0.1, 0.32, 0.55, 0.78, 0.93].map((along, i) => ({ along, y: 0.65 + ((i * 0.37) % 1.1), z: 1 + ((i * 1.3) % 2.6) }));
+/** The fan stands this much further away than the bin. */
+const BEHIND = 0.4;
+/** How the wind rolls what lies on the floor, as a part of its own speed. */
+const ROLL = 0.3;
+const AIR: Wisp[] = Array.from({ length: 18 }, (_, i) => ({
+  along: (i * 0.382) % 1,
+  up: ((i * 0.618) % 1) * 1.3 - 0.6,
+  near: ((i * 0.27) % 1) * 1.5 - 0.3,
+  phase: i * 2.4,
+}));
 
 export interface TossEvents {
   onThrow: () => void;
@@ -141,7 +150,11 @@ export class TossGame {
     // Small steps, so a fast ball can't jump past the rim.
     for (let left = passed; left > 0; left -= 0.008) this.move(Math.min(left, 0.008));
     this.fan += passed * (5 + Math.abs(this.wind) * 9);
-    for (const s of STREAKS) s.along = (s.along + passed * (0.18 + Math.abs(this.wind) * 0.3)) % 1;
+    for (const w of AIR) {
+      w.along = (w.along + passed * (0.2 + Math.abs(this.wind) * 0.26)) % 1;
+      w.phase += passed * 1.6;
+    }
+    this.sweep(passed);
     this.grown = Math.min(1, this.grown + passed * 5);
     this.draw();
     // Nothing moves while nobody plays.
@@ -203,6 +216,15 @@ export class TossGame {
       b.spin *= 0.5;
     }
   }
+  /** The wind slowly rolls the old paper away, until it is out of the room or up against the bin. */
+  private sweep(t: number) {
+    for (const p of this.old) {
+      const to = p.x + this.wind * ROLL * t;
+      if (Math.hypot(to, p.z - this.far) < BIN.bottom + PAPER) continue;
+      p.turn += (Math.abs(to - p.x) / PAPER) * 2;
+      p.x = to;
+    }
+  }
   private bounce(b: Ball) {
     b.y = PAPER;
     b.vy = b.vy < -0.6 ? -b.vy * 0.42 : 0;
@@ -231,8 +253,8 @@ export class TossGame {
   private draw() {
     const { room, ball: b, far } = this;
     room.clear();
-    for (const s of STREAKS) room.streak(s.along, s.y, s.z, this.wind);
-    room.fan(this.wind, this.fan, far + 0.4);
+    room.sign(this.wind, far);
+    room.fan(this.wind, this.fan, far + BEHIND);
     const shadowOf = (p: Ball) => p.inside || room.shadow(p.x, p.z, PAPER * (1.5 + p.y * 0.6), Math.max(0.05, 0.34 - p.y * 0.18));
     for (const p of this.old) {
       shadowOf(p);
@@ -244,6 +266,7 @@ export class TossGame {
     room.binBack(far);
     if (b.inside) room.ball(b, b.turn);
     room.binFront(far);
+    for (const w of AIR) room.air(w, this.wind, far + BEHIND);
     if (this.aim !== null) {
       const v = this.speed(this.aim);
       const at = (i: number) => (i + 1) * 0.075;

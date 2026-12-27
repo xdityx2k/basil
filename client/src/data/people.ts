@@ -2,7 +2,7 @@ import { FACES, type FaceId, type Person, type Who } from '../../../shared/model
 import { useBasil, type State } from './store.ts';
 
 const TINTS = ['#c9dbf2', '#f3d5c8', '#cfe5cf', '#e1d5f2', '#f1dfb4', '#c8e4e3', '#f0cfdb'];
-const add = (text: string) => [...text].reduce((a, c) => a + c.charCodeAt(0), 0);
+const add = (text: string) => [...text].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 0);
 
 /** Whoever hasn't chosen a face gets one that nobody before them has. */
 function faceIn(people: State['people'], p: Person | undefined, id: string): FaceId {

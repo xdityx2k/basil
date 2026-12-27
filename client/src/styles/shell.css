@@ -15,7 +15,10 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   padding: 12px 12px 0;
-  background: light-dark(#c3ccb4, #1d2233) var(--wall) center/cover no-repeat;
+  background:
+    linear-gradient(light-dark(transparent, rgba(6, 7, 13, 0.34)) 0 0),
+    var(--wall) center/cover no-repeat,
+    light-dark(#c3ccb4, #10131d) var(--wall-soon, none) center/cover no-repeat;
 }
 .space {
   container: space / inline-size;
@@ -25,8 +28,8 @@
   border-radius: 18px;
   background: var(--bg);
   box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.16),
-    0 20px 50px -20px rgba(20, 30, 10, 0.42);
+    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.16), rgba(255, 255, 255, 0.16)),
+    0 20px 50px -20px light-dark(rgba(20, 30, 10, 0.42), rgba(0, 0, 0, 0.8));
 }
 
 /* search, new and you, at the end of every bar */
@@ -86,6 +89,11 @@
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.13s ease-out;
+}
+
+/* What is already there when a screen opens doesn't come in by itself. A finished animation stays finished when it gets its length back. */
+.arriving .screen :is(.msg, .chapter-in, .letter, .details, .art.art, .talk, .th) {
+  animation-duration: 0s;
 }
 
 /* the shared top strip and scroll area */

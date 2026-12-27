@@ -22,10 +22,13 @@ export type Todo = Shared & ({ kind: 'ticket'; ticket: Ticket } | { kind: 'task'
 
 export const titleOf = (text: string) => text.split('\n')[0]!.slice(0, 70);
 
+/** When you last had a look at a ticket. Whoever answers has read what was there. */
+export const lookedAt = (t: Ticket, said: { who: Who; at: string }[], me: Who, seen = '') =>
+  [seen, t.picked ?? '', t.at, ...said.filter((x) => x.who === me).map((x) => x.at)].reduce((a, b) => (a > b ? a : b));
 /** A ticket is news when you haven't picked it up yet, or when someone wrote in it since you last looked. */
 export function ofTicket(t: Ticket, said: (Comment | Feedback)[], me: Who, seen = ''): Todo {
   const last = said.filter((x) => x.who !== me).reduce<Comment | Feedback | undefined>((a, b) => (a && a.at > b.at ? a : b), undefined);
-  const since = [seen, t.picked ?? '', t.at].reduce((a, b) => (a > b ? a : b));
+  const since = lookedAt(t, said, me, seen);
   const waiting = t.picked === null && !seen;
   const done = t.stage === 'done';
   return {

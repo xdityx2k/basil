@@ -4,9 +4,9 @@ import { create } from 'zustand';
 import { STAGES, stageOf, type Ticket } from '../../../shared/model.ts';
 import { setLook, useLook } from '../data/look.ts';
 import { usePerson } from '../data/people.ts';
-import { warm } from '../data/pictures.ts';
+import { warmDesign } from '../data/pictures.ts';
 import { useBasil } from '../data/store.ts';
-import { coverOf, isWaiting, useProject, useRounds, useTicket } from '../data/work.ts';
+import { coverOf, isWaiting, statusOf, useProject, useRounds, useTicket } from '../data/work.ts';
 import { go, goBack, nearly, press, useRoute } from '../nav.ts';
 import { useWhere } from '../where.ts';
 import { Avatar, Bar, Picture, ProjectMark, Ring, Segments, Tag } from '../parts/basics.tsx';
@@ -25,7 +25,7 @@ export default function TicketsApp() {
   const isTicket = !!useTicket(page);
   const next = useWhere((s) => s.next);
   const cover = coverOf(useRounds(next));
-  useEffect(() => warm(cover), [cover]);
+  useEffect(() => warmDesign(cover), [cover]);
   return (
     <>
       {/* What you came from stays built while a ticket is open, so going back only has to show it. */}
@@ -106,7 +106,7 @@ export const Line = memo(function Line({ ticket: t, inProject }: { ticket: Ticke
         <Picture round={cover} phone={t.phone} className="mini" />
       ) : (
         <span className="mini no-pic">
-          <Ring stage={t.stage} size={18} />
+          <Ring stage={statusOf(t)} size={18} />
         </span>
       )}
       <span className="grow">

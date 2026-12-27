@@ -411,25 +411,6 @@
     width: auto;
     height: 74px;
   }
-  .opts > header {
-    flex-wrap: wrap;
-  }
-  .opts > header > .grow {
-    flex: 1 0 100%;
-  }
-  .lookup {
-    flex: 1;
-  }
-  .members li {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
-  .members li > .grow {
-    flex: 1 0 60%;
-  }
-  .members li > :nth-child(3) {
-    margin-inline-start: 50px;
-  }
   .kinds {
     display: block;
     overflow-x: auto;

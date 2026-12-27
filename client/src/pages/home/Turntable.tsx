@@ -1,9 +1,12 @@
 // The record player: a photograph of it, with everything on it that moves laid over it. In full screen all of it can be touched.
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { drop, groove, letGo, pickUpNeedle, putAway, scratch, setSpeed, SWING, toggle, TURN, turnWith, useDeck } from '../../data/music.ts';
+import { useWarm } from '../../data/pictures.ts';
 import { cx } from '../../parts/basics.tsx';
 import { EYE, flat, grooveAt, HIGH, lay, see, swingAt, swingTo, touch, WIDE, type Point } from './eye.ts';
 
+/** Its pictures at full size. Until all of them are there, the small ones are. */
+export const SHARP = ['room', 'record', 'arm', 'knob'].map((name) => `player/${name}.webp`);
 const LABEL = 400;
 const CENTRE = EYE.centre as Point;
 const TOP = CENTRE[2];
@@ -51,7 +54,8 @@ export function Turntable({ cover, label = cover, live, other }: Props) {
   const turning = useRef<Animation>(null);
   const arm = useArm();
   const isOther = !!other;
-  const size = live ? '' : '-small';
+  const isSharp = useWarm(live ? SHARP : []) && live;
+  const size = isSharp ? '' : '-small';
 
   useLayoutEffect(() => {
     const fit = () => (scene.current!.style.scale = String(whole.current!.clientWidth / WIDE));

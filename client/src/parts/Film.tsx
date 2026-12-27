@@ -1,7 +1,7 @@
 // The revisions of a design in a row, oldest first, to go from one to another.
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Round, Ticket } from '../../../shared/model.ts';
-import { warm } from '../data/pictures.ts';
+import { warmDesign } from '../data/pictures.ts';
 import { feedbackOf, standingOf } from '../data/work.ts';
 import { press } from '../nav.ts';
 import { IconButton, Picture } from './basics.tsx';
@@ -28,7 +28,7 @@ export function Film({ ticket: t, rounds, at, onOpen, onAdd }: Props) {
                 type="button"
                 aria-label={`Revision ${i + 1}: ${words}`}
                 aria-pressed={i === at}
-                onPointerEnter={() => warm(r)}
+                onPointerEnter={() => warmDesign(r)}
                 {...press(() => onOpen(r))}
               >
                 <Picture round={r} phone={t.phone && !r.wide} />

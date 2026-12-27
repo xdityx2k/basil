@@ -12,7 +12,7 @@
   touch-action: none;
   user-select: none;
   contain: strict;
-  background: light-dark(#f7f7f5, #1c1c1e);
+  background: light-dark(#f7f7f5, #141416);
   --card-edge: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)), 0 9px 18px -10px rgba(0, 0, 0, 0.3);
 }
 .surface:is(.t-note, .t-sticker, .t-shape, .t-line, .t-section, .t-comment) {
@@ -39,7 +39,7 @@
 .paper-dots {
   position: absolute;
   inset: -48px;
-  background-image: radial-gradient(circle, light-dark(#cfcfca, #3d3d40) 1px, transparent 1.4px);
+  background-image: radial-gradient(circle, light-dark(#cfcfca, #333338) 1px, transparent 1.4px);
   will-change: transform;
   pointer-events: none;
 }
@@ -47,7 +47,7 @@
 .beyond {
   position: absolute;
   inset: 0;
-  background: light-dark(#e6e6e3, #111113);
+  background: light-dark(#e6e6e3, #0a0a0c);
   will-change: transform;
   pointer-events: none;
 }
@@ -678,7 +678,7 @@
   overflow: hidden;
   touch-action: none;
   cursor: pointer;
-  background: light-dark(#f7f7f5, #1c1c1e);
+  background: light-dark(#f7f7f5, #141416);
 }
 .map .seen {
   fill: light-dark(rgba(0, 113, 227, 0.1), rgba(61, 151, 255, 0.18));
@@ -889,22 +889,22 @@ kbd i {
 .in-shape.light {
   color: #fff;
 }
-.th.line {
+.th.wire {
   width: 1px;
   height: 1px;
   overflow: visible;
   pointer-events: none;
 }
-.th.line.chosen {
+.th.wire.chosen {
   outline: 0;
 }
-.line .hit {
+.wire .hit {
   fill: none;
   stroke: transparent;
   stroke-width: 22;
   pointer-events: stroke;
 }
-.th.line.chosen .hit {
+.th.wire.chosen .hit {
   stroke: light-dark(rgba(0, 113, 227, 0.2), rgba(61, 151, 255, 0.3));
   stroke-width: 10;
   stroke-linecap: round;
@@ -1078,7 +1078,7 @@ kbd i {
   aspect-ratio: 16 / 10;
   overflow: hidden;
   border-radius: 20px;
-  background: light-dark(#f4f4f2, #2a2a2a);
+  background: light-dark(#f4f4f2, #1f1f22);
   color: var(--mut);
   transition: box-shadow 0.12s;
 }

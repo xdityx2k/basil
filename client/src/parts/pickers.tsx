@@ -1,21 +1,22 @@
 // Choosing a stage, a person or tags.
 import { useState } from 'react';
-import {
-  STAGES,
-  stageOf,
-  TEAMS,
-  teamOf,
-  type Size,
-  type TeamId,
-  type StageId,
-  type Tag as TagDoc,
-  type Who,
-} from '../../../shared/model.ts';
+import { STAGES, stageOf, TEAMS, teamOf, type Size, type TeamId, type Tag as TagDoc, type Who } from '../../../shared/model.ts';
 import { isDesigner, usePerson } from '../data/people.ts';
 import { SIZES } from '../../../shared/pet.ts';
 import { drop, get, patch, put, useBasil, useLevel } from '../data/store.ts';
 import { dayMonth, dayOf } from '../data/time.ts';
-import { addProject, addSprint, ensureTag, inOrder, nextSprint, placed, useTags, type Place } from '../data/work.ts';
+import {
+  addProject,
+  addSprint,
+  ensureTag,
+  inOrder,
+  nextSprint,
+  placed,
+  useTags,
+  type Place,
+  statusName,
+  type Status,
+} from '../data/work.ts';
 import { toast } from '../nav.ts';
 import { Avatar, Avatars, cx, IconButton, plural, ProjectMark, Ring, Tag, Tags, TeamName } from './basics.tsx';
 import { Symbol } from './icons.tsx';
@@ -26,28 +27,34 @@ interface PickerProps<T> {
   onChange: (v: T) => void;
   disabled?: boolean;
 }
-export const StagePicker = ({ value, onChange, disabled }: PickerProps<StageId>) => (
+/** Whether someone has it, and if so, how far it is. */
+export const StatusPicker = ({ value, onChange, disabled }: PickerProps<Status>) => (
   <Menu
     disabled={disabled}
     className={`chip in-stage s${STAGES.indexOf(stageOf(value))}`}
-    label={`Status: ${stageOf(value).name}`}
+    label={`Status: ${statusName(value)}`}
     button={
       <>
         <Ring stage={value} />
-        {stageOf(value).name}
+        {statusName(value)}
       </>
     }
   >
-    {(close) => (
-      <ul>
-        {STAGES.map((s) => (
-          <MenuItem key={s.id} on={s.id === value} onClick={() => (onChange(s.id), close())}>
-            <Ring stage={s.id} />
-            {s.name}
-          </MenuItem>
-        ))}
-      </ul>
-    )}
+    {(close) => {
+      const row = (id: Status) => (
+        <MenuItem key={id} on={id === value} onClick={() => (onChange(id), close())}>
+          <Ring stage={id} />
+          {statusName(id)}
+        </MenuItem>
+      );
+      return (
+        <>
+          <ul>{row('waiting')}</ul>
+          <h3>Picked up</h3>
+          <ul>{STAGES.map((s) => row(s.id))}</ul>
+        </>
+      );
+    }}
   </Menu>
 );
 
@@ -395,8 +402,8 @@ function TagMenu({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
   const found = tags.filter((t) => t.name.toLowerCase().includes(q));
   const isNew = !!q && !tags.some((t) => t.name.toLowerCase() === q);
   const flip = (id: string) => onChange(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
-  const make = () => {
-    onChange([...new Set([...ids, ensureTag(query)])]);
+  const make = (name: string) => {
+    onChange([...new Set([...ids, ensureTag(name)])]);
     setQuery('');
   };
   return (
@@ -411,7 +418,7 @@ function TagMenu({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
         onKeyDown={(e) => {
           if (e.key !== 'Enter') return;
           e.preventDefault();
-          if (isNew) make();
+          if (isNew) make(query);
           else if (found[0]) flip(found[0].id);
           setQuery('');
         }}
@@ -431,8 +438,9 @@ function TagMenu({ ids, onChange }: { ids: string[]; onChange: (ids: string[]) =
             </li>
           ),
         )}
-        {isNew && <MenuItem onClick={make}>Create “{query.trim()}”</MenuItem>}
+        {isNew && <MenuItem onClick={() => make(query)}>Create “{query.trim()}”</MenuItem>}
       </ul>
+      {!q && <MakeOne key={tags.length} what="tag" onMake={make} />}
     </>
   );
 }

@@ -48,9 +48,6 @@
 .toss.full .score b {
   font-size: 76px;
 }
-.toss.full .windy {
-  top: calc(26px + env(safe-area-inset-top));
-}
 .toss.full .call {
   font-size: 44px;
 }
@@ -76,26 +73,6 @@
   from {
     transform: scale(1.35);
   }
-}
-.windy {
-  top: 18px;
-  left: 50%;
-  translate: -50%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  padding: 5px 12px;
-  border-radius: 14px;
-  background: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.3));
-}
-.windy span {
-  display: grid;
-  transition: rotate 0.3s var(--ease);
-}
-.windy .left {
-  rotate: 180deg;
 }
 .toss .call {
   top: 34%;

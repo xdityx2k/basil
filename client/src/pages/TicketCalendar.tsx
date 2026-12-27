@@ -33,6 +33,7 @@ import { Avatar, cx, IconButton, ProjectMark } from '../parts/basics.tsx';
 import { Month } from '../parts/Calendar.tsx';
 import { Divider } from '../parts/Divider.tsx';
 import { Symbol } from '../parts/icons.tsx';
+import { letGoOn } from '../parts/letGo.ts';
 import { Menu } from '../parts/overlay.tsx';
 import { useWide } from '../parts/wide.ts';
 import { Line } from './Tickets.tsx';
@@ -83,11 +84,12 @@ function WholeMonth(plan: Plan) {
     setWay(next > month ? 1 : -1);
     setMonth(next);
   };
-  const onDragEnd = ({ over }: DragEndEvent) => {
+  const onDragEnd = (e: DragEndEvent) => {
     const t = held;
     setHeld(undefined);
-    if (!t || !over) return;
-    const due = over.id === NO_DAY ? '' : String(over.id);
+    const day = letGoOn(e);
+    if (!t || !day) return;
+    const due = day === NO_DAY ? '' : day;
     if (due === (t.due ?? '')) return;
     patch('tickets', t.id, { due });
     toast(due ? `${t.title} is needed by ${shortDate(due)}` : `${t.title} has no date now`, 'Undo', () =>
@@ -197,6 +199,7 @@ const Day = memo(function Day({ day, other, tickets = [], ends = [], project }: 
       className={cx('cal-day', day === today && 'now', other && 'other', weekday(day) > 4 && 'rest', isOver && 'over')}
       role="group"
       aria-label={shortDate(day)}
+      data-drop={day}
     >
       <span className="cal-n">
         {mayAdd && (
@@ -270,7 +273,7 @@ function ChipFace({ ticket: t, lifted }: { ticket: Ticket; lifted?: boolean }) {
 function Undated({ tickets }: { tickets: Ticket[] }) {
   const { setNodeRef, isOver } = useDroppable({ id: NO_DAY });
   return (
-    <aside ref={setNodeRef} className={cx('cal-tray', isOver && 'over')}>
+    <aside ref={setNodeRef} className={cx('cal-tray', isOver && 'over')} data-drop={NO_DAY}>
       <Divider of="tray" at="start" label="this list" />
       <h3>
         No date <span className="mut">{tickets.length || ''}</span>

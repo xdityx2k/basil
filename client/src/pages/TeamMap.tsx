@@ -5,7 +5,7 @@ import { STAGES, stageOf, type Ticket, type Who } from '../../../shared/model.ts
 import { usePerson } from '../data/people.ts';
 import { useBasil } from '../data/store.ts';
 import { span } from '../data/time.ts';
-import { isWaiting, stageSince, useProject } from '../data/work.ts';
+import { isWaiting, stageSince, statusOf, useProject } from '../data/work.ts';
 import { go, nearly, press } from '../nav.ts';
 import { Avatar, Avatars, cx, ProjectMark, Ring } from '../parts/basics.tsx';
 import { Divider } from '../parts/Divider.tsx';
@@ -132,7 +132,7 @@ function Tile({ ticket: t, company }: { ticket: Ticket; company: Who[] }) {
     <button type="button" className={cx('map-tile', project && `c${project.c}`)} {...nearly(t.id)} {...press(() => go(t.id))}>
       <b className="one">{t.title}</b>
       <span className="row">
-        <Ring stage={t.stage} size={13} />
+        <Ring stage={statusOf(t)} size={13} />
         <span className="mut one grow">{isWaiting(t) ? 'Not picked up' : `${stageOf(t.stage).name}, ${span(stageSince(t))}`}</span>
         <Avatars who={company} size={18} most={3} />
       </span>

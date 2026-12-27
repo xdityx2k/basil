@@ -1,15 +1,22 @@
 // The record player on the home screen. It plays right here, and opens in full to touch everything.
 import { useRef } from 'react';
-import { albumOf } from '../../data/library.ts';
+import '../../data/device.ts';
+import { ALBUMS, albumOf } from '../../data/library.ts';
 import { play, step, toggle, useDeck } from '../../data/music.ts';
+import { useWarm, warm } from '../../data/pictures.ts';
 import { fillScreen } from '../../nav.ts';
 import { IconButton } from '../../parts/basics.tsx';
 import { Symbol } from '../../parts/icons.tsx';
-import { Turntable } from './Turntable.tsx';
+import { SHARP, Turntable } from './Turntable.tsx';
 
-export const Cover = ({ id, small }: { id: string; small?: boolean }) => (
-  <img src={`covers/${id}${small ? '-small' : ''}.webp`} alt="" draggable={false} decoding="async" />
-);
+const coverOf = (id: string) => `covers/${id}.webp`;
+const smallCoverOf = (id: string) => `covers/${id}-small.webp`;
+/** Everything the full player shows first. */
+const getReady = (id: string) => [...ALBUMS.map((a) => smallCoverOf(a.id)), coverOf(id), ...SHARP].forEach(warm);
+export function Cover({ id, small }: { id: string; small?: boolean }) {
+  const isSharp = useWarm(small ? [] : [coverOf(id)]) && !small;
+  return <img src={isSharp ? coverOf(id) : smallCoverOf(id)} alt="" draggable={false} decoding="sync" />;
+}
 export const Label = ({ id }: { id: string }) => <img src={`covers/${id}-label.webp`} alt="" draggable={false} />;
 
 export function Player() {
@@ -19,7 +26,7 @@ export function Player() {
   const { name, by } = album.songs[song]!;
   return (
     <section className="music" aria-label="Music">
-      <div className="player-card" ref={box}>
+      <div className="player-card" ref={box} onPointerEnter={() => getReady(id)}>
         <Turntable cover={<Cover id={id} small />} label={<Label id={id} />} />
         <button type="button" className="cover" aria-label="Open the record player" onClick={() => fillScreen('music', box.current!)} />
       </div>

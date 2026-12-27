@@ -5,7 +5,7 @@ import { pageText, PAPERS } from '../../data/board.ts';
 import { usePerson } from '../../data/people.ts';
 import { safeImg } from '../../data/pictures.ts';
 import { useBasil } from '../../data/store.ts';
-import { useTicket } from '../../data/work.ts';
+import { statusOf, useTicket } from '../../data/work.ts';
 import { Avatar, cx, Ring } from '../../parts/basics.tsx';
 import { Symbol } from '../../parts/icons.tsx';
 import { GrowingText } from '../../parts/text.tsx';
@@ -51,7 +51,7 @@ export const Thing = memo(function Thing({ item: i, chosen, editing, shared }: T
 });
 /** Its path is set by drawLines, which knows where the things at both ends are. */
 const Connector = ({ item: i, chosen }: { item: Item; chosen: boolean }) => (
-  <svg data-id={i.id} className={cx('th line', chosen && 'chosen')} style={{ zIndex: i.z }}>
+  <svg data-id={i.id} className={cx('th wire', chosen && 'chosen')} style={{ zIndex: i.z }}>
     <path data-line={i.id} className="hit" />
     <path
       data-line={i.id}
@@ -185,7 +185,7 @@ function TicketCard({ id }: { id: string }) {
       </span>
       <b>{ticket.title}</b>
       <span className="row tight">
-        <Ring stage={ticket.stage} />
+        <Ring stage={statusOf(ticket)} />
         <span className="grow">{STAGES.find((s) => s.id === ticket.stage)?.name}</span>
         <Avatar who={ticket.who} size={24} />
       </span>

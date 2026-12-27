@@ -1,7 +1,7 @@
 // A design with the feedback pinned on it. Pressing anywhere on it leaves feedback on that spot.
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Round } from '../../../shared/model.ts';
-import { fullPicture } from '../data/pictures.ts';
+import { fullPicture, smallPicture, useWarm } from '../data/pictures.ts';
 import type { Post } from '../data/talk.ts';
 import { cx } from './basics.tsx';
 
@@ -23,6 +23,10 @@ interface Props {
 }
 export function Design({ round: r, phone, pins, chosen, onChoose, onAdd }: Props) {
   const [spot, setSpot] = useState<Spot | null>(null);
+  const full = fullPicture(r);
+  const isSharp = useWarm([full]);
+  // The small copy says it is four times as large as it is, so it takes the same room as the full one.
+  const picture = isSharp || r.wide ? { src: full } : { srcSet: `${smallPicture(r)} 0.25x` };
   const place = (e: MouseEvent) => {
     const box = e.currentTarget.getBoundingClientRect();
     setSpot({ x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 });
@@ -30,7 +34,7 @@ export function Design({ round: r, phone, pins, chosen, onChoose, onAdd }: Props
   return (
     <div className={cx('art', isPhone(r, phone) && 'ph')}>
       <div className={cx(onAdd && 'hit')} onClick={onAdd && place}>
-        <img src={fullPicture(r)} alt={r.title} decoding="sync" draggable={false} />
+        <img {...picture} alt={r.title} decoding="sync" draggable={false} />
       </div>
       {pins.map((p, i) => {
         const { x, y, ok } = p.feedback!;

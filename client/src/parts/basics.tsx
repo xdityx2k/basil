@@ -76,7 +76,7 @@ export function Avatar({ who, size = 24 }: { who: Who; size?: number }) {
   return <img className="av" src={`faces/${p.face}.webp`} title={p.name} alt={p.name} width={size} height={size} draggable={false} />;
 }
 
-/** A stage as a small circle that fills up. */
+/** A stage as a small circle that fills up. It is dashed while nobody has picked the work up. */
 export function Ring({ stage, size = 15 }: { stage: string; size?: number }) {
   const step = Math.max(
     0,
@@ -92,7 +92,7 @@ export function Ring({ stage, size = 15 }: { stage: string; size?: number }) {
         fill={done ? 'currentColor' : 'none'}
         stroke="currentColor"
         strokeWidth="1.7"
-        strokeDasharray={step ? undefined : '2 2.02'}
+        strokeDasharray={stage === 'waiting' ? '2 2.02' : undefined}
       />
       {done && (
         <path d="m5.2 8.2 2 2 3.7-4.2" fill="none" stroke="var(--bg)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />

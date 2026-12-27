@@ -1,15 +1,15 @@
 // Making something. New offers a task, a ticket, a project or a sprint. Other teams only ask for a ticket.
 import { useState } from 'react';
-import type { StageId, TeamId, Who } from '../../../shared/model.ts';
+import type { TeamId, Who } from '../../../shared/model.ts';
 import { send } from '../data/inbox.ts';
 import { usePerson } from '../data/people.ts';
 import { drop, get, useBasil, useLevel } from '../data/store.ts';
-import { addProject, addSprint, addTask, makeTicket, nextSprint, placed, readTags } from '../data/work.ts';
+import { addProject, addSprint, addTask, makeTicket, nextSprint, placed, readTags, type Status } from '../data/work.ts';
 import { closeOverlay, go, toast, type Draft, type Kind } from '../nav.ts';
 import { Segments } from './basics.tsx';
 import { DayPicker, DayPills } from './Calendar.tsx';
 import { Sheet } from './overlay.tsx';
-import { ForPicker, PeoplePicker, PersonPicker, PlacePicker, ProjectPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
+import { ForPicker, PeoplePicker, PersonPicker, PlacePicker, ProjectPicker, StatusPicker, TagPicker, TeamPicker } from './pickers.tsx';
 import { GrowingText } from './text.tsx';
 
 interface KindOf {
@@ -68,7 +68,7 @@ export function Compose({ draft }: { draft: Draft }) {
   // Left alone, a new ticket is yours. This waits in the background from before Basil knows who you are.
   const [chosen, setChosen] = useState<Who>();
   const who = chosen ?? draft.who ?? me;
-  const [stage, setStage] = useState<StageId>(draft.stage ?? 'brief');
+  const [status, setStatus] = useState<Status>(draft.stage ?? 'waiting');
   const [team, setTeam] = useState<TeamId>();
   const from = team ?? draft.from ?? myTeam ?? 'design';
   const [due, setDue] = useState(draft.due ?? '');
@@ -91,7 +91,7 @@ export function Compose({ draft }: { draft: Draft }) {
     const read = isDesigner ? readTags(name) : { title: name, ids: [] };
     if (!read.title) return;
     const common = { title: read.title, brief: text.trim(), from, due };
-    const t = makeTicket(isDesigner ? { ...common, tags: [...new Set([...tags, ...read.ids])], who, stage, ...place } : common);
+    const t = makeTicket(isDesigner ? { ...common, tags: [...new Set([...tags, ...read.ids])], who, status, ...place } : common);
     if (draft.task) drop('tasks', draft.task.id);
     toast(isDesigner ? `${t.no} created` : 'Sent to the design team', 'Open', () => go(t.id));
   };
@@ -123,7 +123,7 @@ export function Compose({ draft }: { draft: Draft }) {
   const chips: Partial<Record<Kind, React.ReactNode>> = {
     ticket: (
       <>
-        {isDesigner && draft.stage && <StagePicker value={stage} onChange={setStage} />}
+        {isDesigner && <StatusPicker value={status} onChange={setStatus} />}
         {isDesigner && <PersonPicker value={who} onChange={setChosen} />}
         {!isDesigner && <TeamPicker value={from} onChange={setTeam} />}
         {isDesigner && (

@@ -13,7 +13,7 @@ const ticket = (more: Partial<Ticket>) =>
 const said = (who: string, at: string) => ({ id: at, who, at, text: 'Hello' }) as Comment;
 
 test('a ticket is news when someone else wrote in it since you looked', () => {
-  const words = [said('mira', '2026-01-03'), said('me', '2026-01-04')];
+  const words = [said('me', '2026-01-02'), said('mira', '2026-01-03')];
   assert.equal(ofTicket(ticket({}), words, 'me').unread, true);
   assert.equal(ofTicket(ticket({}), words, 'me').who, 'mira');
   assert.equal(ofTicket(ticket({}), words, 'me', '2026-01-03T12').unread, false);
@@ -25,4 +25,9 @@ test('a ticket nobody picked up is news until you look, and a finished one never
   assert.equal(ofTicket(ticket({ picked: null }), [], 'me', '2026-01-02').unread, false);
   const finished = ofTicket(ticket({ stage: 'done' }), [said('mira', '2026-01-03')], 'me');
   assert.deepEqual([finished.unread, finished.done], [false, true]);
+});
+test('answering in a ticket means you have read it', () => {
+  const words = [said('mira', '2026-01-03'), said('me', '2026-01-04')];
+  assert.equal(ofTicket(ticket({}), words, 'me').unread, false);
+  assert.equal(ofTicket(ticket({}), [...words, said('mira', '2026-01-05')], 'me').unread, true);
 });

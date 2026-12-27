@@ -127,7 +127,7 @@ function Said({ item: i }: { item: Item }) {
         <p>{i.text}</p>
         <Reactions on={i.id} />
       </div>
-      <div className="over">
+      <div className="acts">
         <QuickReactions on={i.id} />
       </div>
     </article>

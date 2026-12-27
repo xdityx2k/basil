@@ -83,6 +83,17 @@ addEventListener('hashchange', () => {
   if (pending === undefined || to !== written) go(to);
 });
 
+// What comes in with a screen is simply there with it. Only what arrives later may move.
+const SETTLED = 400;
+let settling: number | undefined;
+export function settle() {
+  const { classList } = document.documentElement;
+  classList.add('arriving');
+  clearTimeout(settling);
+  settling = window.setTimeout(() => classList.remove('arriving'), SETTLED);
+}
+useWhere.subscribe((now, before) => now.route !== before.route && settle());
+
 export const useOpenApp = () => useWhere((s) => appOf(s.route));
 /** The app a component is in. */
 export const InApp = createContext('');

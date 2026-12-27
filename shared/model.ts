@@ -1,8 +1,8 @@
 // What Basil stores. The server and the interface both read these types.
 
 export const STAGES = [
-  { id: 'brief', name: 'Brief', tomato: 'Backlog' },
-  { id: 'explore', name: 'Exploring', tomato: 'In design' },
+  { id: 'brief', name: 'In brief', tomato: 'Backlog' },
+  { id: 'explore', name: 'Designing', tomato: 'In design' },
   { id: 'feedback', name: 'In review', tomato: 'In review' },
   { id: 'refine', name: 'Refining', tomato: 'In design' },
   { id: 'done', name: 'Handed off', tomato: 'Ready to build' },
@@ -365,6 +365,7 @@ export interface Pref {
   order?: string[];
   layout?: 'dock' | 'sidebar';
   theme?: 'auto' | 'light' | 'dark';
+  wall?: WallId;
   /** How the Tickets app shows them. */
   tickets?: 'list' | 'board' | 'calendar';
   /** The sidebar shows only symbols. */
@@ -427,6 +428,19 @@ export const MINE = ['tasks', 'mynotes', 'myitems', 'prefs', 'marks'] as const s
 export const COLLS: readonly Coll[] = [...SHARED, ...MINE];
 export const isColl = (v: string): v is Coll => (COLLS as readonly string[]).includes(v);
 export const isMine = (v: Coll) => (MINE as readonly string[]).includes(v);
+
+/** What can be behind your windows. Each has a picture in client/public/walls, except Basil, which has one for the day and one for the night. */
+export const WALLS = [
+  { id: 'basil', name: 'Basil' },
+  { id: 'silk', name: 'Silk' },
+  { id: 'tide', name: 'Tide' },
+  { id: 'petal', name: 'Petals' },
+  { id: 'mist', name: 'Mist' },
+  { id: 'pebbles', name: 'Pebbles' },
+  { id: 'ink', name: 'Ink' },
+  { id: 'ember', name: 'Ember' },
+] as const;
+export type WallId = (typeof WALLS)[number]['id'];
 
 /** Everything in the kitchen garden that people can be. Each has a picture in client/public/faces. */
 export const FACES = [

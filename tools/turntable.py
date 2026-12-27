@@ -1,6 +1,6 @@
 """Draws the record player in Blender, in layers, so the page can move what moves on a real one.
 
-pip install bpy pillow numpy, then: python tools/turntable.py client/public/player [room record fader arm]
+pip install -r tools/requirements.txt, then: python tools/turntable.py client/public/player [room record fader arm]
 Everything is seen by one camera. Where it stands goes to client/src/pages/home/eye.json, and with that the page knows where any point
 of the record player is in the pictures.
 """
@@ -11,12 +11,11 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Matrix, Vector
 from PIL import Image
 
 from studio import (
-    DRAFT, add, ball, box, circle, lamp, lathe, linear, material, metal, paper, plastic, rounded, slab, smooth, stage, tube, walnut, words,
+    DRAFT, add, ball, box, lamp, lathe, linear, material, metal, paper, plastic, rounded, slab, smooth, stage, tube, walnut, words,
 )  # fmt: skip
 
 EYE = Path(__file__).parent.parent / 'client' / 'src' / 'pages' / 'home' / 'eye.json'
@@ -215,7 +214,6 @@ def base():
     plinth()
     platter()
     steel, dark, print_ = metal('#dcdee2', 0.2), rubber(), ink()
-    spun = brushed()
     # Start and stop.
     at = (-1.93, -1.44)
     slab(rounded(0.46, 0.46, 0.06), rubber('#050506', 0.4), 0, 0.012, 0.003, at=at)
@@ -366,7 +364,6 @@ def headphones(at, turn):
     before = set(bpy.data.objects)
     soft, shell, chrome = rubber('#1b1a1c', 0.55), lacquer(), metal('#e3e5e9', 0.14)
     for side in (-1, 1):
-        cup = Matrix.Translation((side * 0.62, 0, 0.24)) @ Matrix.Rotation(math.radians(side * 14), 4, 'Y')
         pieces = [
             lathe([(0, 0.02), (0.43, 0.02), (0.47, 0.06), (0.47, 0.16), (0.42, 0.2), (0, 0.2)], shell, n=96),
             lathe([(0.2, 0.16), (0.45, 0.17), (0.5, 0.24), (0.48, 0.33), (0.38, 0.37), (0.27, 0.33), (0.23, 0.24)], soft, n=96),
@@ -568,7 +565,8 @@ def strip(frames, out, known):
         im, known['arm'] = cut(f, whole)
         sheet.paste(im, (wide * (i % across), high * (i // across)))
     known['frames'] = dict(count=len(frames), across=across, down=rows)
-    save(sheet, f'{out}/arm', 0.45)
+    # Twenty-one arms take a lot of memory once unpacked, so they are a little smaller than the rest.
+    save(sheet.resize((round(sheet.width * 0.75), round(sheet.height * 0.75)), Image.LANCZOS), f'{out}/arm', 0.6)
 
 
 if __name__ == '__main__':

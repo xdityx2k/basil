@@ -3,6 +3,7 @@ import { useDeferredValue, useRef, useState, type ReactNode } from 'react';
 import { BRUSHES } from '../../../../shared/model.ts';
 import { makePage, PAGE_SIZE, PAPERS } from '../../data/board.ts';
 import { useBasil, useLevel } from '../../data/store.ts';
+import { statusOf } from '../../data/work.ts';
 import { go } from '../../nav.ts';
 import { cx, Ring } from '../../parts/basics.tsx';
 import { FileInput } from '../../parts/FileInput.tsx';
@@ -216,7 +217,7 @@ function PickTicket() {
         {found.slice(0, MOST).map((t) => (
           <li key={t.id}>
             <button type="button" className="mi" onClick={() => place(t.id)}>
-              <Ring stage={t.stage} />
+              <Ring stage={statusOf(t)} />
               <span className="cut">{t.title}</span>
             </button>
           </li>

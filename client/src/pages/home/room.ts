@@ -1,5 +1,5 @@
-// Draws paper toss: a room with a bin some way off, a fan, and the paper. Places are in metres, `z` away from you.
-// The pictures come from tools/toss.py, which looks into its room with the same eye.
+// Draws paper toss: an empty studio with a bin some way off, a fan, and the paper. Places are in metres, `z` away from you.
+// The pictures come from tools/toss.py.
 export interface Point {
   x: number;
   y: number;
@@ -36,27 +36,52 @@ function dimmed(image: HTMLImageElement) {
   const c = canvas.getContext('2d')!;
   c.drawImage(image, 0, 0);
   c.globalCompositeOperation = 'source-atop';
-  c.fillStyle = 'rgba(24, 32, 88, 0.42)';
+  c.fillStyle = 'rgba(16, 18, 28, 0.28)';
   c.fillRect(0, 0, canvas.width, canvas.height);
   return canvas;
 }
 /** Fetched once, however often the game is opened. */
-const looks = new Map<boolean, Promise<{ room: Picture; things: Things }>>();
+const looks = new Map<boolean, Promise<Things>>();
 function lookOf(dark: boolean) {
   let look = looks.get(dark);
   if (!look) {
-    look = (async () => {
-      const [room, ...images] = await Promise.all([dark ? 'night' : 'day', ...NAMES].map(load));
-      return {
-        room: room!,
-        things: Object.fromEntries(NAMES.map((name, i) => [name, dark ? dimmed(images[i]!) : images[i]!])) as Things,
-      };
-    })();
+    look = Promise.all(NAMES.map(load)).then(
+      (images) => Object.fromEntries(NAMES.map((name, i) => [name, dark ? dimmed(images[i]!) : images[i]!])) as Things,
+    );
     looks.set(dark, look);
     look.catch(() => looks.delete(dark));
   }
   return look;
 }
+
+/** The studio has no corners: the wall becomes the floor a little below the horizon, and the light is on the middle. */
+const STUDIO = {
+  day: {
+    back: ['#b9cfe0', '#cfdfea', '#dae6ee', '#c4d6e3'],
+    light: '255, 255, 255',
+    glow: 0.6,
+    ink: 'rgba(52, 78, 102, 0.85)',
+    air: '255, 255, 255',
+  },
+  night: {
+    back: ['#0c0d10', '#14161b', '#1a1c22', '#0f1014'],
+    light: '122, 134, 168',
+    glow: 0.5,
+    ink: 'rgba(226, 232, 255, 0.9)',
+    air: '214, 224, 255',
+  },
+};
+const TURNS = [0, 0.3, 0.46, 1];
+
+/** One thread of the air that the fan blows. `along` is how far it has come, from 0 at the fan to 1 at the far side. */
+export interface Wisp {
+  along: number;
+  /** How much it spreads out on its way: up, and towards you. */
+  up: number;
+  near: number;
+  phase: number;
+}
+const WISP = { long: 1.7, wide: 0.024, steps: 18 };
 
 export class Room {
   dark = false;
@@ -65,6 +90,7 @@ export class Room {
   private c: CanvasRenderingContext2D;
   private canvas: HTMLCanvasElement;
   private back = document.createElement('canvas');
+  private font = '';
   private things?: Things;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -82,17 +108,32 @@ export class Room {
       c.setTransform(sharp, 0, 0, sharp, 0, 0);
       c.imageSmoothingQuality = 'high';
     }
+    this.font = getComputedStyle(this.canvas).fontFamily;
+    if (this.width) this.paint();
   }
-  /** Gets the pictures for this time of day, and paints the room once, because it never changes. */
+  /** Gets the pictures for this time of day. */
   async furnish() {
     const { dark } = this;
-    const { room, things } = await lookOf(dark);
-    if (dark !== this.dark || !this.width) return;
-    this.things = things;
+    const things = await lookOf(dark);
+    if (dark === this.dark) this.things = things;
+  }
+  private get studio() {
+    return this.dark ? STUDIO.night : STUDIO.day;
+  }
+  /** The room is painted once for each size, because it never changes. */
+  private paint() {
+    const { studio, width, height } = this;
     const c = this.back.getContext('2d')!;
-    const shape = room.width / room.height;
-    const high = Math.max(this.height, this.width / shape);
-    c.drawImage(room, (this.width - high * shape) / 2, (this.height - high) * HORIZON, high * shape, high);
+    const down = c.createLinearGradient(0, 0, 0, height);
+    studio.back.forEach((colour, i) => down.addColorStop(TURNS[i]!, colour));
+    c.fillStyle = down;
+    c.fillRect(0, 0, width, height);
+    const middle = this.at({ x: 0, y: 0.4, z: 3 });
+    const pool = c.createRadialGradient(middle.x, middle.y, 0, middle.x, middle.y, height * 0.95);
+    pool.addColorStop(0, `rgba(${studio.light}, ${studio.glow})`);
+    pool.addColorStop(1, `rgba(${studio.light}, 0)`);
+    c.fillStyle = pool;
+    c.fillRect(0, 0, width, height);
   }
   /** Where a place in the room is on the canvas, and how many pixels a metre is there. */
   at({ x, y, z }: Point) {
@@ -164,13 +205,16 @@ export class Room {
     this.c.drawImage(this.things.paper, frame * side, 0, side, side, at.x - wide / 2, at.y - wide / 2, wide, wide);
   }
 
+  /** Half as wide as what you see of the room, that far away. */
+  private half(z: number) {
+    return this.width / 2 / this.at({ x: 0, y: 0, z }).scale;
+  }
   /** The fan stands on the side the wind comes from, and turns as fast as it blows. */
   fan(wind: number, turn: number, z: number) {
     if (!this.things) return;
     const { c } = this;
     const side = wind > 0 ? -1 : 1;
-    const half = this.width / 2 / this.at({ x: 0, y: 0, z }).scale;
-    const x = side * (half - 0.42);
+    const x = side * (this.half(z) - 0.42);
     this.shadow(x, z, 0.4, 0.26);
     const head = this.at({ x, y: FAN.up, z });
     const wide = FAN.wide * head.scale;
@@ -187,24 +231,62 @@ export class Room {
     this.put(this.things['fan-front'], 0, FAN.head * head.scale, wide, FAN.high * head.scale);
     c.restore();
   }
-  /** Wind you can see. `along` goes from 0 to 1 as a streak crosses the room. */
-  streak(along: number, y: number, z: number, wind: number) {
+  /** Air that you can see: it leaves the fan, spreads out, and wavers as it goes. `z` is where the fan is. */
+  air({ along, up, near, phase }: Wisp, wind: number, z: number) {
     const { c } = this;
-    const half = this.width / 2 / this.at({ x: 0, y: 0, z }).scale;
-    const x = Math.sign(wind) * (along * 2 - 1) * half;
-    const long = 0.2 + Math.abs(wind) * 0.16;
-    const [a, b] = [this.at({ x, y, z }), this.at({ x: x - Math.sign(wind) * long, y, z })];
-    const g = c.createLinearGradient(b.x, 0, a.x, 0);
-    const ink = this.dark ? '200, 215, 255' : '255, 255, 255';
-    g.addColorStop(0, `rgba(${ink}, 0)`);
-    g.addColorStop(1, `rgba(${ink}, ${0.9 * Math.sin(Math.PI * along)})`);
-    c.strokeStyle = g;
-    c.lineWidth = 2;
-    c.lineCap = 'round';
+    const way = Math.sign(wind);
+    const from = 0.6 - this.half(z);
+    const across = this.half(z) - from;
+    const head = along * (across + WISP.long);
+    const middle: { x: number; y: number; scale: number }[] = [];
+    for (let i = 0; i <= WISP.steps; i++) {
+      const gone = Math.max(0, head - WISP.long * (1 - i / WISP.steps));
+      const spread = Math.min(1, gone / across);
+      const y = FAN.up + up * (0.3 + spread) + Math.sin(gone * 3.4 + phase) * 0.07 * spread;
+      middle.push(this.at({ x: way * (from + gone), y, z: z - near * spread }));
+    }
+    const side = (edge: number) => (p: (typeof middle)[number], i: number) =>
+      c.lineTo(p.x, p.y + edge * Math.sin((Math.PI * i) / WISP.steps) * WISP.wide * p.scale);
+    c.fillStyle = `rgba(${this.studio.air}, ${(this.dark ? 0.4 : 0.85) * Math.sin(Math.PI * Math.min(1, along * 1.02))})`;
     c.beginPath();
-    c.moveTo(b.x, b.y);
-    c.lineTo(a.x, a.y);
+    middle.forEach(side(-0.5));
+    middle.reverse().forEach((p, i) => side(0.5)(p, WISP.steps - i));
+    c.fill();
+  }
+  /** The wind on the floor in front of the bin: how hard it blows, and an arrow the way it pushes. */
+  sign(wind: number, z: number) {
+    const { c } = this;
+    const { x, y, scale } = this.at({ x: 0, y: 0, z: z - 0.55 });
+    const way = Math.sign(wind);
+    const long = 0.34 + Math.abs(wind) * 0.13;
+    const [size, tip, gap] = [0.2, 0.11, 0.09];
+    c.save();
+    // In metres, and flat on the floor.
+    c.translate(x, y);
+    c.scale(scale, scale * 0.55);
+    c.fillStyle = c.strokeStyle = this.studio.ink;
+    c.font = `600 ${size * 100}px ${this.font}`;
+    const words = Math.abs(wind).toFixed(1);
+    const wide = c.measureText(words).width / 100;
+    // The two of them stand in the middle together.
+    const from = (-way * (wide + gap + long)) / 2;
+    c.save();
+    c.scale(0.01, 0.01);
+    c.textAlign = way > 0 ? 'left' : 'right';
+    c.textBaseline = 'middle';
+    c.fillText(words, from * 100, size * 5);
+    c.restore();
+    const [a, b] = [from + way * (wide + gap), from + way * (wide + gap + long)];
+    c.lineWidth = 0.045;
+    c.lineCap = c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(a, 0);
+    c.lineTo(b, 0);
+    c.moveTo(b - way * tip, -tip);
+    c.lineTo(b, 0);
+    c.lineTo(b - way * tip, tip);
     c.stroke();
+    c.restore();
   }
   /** Where a throw would go if the air were still. */
   dots(path: Point[]) {

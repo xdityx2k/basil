@@ -1,6 +1,6 @@
 {
   "name": "basil",
-  "version": "14.0.0",
+  "version": "15.0.0",
   "private": true,
   "description": "A tracker for the design team",
   "type": "module",
@@ -16,10 +16,14 @@
     "test": "vitest run",
     "draw:icons": "python tools/icons.py client/public/icons",
     "draw:player": "python tools/turntable.py client/public/player",
+    "draw:covers": "python tools/covers.py client/public/covers",
+    "draw:faces": "python tools/faces.py client/public/faces",
+    "draw:walls": "python tools/walls.py client/public/walls",
     "draw:pets": "python tools/pets.py",
     "draw:house": "python tools/house.py client/public/house",
     "draw:toss": "python tools/toss.py client/public/toss",
-    "make:music": "python tools/records.py",
+    "make:beats": "python tools/records.py",
+    "make:records": "python tools/pressings.py",
     "format": "prettier --write ."
   },
   "dependencies": {

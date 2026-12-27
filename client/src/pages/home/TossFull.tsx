@@ -4,7 +4,6 @@ import { useDark } from '../../data/look.ts';
 import { get, put, useBasil } from '../../data/store.ts';
 import { leaveFull } from '../../nav.ts';
 import { cx, IconButton } from '../../parts/basics.tsx';
-import { Symbol } from '../../parts/icons.tsx';
 import { TossGame } from './game.ts';
 
 const best = () => get().prefs.find((p) => p.id === 'toss')?.best ?? 0;
@@ -57,7 +56,7 @@ export default function TossFull() {
       <canvas
         ref={canvas}
         tabIndex={0}
-        aria-label="Paper toss. Flick upwards to throw, or press Space to throw straight ahead."
+        aria-label={`Paper toss. The wind blows ${Math.abs(wind).toFixed(1)} to the ${wind < 0 ? 'left' : 'right'}. Flick upwards to throw, or press Space to throw straight ahead.`}
         onKeyDown={(e) => {
           if (e.key !== ' ') return;
           e.preventDefault();
@@ -67,12 +66,6 @@ export default function TossFull() {
       <span className="score">
         <b key={streak}>{streak}</b>
         <span>Best {Math.max(record, streak)}</span>
-      </span>
-      <span className="windy" aria-label={`Wind ${Math.abs(wind).toFixed(1)} to the ${wind < 0 ? 'left' : 'right'}`}>
-        <span className={cx(wind < 0 && 'left')}>
-          <Symbol name="right" size={16} weight={2} />
-        </span>
-        {Math.abs(wind).toFixed(1)}
       </span>
       {said && (
         <strong key={said.n} className={cx('call', said.hit && 'hit')} role="status">

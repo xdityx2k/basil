@@ -85,7 +85,7 @@ function Said({ letter: l, follows }: { letter: Letter; follows: boolean }) {
         {l.link && <LinkCard link={l.link} />}
         <Reactions on={l.id} people={l.people} />
       </div>
-      <div className="over">
+      <div className="acts">
         <QuickReactions on={l.id} people={l.people} />
         <Menu className="ib" end label="What to do with this message" button={<Dots />}>
           {(close) => (

@@ -4,6 +4,7 @@ import {
   figmaRef,
   movedTo,
   pickedAt,
+  stageOf,
   type Comment,
   type Feedback,
   type Health,
@@ -202,17 +203,16 @@ export function useGoing() {
 }
 
 /* Tickets */
-export function makeTicket(t: Partial<Ticket> & { title: string }) {
+export function makeTicket({ status = 'waiting', ...t }: Partial<Omit<Ticket, 'stage' | 'picked'>> & { title: string; status?: Status }) {
   const no = `DSN-${Math.max(0, ...get().tickets.map((x) => Number(x.no.replace(/\D/g, '')) || 0)) + 1}`;
   const { me } = get();
-  // Work that starts past the brief is already in someone’s hands.
-  const started = !!t.stage && t.stage !== 'brief';
   const at = now();
+  const stage = status === 'waiting' ? 'brief' : status;
   return put('tickets', {
     who: '',
-    picked: started ? at : null,
-    stage: 'brief',
-    log: started ? [{ s: t.stage!, at }] : [],
+    picked: status === 'waiting' ? null : at,
+    stage,
+    log: stage === 'brief' ? [] : [{ s: stage, at }],
     from: 'design',
     due: '',
     brief: '',
@@ -230,9 +230,19 @@ export function makeTicket(t: Partial<Ticket> & { title: string }) {
 }
 /** Puts a ticket back where it was before a move or a hand-over. */
 const restore = (t: Ticket) => () => patch('tickets', t.id, { stage: t.stage, who: t.who, picked: pickedAt(t) || null, log: t.log ?? [] });
-/* These three change who has a ticket or where it is, and return a way to undo that. */
+/* These change who has a ticket or where it is, and return a way to undo that. */
 export function moveTicket(t: Ticket, stage: StageId) {
   patch('tickets', t.id, movedTo(t, stage, get().me, now()));
+  return restore(t);
+}
+/** Where a ticket is, as people say it: it waits for someone, or it is in a stage. */
+export type Status = StageId | 'waiting';
+export const statusOf = (t: Ticket): Status => (isWaiting(t) ? 'waiting' : t.stage);
+export const statusName = (s: Status) => (s === 'waiting' ? 'Not picked up' : stageOf(s).name);
+export function setStatus(t: Ticket, status: Status) {
+  if (status !== 'waiting') moveTicket(t, status);
+  if (status === 'waiting') patch('tickets', t.id, { picked: null });
+  else if (status === 'brief' && !pickedAt(t)) pickUp(t);
   return restore(t);
 }
 export function pickUp(t: Ticket) {

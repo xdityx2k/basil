@@ -1,11 +1,12 @@
 import { Activity, lazy, memo, startTransition, Suspense, useEffect, useState, type ComponentType } from 'react';
-import { useLook, useMyWidths, useTheme } from './data/look.ts';
+import { useLook, useMyWidths, useTheme, useWall } from './data/look.ts';
 import { useBasil } from './data/store.ts';
 import { closeOverlay, compose, search, useUi, type Draft } from './nav.ts';
+import { ahead } from './parts/ahead.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
 import { Dock } from './parts/Dock.tsx';
-import { FullScreen } from './parts/FullScreen.tsx';
+import { fulls, FullScreen } from './parts/FullScreen.tsx';
 import { useNews } from './parts/news.ts';
 import { NewMessage } from './parts/NewMessage.tsx';
 import { Toast } from './parts/overlay.tsx';
@@ -17,26 +18,24 @@ import { Home } from './pages/home/Home.tsx';
 import { Missing } from './pages/Missing.tsx';
 import { here, InApp, prepare, useOpenApp, useWhere } from './where.ts';
 
-/** The code of each app arrives on its own, so the first screen doesn't wait for all of them. */
-const LOAD: Record<string, () => Promise<{ default: ComponentType }>> = {
+const apps = ahead<string>({
   inbox: () => import('./pages/Inbox.tsx'),
   tickets: () => import('./pages/Tickets.tsx'),
   projects: () => import('./pages/Projects.tsx'),
   notes: () => import('./pages/board/Board.tsx'),
   settings: () => import('./pages/Settings.tsx'),
-};
-const arrived: Record<string, ComponentType> = {};
+});
 /** Fetches every app, then builds them one at a time, with room in between for whatever you do meanwhile. */
 async function fetchAll() {
-  await Promise.all(Object.entries(LOAD).map(async ([id, load]) => (arrived[id] = (await load()).default)));
-  for (const id of Object.keys(LOAD)) {
+  await apps.fetch();
+  for (const id of apps.ids) {
     await new Promise((done) => setTimeout(done, 250));
     prepare(id);
   }
+  await fulls.fetch();
 }
 const screens: Record<string, ComponentType> = { home: memo(Home) };
-/** React waits a third of a second before it shows something lazy, even when the code is there. So what has arrived is used as it is. */
-const screenOf = (id: string) => (screens[id] ??= memo(arrived[id] ?? lazy(LOAD[id]!)));
+const screenOf = (id: string) => (screens[id] ??= memo(apps.screen(id)));
 const Auth = lazy(() => import('./pages/Auth.tsx'));
 const Pet = lazy(() => import('./pet/Pet.tsx'));
 
@@ -49,6 +48,7 @@ export function App() {
   const wide = useWide();
   const sidebar = wide && layout === 'sidebar';
   useTheme();
+  useWall();
   useMyWidths();
   useShortcuts(ready && !auth);
   if (auth)

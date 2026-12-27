@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { pageText, useBoards } from '../data/board.ts';
 import { useBasil, useLevel } from '../data/store.ts';
-import { useDecisions } from '../data/work.ts';
+import { statusOf, useDecisions } from '../data/work.ts';
 import { closeOverlay, compose, go, type Kind } from '../nav.ts';
 import { cx, ProjectMark, Ring } from './basics.tsx';
 import { Icon, Symbol, type SymbolName } from './icons.tsx';
@@ -37,7 +37,7 @@ function useResults(query: string): Row[] {
     .map((t) => ({
       key: t.id,
       under: q ? 'Tickets' : 'Recent',
-      mark: <Ring stage={t.stage} size={17} />,
+      mark: <Ring stage={statusOf(t)} size={17} />,
       name: t.title,
       detail: t.no,
       run: () => go(t.id),

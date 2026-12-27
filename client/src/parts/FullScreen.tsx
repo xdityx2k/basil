@@ -1,12 +1,13 @@
 // Something from the home screen that fills the whole screen. It grows from its card, and Escape brings you back.
-import { lazy, Suspense, useEffect, useRef, type ComponentType } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { leaveFull, useUi, type Full } from '../nav.ts';
+import { ahead } from './ahead.ts';
 
-const SHOWS: Record<Full['what'], ComponentType> = {
-  house: lazy(() => import('../pages/house/House.tsx')),
-  music: lazy(() => import('../pages/home/PlayerFull.tsx')),
-  toss: lazy(() => import('../pages/home/TossFull.tsx')),
-};
+export const fulls = ahead<Full['what']>({
+  house: () => import('../pages/house/House.tsx'),
+  music: () => import('../pages/home/PlayerFull.tsx'),
+  toss: () => import('../pages/home/TossFull.tsx'),
+});
 const NAMES: Record<Full['what'], string> = { house: 'The house', music: 'Record player', toss: 'Paper toss' };
 const GROW = 320;
 
@@ -36,7 +37,7 @@ function Filled({ what, x, y }: Full) {
     addEventListener('keydown', onKeyDown);
     return () => removeEventListener('keydown', onKeyDown);
   }, []);
-  const Show = SHOWS[what];
+  const Show = fulls.screen(what);
   return (
     <div
       ref={box}

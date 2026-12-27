@@ -1,4 +1,5 @@
 // Pictures. Lists and boards only ever load a small copy; the full picture loads when a design is opened.
+import { useEffect, useState } from 'react';
 import type { Round } from '../../../shared/model.ts';
 import { Friendly, get } from './store.ts';
 
@@ -18,19 +19,44 @@ const EARLY = 80;
 const early = new Set<string>();
 export const isEarly = (src: string) => early.has(src) || (early.size < EARLY && !!early.add(src));
 
-/** Gets a full picture ready before its design is opened, such as when the mouse reaches it. Keeps the last few. */
-const KEPT = 12;
-const ready = new Map<string, HTMLImageElement>();
-export function warm(r?: Round) {
-  const src = fullPicture(r);
+/* A large picture takes a moment to arrive and to unpack. Until then its small copy is shown in the same place, so nothing is ever empty. */
+interface Held {
+  image: HTMLImageElement;
+  isReady: boolean;
+  wait: Promise<void>;
+}
+/** The browser keeps a picture unpacked while someone holds on to it. These are the last few. */
+const KEPT = 24;
+const held = new Map<string, Held>();
+/** Gets a picture ready before it is shown, such as when the mouse reaches what opens it. */
+export async function warm(src: string) {
   if (!src) return;
-  const image = ready.get(src) ?? new Image();
-  ready.delete(src);
-  ready.set(src, image);
-  if (ready.size > KEPT) ready.delete(ready.keys().next().value!);
-  if (image.src) return;
-  image.src = src;
-  image.decode().catch(() => ready.delete(src));
+  let it = held.get(src);
+  held.delete(src);
+  if (!it) {
+    const image = Object.assign(new Image(), { src });
+    const mine: Held = { image, isReady: false, wait: image.decode().then(() => void (mine.isReady = true)) };
+    it = mine;
+  }
+  held.set(src, it);
+  if (held.size > KEPT) held.delete(held.keys().next().value!);
+  // One that failed is tried again the next time.
+  await it.wait.catch(() => held.delete(src));
+}
+export const warmDesign = (r?: Round) => void warm(fullPicture(r));
+
+/** Whether all of these can be drawn this instant. It gets them ready, and says so when they are. */
+export function useWarm(srcs: string[]) {
+  const all = srcs.join(' ');
+  const [done, setDone] = useState('');
+  const isReady = done === all || srcs.every((src) => held.get(src)?.isReady);
+  useEffect(() => {
+    if (isReady) return;
+    let isHere = true;
+    void Promise.all(all.split(' ').map(warm)).then(() => isHere && setDone(all));
+    return () => void (isHere = false);
+  }, [all, isReady]);
+  return isReady;
 }
 
 const WIDTH = 640;

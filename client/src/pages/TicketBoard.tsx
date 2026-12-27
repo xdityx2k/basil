@@ -20,6 +20,7 @@ import { Avatar, cx, IconButton, Picture, ProjectMark, Ring } from '../parts/bas
 import { Cycles } from '../parts/Cycles.tsx';
 import { Divider } from '../parts/Divider.tsx';
 import { Due } from '../parts/Due.tsx';
+import { letGoOn } from '../parts/letGo.ts';
 
 type Stage = (typeof STAGES)[number] & { tickets: Ticket[] };
 /** `project` is where a ticket made from a column goes. */
@@ -29,10 +30,10 @@ export function TicketBoard({ stages, project }: { stages: Stage[]; project: str
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
   );
-  const onDragEnd = ({ over }: DragEndEvent) => {
+  const onDragEnd = (e: DragEndEvent) => {
     const t = held;
     setHeld(undefined);
-    const stage = over?.id as StageId | undefined;
+    const stage = letGoOn(e) as StageId | undefined;
     if (!t || !stage || t.stage === stage) return;
     const undo = moveTicket(t, stage);
     const picked = isWaiting(t) && stage !== 'done' ? ', and picked up' : '';
@@ -65,7 +66,12 @@ function Column({ stage: s, project, nth }: { stage: Stage; project: string; nth
   const { setNodeRef, isOver } = useDroppable({ id: s.id });
   const isDesigner = useLevel('tickets') === 2;
   return (
-    <section ref={setNodeRef} className={cx('col', `in-${STAGES.indexOf(stageOf(s.id))}`, isOver && 'over')} aria-label={s.name}>
+    <section
+      ref={setNodeRef}
+      className={cx('col', `in-${STAGES.indexOf(stageOf(s.id))}`, isOver && 'over')}
+      aria-label={s.name}
+      data-drop={s.id}
+    >
       <Divider of="column" nth={nth} label="the columns" />
       <header>
         <Ring stage={s.id} />

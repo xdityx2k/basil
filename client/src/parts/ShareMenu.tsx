@@ -1,6 +1,7 @@
 // Picks a ticket or a project to put in a message.
 import { useState } from 'react';
 import { useBasil } from '../data/store.ts';
+import { statusOf } from '../data/work.ts';
 import { ProjectMark, Ring } from './basics.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu, MenuItem } from './overlay.tsx';
@@ -31,7 +32,7 @@ function Choices({ onPick }: { onPick: (link: string) => void }) {
           .toSorted((a, b) => (a.at < b.at ? 1 : -1))
           .map((t) => (
             <MenuItem key={t.id} onClick={() => onPick(t.id)}>
-              <Ring stage={t.stage} />
+              <Ring stage={statusOf(t)} />
               <span className="one">{t.title}</span>
             </MenuItem>
           ))}

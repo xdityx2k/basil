@@ -1,8 +1,7 @@
 // Something in Basil that was shared in a message, as a card that opens it.
 import type { ReactNode } from 'react';
-import { stageOf } from '../../../shared/model.ts';
 import { useBasil } from '../data/store.ts';
-import { coverOf, useProject, useRounds, useTicket } from '../data/work.ts';
+import { coverOf, statusName, statusOf, useProject, useRounds, useTicket } from '../data/work.ts';
 import { go } from '../nav.ts';
 import { IconButton, Picture, plural, ProjectMark, Ring } from './basics.tsx';
 import { Symbol } from './icons.tsx';
@@ -23,9 +22,9 @@ function useShown(link: string): Shown | undefined {
   if (!ticket) return;
   const round = n ? rounds[Number(n) - 1] : coverOf(rounds);
   return {
-    mark: <Ring stage={ticket.stage} size={16} />,
+    mark: <Ring stage={statusOf(ticket)} size={16} />,
     name: ticket.title,
-    detail: n ? `${ticket.no}, revision ${n}` : `${ticket.no}, ${stageOf(ticket.stage).name}`,
+    detail: n ? `${ticket.no}, revision ${n}` : `${ticket.no}, ${statusName(statusOf(ticket))}`,
     picture: round?.img && <Picture round={round} phone={ticket.phone && !round.wide} />,
   };
 }
