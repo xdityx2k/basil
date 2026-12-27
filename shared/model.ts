@@ -358,16 +358,8 @@ export interface Pet {
   home?: boolean;
   meals: Meal[];
 }
-/** Something on the home screen, and the cell its top left corner is in. */
-export interface Widget {
-  id: string;
-  size: 's' | 'm' | 'l';
-  x: number;
-  y: number;
-}
-
-/** One person's own settings. 'dock' has the order of the tiles, 'look' the layout, 'home' the widgets, 'pet' the pet, 'toss' the best
-    score and 'weather' the place. */
+/** One person's own settings. 'dock' has the order of the tiles, 'look' the layout, 'home' what is taken off the home screen,
+    'pet' the pet, 'toss' the best score, 'alerts' what is muted and 'weather' the place. */
 export interface Pref {
   id: string;
   order?: string[];
@@ -375,9 +367,8 @@ export interface Pref {
   theme?: 'auto' | 'light' | 'dark';
   /** The sidebar shows only symbols. */
   slim?: boolean;
-  /** Projects closed in the sidebar. */
+  /** What is closed: projects in the sidebar, parts of the home screen, or kinds of notifications. */
   shut?: string[];
-  widgets?: Widget[];
   pet?: Pet;
   best?: number;
   /** Where the weather is for: a name, and how the weather service knows it. */

@@ -31,7 +31,7 @@
 }
 .toss-name {
   left: 18px;
-  top: 14px;
+  bottom: 14px;
   display: grid;
   font-size: 13px;
 }
@@ -53,8 +53,8 @@
 }
 .toss.full .w-hint {
   justify-content: center;
-  gap: 28px;
-  bottom: calc(26px + env(safe-area-inset-bottom));
+  gap: 130px;
+  bottom: calc(40px + env(safe-area-inset-bottom));
 }
 .score {
   left: 18px;

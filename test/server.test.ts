@@ -558,10 +558,12 @@ test('home screen settings are kept, and nonsense is not', async () => {
     at: 'now',
     born: 'now',
     meals: [{ id: 'k1', what: 'Icons', size: 3, at: 'now' }],
+    home: true,
   };
   await c('PUT', '/api/docs/prefs/pet', { pet });
-  await c('PUT', '/api/docs/prefs/home', { widgets: [{ id: 'pet', size: 'l', x: 2, y: 0 }] });
+  await c('PUT', '/api/docs/prefs/home', { shut: ['toss'], nonsense: 1 });
   const { prefs } = (await c('GET', '/api/state')).body.docs;
   assert.deepEqual(prefs.find((p: { id: string }) => p.id === 'pet').pet, pet);
-  assert.equal(prefs.find((p: { id: string }) => p.id === 'home').widgets[0].x, 2);
+  const home = prefs.find((p: { id: string }) => p.id === 'home');
+  assert.deepEqual([home.shut, home.nonsense], [['toss'], undefined]);
 });

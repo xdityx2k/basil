@@ -1,6 +1,6 @@
 // Everyone who uses Basil. Super admins find someone here, and change their team and what they can do.
 import { useState } from 'react';
-import { teamOf, type Person } from '../../../../shared/model.ts';
+import { FULL, teamOf, type Person } from '../../../../shared/model.ts';
 import { usePerson } from '../../data/people.ts';
 import { useBasil } from '../../data/store.ts';
 import { Avatar, cx, plural } from '../../parts/basics.tsx';
@@ -11,7 +11,6 @@ import { AccessMenu, saveAccess, whatTheyDo } from './access.tsx';
 import { Invite, type InviteLink } from './Invite.tsx';
 import { PersonSheet } from './PersonSheet.tsx';
 import { Section } from './parts.tsx';
-import { FULL } from '../../../../shared/model.ts';
 
 export function Members() {
   const { people, me, admin } = useBasil();

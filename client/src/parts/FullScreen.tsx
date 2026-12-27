@@ -30,6 +30,12 @@ function Filled({ what, x, y }: Full) {
     }
     return () => before?.focus?.();
   }, [x, y]);
+  // What had the focus may be gone, such as a button that has done its work. Escape still has to bring you back.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => e.key === 'Escape' && e.target === document.body && leaveFull();
+    addEventListener('keydown', onKeyDown);
+    return () => removeEventListener('keydown', onKeyDown);
+  }, []);
   const Show = SHOWS[what];
   return (
     <div

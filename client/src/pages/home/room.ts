@@ -1,4 +1,5 @@
-// Draws paper toss: an office with a bin some way off, a fan, and the paper. Places are in metres, `z` away from you.
+// Draws paper toss: a room with a bin some way off, a fan, and the paper. Places are in metres, `z` away from you.
+// The pictures come from tools/toss.py, which looks into its room with the same eye.
 export interface Point {
   x: number;
   y: number;
@@ -7,23 +8,55 @@ export interface Point {
 export const BIN = { height: 0.72, top: 0.35, bottom: 0.26 };
 export const PAPER = 0.13;
 const EYE = { height: 1.42, back: 2.3 };
-/** The line where the floor meets the wall. */
-const WALL = 6.4;
+const FOCAL = 1.32;
+const HORIZON = 0.3;
 
-const LIGHT = {
-  wall: ['#dbe8fb', '#f3f7ff'],
-  skirting: '#ffffff',
-  floor: ['#c9b49a', '#e6d3b9'],
-  line: 'rgba(110, 80, 40, 0.14)',
-  sun: 'rgba(255, 255, 255, 0.5)',
+/** How wide each picture is, in metres, or in the size of the paper. */
+const BIN_WIDE = 1.2;
+const FAN = { wide: 0.8, high: 1.326, head: 0.318, up: 0.86, narrow: 0.62 };
+const PAPER_WIDE = 2.3;
+const FRAMES = 24;
+/** You look down at the bin at an angle where its opening is this much less high than it is wide. */
+const OPENING = 0.314;
+const RIM = 0.015;
+
+type Picture = HTMLImageElement | HTMLCanvasElement;
+const NAMES = ['bin', 'fan-stand', 'fan-blades', 'fan-front', 'paper'] as const;
+type Things = Record<(typeof NAMES)[number], Picture>;
+
+const load = async (name: string) => {
+  const image = new Image();
+  image.src = `toss/${name}.webp`;
+  await image.decode();
+  return image;
 };
-const DARK = {
-  wall: ['#20243c', '#2f3555'],
-  skirting: '#454c74',
-  floor: ['#2b2a40', '#3c3a56'],
-  line: 'rgba(255, 255, 255, 0.05)',
-  sun: 'rgba(150, 170, 255, 0.07)',
-};
+/** The same thing by lamplight. */
+function dimmed(image: HTMLImageElement) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: image.naturalWidth, height: image.naturalHeight });
+  const c = canvas.getContext('2d')!;
+  c.drawImage(image, 0, 0);
+  c.globalCompositeOperation = 'source-atop';
+  c.fillStyle = 'rgba(24, 32, 88, 0.42)';
+  c.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+/** Fetched once, however often the game is opened. */
+const looks = new Map<boolean, Promise<{ room: Picture; things: Things }>>();
+function lookOf(dark: boolean) {
+  let look = looks.get(dark);
+  if (!look) {
+    look = (async () => {
+      const [room, ...images] = await Promise.all([dark ? 'night' : 'day', ...NAMES].map(load));
+      return {
+        room: room!,
+        things: Object.fromEntries(NAMES.map((name, i) => [name, dark ? dimmed(images[i]!) : images[i]!])) as Things,
+      };
+    })();
+    looks.set(dark, look);
+    look.catch(() => looks.delete(dark));
+  }
+  return look;
+}
 
 export class Room {
   dark = false;
@@ -32,7 +65,7 @@ export class Room {
   private c: CanvasRenderingContext2D;
   private canvas: HTMLCanvasElement;
   private back = document.createElement('canvas');
-  private paper = crumpled();
+  private things?: Things;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -45,116 +78,62 @@ export class Room {
     for (const canvas of [this.canvas, this.back]) {
       canvas.width = this.width * sharp;
       canvas.height = this.height * sharp;
-      canvas.getContext('2d')!.setTransform(sharp, 0, 0, sharp, 0, 0);
+      const c = canvas.getContext('2d')!;
+      c.setTransform(sharp, 0, 0, sharp, 0, 0);
+      c.imageSmoothingQuality = 'high';
     }
-    if (this.width) this.paintBack();
+  }
+  /** Gets the pictures for this time of day, and paints the room once, because it never changes. */
+  async furnish() {
+    const { dark } = this;
+    const { room, things } = await lookOf(dark);
+    if (dark !== this.dark || !this.width) return;
+    this.things = things;
+    const c = this.back.getContext('2d')!;
+    const shape = room.width / room.height;
+    const high = Math.max(this.height, this.width / shape);
+    c.drawImage(room, (this.width - high * shape) / 2, (this.height - high) * HORIZON, high * shape, high);
   }
   /** Where a place in the room is on the canvas, and how many pixels a metre is there. */
   at({ x, y, z }: Point) {
-    const scale = (this.height * 1.32) / (z + EYE.back);
-    return { x: this.width / 2 + x * scale, y: this.height * 0.3 + (EYE.height - y) * scale, scale };
-  }
-
-  /** The wall and the floor never change, so they are painted once. */
-  private paintBack() {
-    const c = this.back.getContext('2d')!;
-    const look = this.dark ? DARK : LIGHT;
-    const floor = this.at({ x: 0, y: 0, z: WALL }).y;
-    const [w, h] = [this.width, this.height];
-    const shade = (from: number, to: number, [a, b]: string[]) => {
-      const g = c.createLinearGradient(0, from, 0, to);
-      g.addColorStop(0, a!);
-      g.addColorStop(1, b!);
-      return g;
-    };
-    c.fillStyle = shade(0, floor, look.wall);
-    c.fillRect(0, 0, w, floor);
-    c.fillStyle = shade(floor, h, look.floor);
-    c.fillRect(0, floor, w, h - floor);
-    c.fillStyle = look.skirting;
-    c.fillRect(0, floor - 7, w, 7);
-    c.fillStyle = 'rgba(20, 20, 60, 0.13)';
-    c.fillRect(0, floor, w, 2);
-    // Floorboards, and the light of a window on them.
-    c.strokeStyle = look.line;
-    c.lineWidth = 1.2;
-    c.beginPath();
-    for (let x = -9; x <= 9; x += 0.6) {
-      const [far, near] = [this.at({ x, y: 0, z: WALL }), this.at({ x, y: 0, z: -0.9 })];
-      c.moveTo(far.x, far.y);
-      c.lineTo(near.x, near.y);
-    }
-    c.stroke();
-    c.fillStyle = look.sun;
-    for (const left of [-1.75, -0.75]) {
-      c.beginPath();
-      for (const [x, z] of [
-        [left, 4.6],
-        [left + 0.85, 4.6],
-        [left + 1.35, 1.9],
-        [left + 0.5, 1.9],
-      ]) {
-        const p = this.at({ x: x!, y: 0, z: z! });
-        c.lineTo(p.x, p.y);
-      }
-      c.fill();
-    }
+    const scale = (this.height * FOCAL) / (z + EYE.back);
+    return { x: this.width / 2 + x * scale, y: this.height * HORIZON + (EYE.height - y) * scale, scale };
   }
   clear() {
     this.c.drawImage(this.back, 0, 0, this.width, this.height);
   }
 
-  /** The bin in two parts: things inside it are drawn between them. */
-  binBack(z: number) {
-    const { c } = this;
+  private put(image: Picture, x: number, y: number, wide: number, high = wide) {
+    this.c.drawImage(image, x - wide / 2, y - high / 2, wide, high);
+  }
+  private binAt(z: number) {
     const [foot, rim] = [this.at({ x: 0, y: 0, z }), this.at({ x: 0, y: BIN.height, z })];
-    const s = rim.scale;
-    this.shadow(0.12, z, BIN.bottom * 1.9, 0.26);
-    c.fillStyle = '#15161c';
-    oval(c, rim.x, rim.y, BIN.top * s, BIN.top * s * 0.3);
-    c.fill();
-    const deep = c.createLinearGradient(rim.x - BIN.top * s, 0, rim.x + BIN.top * s, 0);
-    deep.addColorStop(0, 'rgba(255,255,255,0.02)');
-    deep.addColorStop(1, 'rgba(255,255,255,0.2)');
-    c.fillStyle = deep;
-    c.fill();
-    return foot;
+    const wide = BIN_WIDE * rim.scale;
+    // The picture is as high as it is wide, seen from a little above.
+    return { rim, foot, wide, high: (wide * OPENING) / 0.3, middle: (rim.y + foot.y) / 2 };
+  }
+  /** The bin twice: things inside it are drawn after the whole and before its near side. */
+  binBack(z: number) {
+    const { rim, wide, high, middle } = this.binAt(z);
+    this.shadow(0.1, z, BIN.bottom * 2, 0.3);
+    if (this.things) this.put(this.things.bin, rim.x, middle, wide, high);
   }
   binFront(z: number) {
+    if (!this.things) return;
     const { c } = this;
-    const [foot, rim] = [this.at({ x: 0, y: 0, z }), this.at({ x: 0, y: BIN.height, z })];
-    const [r, b] = [BIN.top * rim.scale, BIN.bottom * foot.scale];
-    const body = new Path2D();
-    body.moveTo(rim.x - r, rim.y);
-    body.ellipse(rim.x, rim.y, r, r * 0.3, 0, Math.PI, 0, true);
-    body.lineTo(foot.x + b, foot.y);
-    body.ellipse(foot.x, foot.y, b, b * 0.26, 0, 0, Math.PI);
-    body.closePath();
-    const g = c.createLinearGradient(rim.x - r, 0, rim.x + r, 0);
-    for (const [at, colour] of [
-      [0, '#2f6fe0'],
-      [0.22, '#6fa8ff'],
-      [0.5, '#3d7ff0'],
-      [1, '#1c46a8'],
-    ] as const)
-      g.addColorStop(at, colour);
-    c.fillStyle = g;
-    c.fill(body);
+    const { rim, wide, high, middle } = this.binAt(z);
+    const inside = (BIN.top - RIM) * rim.scale;
     c.save();
-    c.clip(body);
-    c.strokeStyle = 'rgba(255, 255, 255, 0.13)';
-    c.lineWidth = 2;
-    for (let i = -4; i <= 4; i++) {
-      c.beginPath();
-      c.moveTo(rim.x + (i / 4.4) * r, rim.y);
-      c.lineTo(foot.x + (i / 4.4) * b, foot.y + b);
-      c.stroke();
-    }
+    c.beginPath();
+    c.moveTo(rim.x - wide, rim.y);
+    c.lineTo(rim.x - inside, rim.y);
+    c.ellipse(rim.x, rim.y, inside, inside * OPENING, 0, Math.PI, 0, true);
+    c.lineTo(rim.x + wide, rim.y);
+    c.lineTo(rim.x + wide, middle + high);
+    c.lineTo(rim.x - wide, middle + high);
+    c.clip();
+    this.put(this.things.bin, rim.x, middle, wide, high);
     c.restore();
-    c.lineWidth = Math.max(3, r * 0.075);
-    c.strokeStyle = '#a9caff';
-    oval(c, rim.x, rim.y, r, r * 0.3);
-    c.stroke();
   }
 
   /** A soft round shadow on the floor. */
@@ -175,59 +154,37 @@ export class Room {
     c.fill();
     c.restore();
   }
+  /** `turn` is how far it has tumbled. */
   ball(p: Point, turn: number, size = 1) {
-    const { c } = this;
+    if (!this.things) return;
     const at = this.at(p);
-    const r = PAPER * at.scale * size;
-    c.save();
-    c.translate(at.x, at.y);
-    c.rotate(turn);
-    c.drawImage(this.paper, -r * 1.1, -r * 1.1, r * 2.2, r * 2.2);
-    c.restore();
+    const wide = PAPER * at.scale * size * PAPER_WIDE;
+    const side = this.things.paper.height;
+    const frame = Math.floor((turn / (2 * Math.PI)) * FRAMES) % FRAMES;
+    this.c.drawImage(this.things.paper, frame * side, 0, side, side, at.x - wide / 2, at.y - wide / 2, wide, wide);
   }
 
   /** The fan stands on the side the wind comes from, and turns as fast as it blows. */
   fan(wind: number, turn: number, z: number) {
+    if (!this.things) return;
     const { c } = this;
     const side = wind > 0 ? -1 : 1;
     const half = this.width / 2 / this.at({ x: 0, y: 0, z }).scale;
-    const x = side * (half - 0.36);
-    this.shadow(x, z, 0.4, 0.22);
-    const [foot, hub] = [this.at({ x, y: 0, z }), this.at({ x, y: 0.86, z })];
-    const s = hub.scale;
-    c.fillStyle = this.dark ? '#8087a8' : '#ffffff';
-    oval(c, foot.x, foot.y, 0.2 * s, 0.06 * s);
-    c.fill();
-    c.fillRect(foot.x - 0.025 * s, hub.y, 0.05 * s, foot.y - hub.y);
+    const x = side * (half - 0.42);
+    this.shadow(x, z, 0.4, 0.26);
+    const head = this.at({ x, y: FAN.up, z });
+    const wide = FAN.wide * head.scale;
     c.save();
-    c.translate(hub.x, hub.y);
-    // It looks towards the paper, so you see it from the side.
-    c.scale(0.62, 1);
-    const r = 0.31 * s;
-    c.fillStyle = this.dark ? 'rgba(120, 130, 180, 0.35)' : 'rgba(255, 255, 255, 0.75)';
-    c.beginPath();
-    c.arc(0, 0, r, 0, 7);
-    c.fill();
-    c.fillStyle = '#4aa3ff';
-    for (let i = 0; i < 4; i++) {
-      c.save();
-      c.rotate(turn + (i * Math.PI) / 2);
-      c.beginPath();
-      c.ellipse(0, -r * 0.5, r * 0.24, r * 0.42, 0.5, 0, 7);
-      c.fill();
-      c.restore();
-    }
-    c.strokeStyle = this.dark ? '#a4acd0' : '#aab6d0';
-    c.lineWidth = 1.3;
-    for (const part of [1, 0.72, 0.42]) {
-      c.beginPath();
-      c.arc(0, 0, r * part, 0, 7);
-      c.stroke();
-    }
-    c.fillStyle = '#2a6fd6';
-    c.beginPath();
-    c.arc(0, 0, r * 0.17, 0, 7);
-    c.fill();
+    c.translate(head.x, head.y);
+    c.scale(side, 1);
+    this.put(this.things['fan-stand'], 0, FAN.head * head.scale, wide, FAN.high * head.scale);
+    c.save();
+    // It looks towards the paper, so you see the blades from the side.
+    c.scale(FAN.narrow, 1);
+    c.rotate(turn);
+    this.put(this.things['fan-blades'], 0, 0, wide);
+    c.restore();
+    this.put(this.things['fan-front'], 0, FAN.head * head.scale, wide, FAN.high * head.scale);
     c.restore();
   }
   /** Wind you can see. `along` goes from 0 to 1 as a streak crosses the room. */
@@ -254,57 +211,10 @@ export class Room {
     const { c } = this;
     path.forEach((p, i) => {
       const at = this.at(p);
-      c.fillStyle = `rgba(${this.dark ? '255, 255, 255' : '29, 29, 31'}, ${0.5 * (1 - i / path.length)})`;
+      c.fillStyle = `rgba(${this.dark ? '255, 255, 255' : '29, 29, 31'}, ${0.6 * (1 - i / path.length)})`;
       c.beginPath();
       c.arc(at.x, at.y, Math.max(1.6, 0.024 * at.scale), 0, 7);
       c.fill();
     });
   }
-}
-function oval(c: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number) {
-  c.beginPath();
-  c.ellipse(x, y, rx, ry, 0, 0, 7);
-}
-
-/** A crumpled sheet, drawn once and turned as it flies: facets that catch the light differently. */
-function crumpled() {
-  const size = 160;
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-  const c = canvas.getContext('2d')!;
-  c.translate(size / 2, size / 2);
-  // The same paper every time.
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const ring = (n: number, r: number, wobble: number) =>
-    Array.from({ length: n }, (_, i) => {
-      const [angle, far] = [((i + random() * 0.5) / n) * Math.PI * 2, r * (1 - wobble * random())];
-      return [Math.cos(angle) * far, Math.sin(angle) * far] as const;
-    });
-  const [rim, middle, core] = [ring(13, 72, 0.13), ring(9, 47, 0.24), ring(5, 20, 0.3)];
-  const facet = (points: (readonly [number, number])[]) => {
-    const [x, y] = [0, 1].map((k) => points.reduce((sum, p) => sum + p[k]!, 0) / points.length) as [number, number];
-    const light = Math.max(0, Math.min(1, 0.62 - (x * 0.5 + y * 0.75) / 120 + (random() - 0.5) * 0.32));
-    const tone = Math.round(188 + light * 67);
-    c.fillStyle = c.strokeStyle = `rgb(${tone}, ${tone + 1}, ${Math.min(255, tone + 7)})`;
-    c.beginPath();
-    points.forEach((p) => c.lineTo(...p));
-    c.closePath();
-    c.fill();
-    c.stroke();
-  };
-  const between = (outer: (readonly [number, number])[], inner: (readonly [number, number])[]) => {
-    const nearest = (p: readonly [number, number]) =>
-      inner.reduce((a, b) => (Math.hypot(a[0] - p[0], a[1] - p[1]) < Math.hypot(b[0] - p[0], b[1] - p[1]) ? a : b));
-    outer.forEach((p, i) => {
-      const q = outer[(i + 1) % outer.length]!;
-      const [a, b] = [nearest(p), nearest(q)];
-      facet(a === b ? [p, q, a] : [p, q, b, a]);
-    });
-  };
-  facet(rim);
-  between(rim, middle);
-  facet(middle);
-  between(middle, core);
-  facet(core);
-  return canvas;
 }

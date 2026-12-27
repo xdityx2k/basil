@@ -1,5 +1,27 @@
 # Versions
 
+## 14
+
+A pet with a house, a record player you can play with, and settings that are settings.
+
+- The pets are live 3D models with a fur texture. The coat lags and settles when they move, parts where you stroke it, and the ears and the tail swing. The dog is the most realistic one. They walk anywhere on the screen, look at your pointer, and can be picked up.
+- The pet has a house with a garden. The sky over it is the weather where you are, by day and by night, with the temperature as one number. Throw a ball, feed the pet, or tell it to stay home. On a server the weather comes from Open-Meteo.
+- The house, the record player and paper toss fill the screen when you click them.
+- The record player has eight beats, made for Basil, without crackle. Scratch the record, drag the needle, change the speed, choose a record from the crate, and add rain or waves.
+- Paper toss is played in a 3D room, with a wire bin you can see the paper in.
+- On tablets and phones the dock floats at the bottom as it does on an iPad and an iPhone, and gets out of the way while you scroll down.
+- A thread folds to one line, a revision folds, all of them fold at once, and the whole conversation can be put away.
+- Tickets have a calendar, with sprints as bars and the ends of projects. Drag a ticket to another day to change its date.
+- Projects, Team is a map of who is working on what, by project or by status. Each project shows it for its own people.
+- Settings has pages: General, Home and pet, Notifications and Account for everyone, Sprints and Tags for the team, and Members, Access, and Agents and apps for super admins only.
+- New icons, drawn as layers of glass. Settings is a gear.
+- Opening a ticket takes about half as long, because its page is built while the pointer rests on it.
+- The calendar on the home screen is gone. The date is at the top.
+
+### Going from 13 to 14
+
+The weather now needs `WEATHER_API`. It no longer comes from MET Norway, so choose your city again. Everything else stays as it is, and the pet keeps its name, its weight and its appetite.
+
 ## 13
 
 The best of every version, put together again and made calm.

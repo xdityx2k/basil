@@ -7,9 +7,11 @@ import { useBasil } from '../../data/store.ts';
 import { Avatar, cx, Switch } from '../../parts/basics.tsx';
 import { LAYOUTS, THEMES } from '../../parts/MeMenu.tsx';
 import { attempt, call } from '../../parts/server.tsx';
+import { useWide } from '../../parts/wide.ts';
 import { Option, Section } from './parts.tsx';
 
 export function General() {
+  const wide = useWide();
   const { layout, theme, slim } = useLook();
   return (
     <>
@@ -18,13 +20,17 @@ export function General() {
         <Option tall name="Colour">
           <Looks label="Colour" options={THEMES} value={theme} onChange={(v) => setLook({ theme: v })} kind="theme" />
         </Option>
-        <Option tall name="Layout" about="A Dock with your apps along the bottom, or a sidebar with your projects.">
-          <Looks label="Layout" options={LAYOUTS} value={layout} onChange={(v) => setLook({ layout: v })} kind="layout" />
-        </Option>
-        {layout === 'sidebar' && (
-          <Option name="Narrow sidebar" about="Only symbols, to leave more room for the work.">
-            <Switch on={slim} label="Narrow sidebar" onClick={() => setLook({ slim: !slim })} />
-          </Option>
+        {wide && (
+          <>
+            <Option tall name="Layout" about="A Dock with your apps along the bottom, or a sidebar with your projects.">
+              <Looks label="Layout" options={LAYOUTS} value={layout} onChange={(v) => setLook({ layout: v })} kind="layout" />
+            </Option>
+            {layout === 'sidebar' && (
+              <Option name="Narrow sidebar" about="Only symbols, to leave more room for the work.">
+                <Switch on={slim} label="Narrow sidebar" onClick={() => setLook({ slim: !slim })} />
+              </Option>
+            )}
+          </>
         )}
       </Section>
       <Section title="Keyboard">

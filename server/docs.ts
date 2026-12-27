@@ -135,7 +135,6 @@ const pet = shape({
   meals: list(shape({ id, what: str(300), size, at: str(40) }), 60),
   home: bool,
 });
-const widget = shape({ id, size: one('s', 'm', 'l'), x: num, y: num });
 const stage = one(...STAGES.map((s) => s.id));
 
 const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
@@ -233,7 +232,6 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
     theme: one('auto', 'light', 'dark'),
     slim: bool,
     shut: list(id, 200),
-    widgets: list(widget, 40),
     pet,
     best: num,
     place: str(120),

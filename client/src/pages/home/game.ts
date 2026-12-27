@@ -72,7 +72,11 @@ export class TossGame {
   }
   resize() {
     this.room.resize();
-    if (this.room.width) this.draw();
+    this.room.furnish().then(
+      () => this.room.width && this.draw(),
+      // Without its pictures there is no game, but the page goes on.
+      () => {},
+    );
   }
   free() {
     this.stopListening.abort();

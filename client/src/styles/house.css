@@ -107,9 +107,20 @@
   aspect-ratio: 1;
   border-radius: 50%;
   background: #fff6d8;
-  box-shadow:
-    0 0 60px 26px rgba(255, 240, 190, 0.75),
-    0 0 160px 90px rgba(255, 236, 170, 0.35);
+  isolation: isolate;
+}
+.sun::before {
+  content: '';
+  position: absolute;
+  inset: -230%;
+  background: radial-gradient(
+    closest-side,
+    transparent 17.5%,
+    rgba(255, 244, 204, 0.8) 18%,
+    rgba(255, 240, 190, 0.42) 27%,
+    rgba(255, 236, 170, 0.17) 48%,
+    transparent
+  );
 }
 .house-card :is(.sun, .moon) {
   left: 44%;
@@ -275,7 +286,17 @@
   top: calc(20px + env(safe-area-inset-top));
   display: grid;
   justify-items: start;
+  isolation: isolate;
   color: #fff;
+}
+/* The sky may be bright here, or a tree may stand in it. */
+.house-full > header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -90px -110px -80px -120px;
+  background: radial-gradient(closest-side, light-dark(rgba(16, 62, 122, 0.62), rgba(6, 10, 30, 0.6)) 20%, transparent);
+  pointer-events: none;
 }
 .house-full .deg {
   font-size: 84px;
@@ -293,9 +314,10 @@
 }
 .house-full header a {
   color: inherit;
-  opacity: 0.8;
-  font-size: 11px;
+  opacity: 0.9;
+  font-size: 12px;
   text-decoration: none;
+  text-shadow: 0 1px 6px rgba(10, 30, 60, 0.6);
 }
 .house-full > footer {
   position: absolute;
