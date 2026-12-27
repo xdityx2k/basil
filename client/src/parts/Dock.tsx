@@ -4,15 +4,20 @@ import { openApp, prepare } from '../where.ts';
 import { cx } from './basics.tsx';
 import { Icon } from './icons.tsx';
 import { useMagnify } from './magnify.ts';
+import { useTuck } from './tuck.ts';
 import { Badge, HOW_TO_MOVE, Sortable, SortableTile, useCount, useTiles } from './tiles.tsx';
+import { useWide } from './wide.ts';
 
+/** The apps, on every device. With a mouse the icons grow under it. On a phone or a tablet the Dock floats over the app. */
 export function Dock({ on }: { on: string }) {
+  const wide = useWide();
   const { tiles, move } = useTiles();
   const count = useCount();
   const [dragging, setDragging] = useState(false);
   const dock = useRef<HTMLElement>(null);
   const back = useRef<HTMLSpanElement>(null);
-  useMagnify(dock, back, dragging);
+  useMagnify(dock, back, dragging || !wide);
+  useTuck(dock, !wide);
   return (
     <nav className={cx('dock', dragging && 'dragging')} aria-label="Main" ref={dock}>
       <span className="dock-back" ref={back}>

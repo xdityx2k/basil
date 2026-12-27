@@ -9,7 +9,6 @@ import { FullScreen } from './parts/FullScreen.tsx';
 import { useNews } from './parts/news.ts';
 import { NewMessage } from './parts/NewMessage.tsx';
 import { Toast } from './parts/overlay.tsx';
-import { PhoneBar } from './parts/PhoneBar.tsx';
 import { Search } from './parts/Search.tsx';
 import { Sidebar } from './parts/Sidebar.tsx';
 import { TILES, useMayOpen } from './parts/tiles.tsx';
@@ -61,8 +60,7 @@ export function App() {
     <div className={cx('desk', sidebar ? 'sidebar-on' : wide && 'dock-on', slim && 'is-slim')}>
       {sidebar && <Sidebar on={open} />}
       <main className="space">{ready ? <Apps open={open} /> : <Loading />}</main>
-      {wide && !sidebar && <Dock on={open} />}
-      {!wide && <PhoneBar on={open} />}
+      {!sidebar && <Dock on={open} />}
       {ready && <Overlays />}
       {warning && (
         <p className="warn" role="status">

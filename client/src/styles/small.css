@@ -55,80 +55,82 @@
   .details > div {
     grid-template-columns: 96px minmax(0, 1fr);
   }
-  .tabs {
-    display: flex;
-    padding: 7px 6px calc(7px + env(safe-area-inset-bottom, 0px));
-    background: var(--bg);
-    box-shadow: 0 -1px 0 var(--line);
-    z-index: 16;
-  }
-  .tabs button {
-    flex: 1;
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    font-size: 13px;
-    color: var(--mut);
-    position: relative;
-  }
-  .tabs .on {
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .tabs .badge {
-    right: calc(50% - 26px);
-    top: -3px;
-  }
-  .quad {
-    display: grid;
-    grid-template-columns: 15px 15px;
-    gap: 2px;
-    width: 34px;
-    height: 34px;
-    place-content: center;
-    border-radius: 10px;
-    background: var(--fill2);
-  }
-  .launcher {
+  /* The Dock floats, like on an iPhone and an iPad: one piece of frosted glass, and the icons rest at the size they are. */
+  .dock {
+    --icon: min(13vw, 60px);
     position: fixed;
-    inset: 0;
-    z-index: 15;
-    background: light-dark(rgba(232, 236, 224, 0.97), rgba(24, 27, 40, 0.97));
-    display: grid;
-    align-content: end;
-    gap: 22px;
-    padding: 20px 18px 110px;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    margin: 0;
+    padding: min(2.6vw, 11px);
+    translate: -50% 0;
+    transition: translate 0.42s cubic-bezier(0.3, 1.15, 0.4, 1);
   }
-  .launcher p {
-    text-align: center;
-    color: var(--mut);
-    font-size: 13px;
+  .dock.tucked,
+  .desk:has(.screen.on .bar .back) .dock {
+    translate: -50% calc(100% + 40px);
   }
-  .launcher ul {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 26px 8px;
+  .dock-back {
+    border-radius: calc(var(--icon) * 0.44);
+    background: light-dark(rgba(245, 247, 250, 0.62), rgba(56, 58, 72, 0.6));
+    backdrop-filter: var(--frost);
+    box-shadow:
+      inset 0 0 0 0.5px light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2)),
+      inset 0 1px 0 light-dark(#fff, rgba(255, 255, 255, 0.2)),
+      0 0 0 0.5px rgba(0, 0, 0, 0.12),
+      0 14px 34px -10px rgba(0, 0, 0, 0.38);
   }
-  .launcher li {
+  .dock-back > span {
+    display: none;
+  }
+  .dock > ul {
+    gap: min(1.8vw, 12px);
+  }
+  .dock li {
+    width: var(--icon);
+    height: var(--icon);
     touch-action: manipulation;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  .launcher li.held {
-    z-index: 2;
-    scale: 1.12;
-  }
-  .launcher button {
-    display: grid;
-    justify-items: center;
-    gap: 7px;
+  .app {
+    left: 0;
     width: 100%;
-    font-size: 13px;
-    font-weight: 500;
-    position: relative;
+    height: 100%;
+    transform: none;
+    will-change: auto;
+    transition: transform 0.2s var(--pop-in);
   }
-  .launcher .badge {
-    right: 4px;
+  .app .icon {
+    width: 100%;
+    height: 100%;
+  }
+  .app:active {
+    transform: scale(0.88);
+  }
+  .app .badge {
+    top: -6px;
+    right: -6px;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+    font-size: 12px;
+    line-height: 21px;
+  }
+  .app::after {
+    bottom: -6px;
+    width: 4px;
+    height: 4px;
+    left: calc(50% - 2px);
+  }
+  .tip {
+    display: none;
+  }
+  /* The end of everything can still be scrolled out from under it. */
+  .screen .body::after {
+    content: '';
+    display: block;
+    height: 104px;
   }
   input,
   textarea,
@@ -298,9 +300,6 @@
   .sidebar-on .corner {
     display: inline-flex;
   }
-  .corner .ib {
-    display: none;
-  }
   .corner-b {
     display: none;
   }
@@ -379,7 +378,7 @@
     display: none;
   }
   .toast {
-    bottom: 92px;
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
   }
   .find.in {
     width: auto;
@@ -392,5 +391,24 @@
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* On a phone an app's own controls get a row of their own, under its name and what is always there. */
+@media (max-width: 620px) {
+  .bar:has(> .seg):not(:has(> .back)) {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    row-gap: 4px;
+  }
+  .bar:has(> .seg)::after {
+    content: '';
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .bar:has(> .seg) > .grow ~ :not(.corner) {
+    order: 2;
   }
 }
