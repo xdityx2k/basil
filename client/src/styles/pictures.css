@@ -31,14 +31,6 @@
   padding: 8px;
   text-align: center;
 }
-.shots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
-  gap: 30px 24px;
-}
-.page > section > .shots {
-  margin-top: 16px;
-}
 .shot {
   display: grid;
   gap: 12px;
@@ -75,21 +67,4 @@
 }
 .shot .pic.tall::after {
   display: none;
-}
-.shots.strip {
-  grid-template-columns: none;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 20px;
-}
-.shots.strip .pic {
-  aspect-ratio: auto;
-  height: clamp(180px, 27vh, 280px);
-}
-.shots.strip .pic.tall img {
-  width: 210px;
-  height: 460px;
-}
-.shots.small {
-  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
 }

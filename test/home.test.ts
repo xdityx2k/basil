@@ -27,7 +27,7 @@ test('a widget that is moved gets its cell, and the others make room', () => {
   const start = place(firstWidgets(6), 6);
   const next = putAt(start, 'date', { x: 2, y: 0 }, 6);
   assert.deepEqual(at(next, 'date'), [2, 0]);
-  assert.deepEqual(at(next, 'sprint'), at(start, 'sprint'));
+  assert.deepEqual(at(next, 'projects'), at(start, 'projects'));
   assert.equal(next.length, start.length);
   noOverlap(next, 6);
   noOverlap(putAt(start, 'pet', { x: 40, y: -3 }, 6), 6);

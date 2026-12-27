@@ -14,15 +14,14 @@ import {
 import { memo, useState } from 'react';
 import { STAGES, stageOf, type StageId, type Ticket } from '../../../shared/model.ts';
 import { useLevel } from '../data/store.ts';
-import { coverOf, isWaiting, moveTicket, useGoing, useProject, useRounds } from '../data/work.ts';
+import { coverOf, isWaiting, moveTicket, useProject, useRounds } from '../data/work.ts';
 import { compose, go, toast } from '../nav.ts';
-import { Avatar, Cycles, cx, HealthMark, IconButton, Picture, ProjectMark, Ring, Tags, TeamName } from '../parts/basics.tsx';
-import { Icon } from '../parts/icons.tsx';
-import { Due, PickedUpWord } from '../parts/PickedUp.tsx';
+import { Avatar, cx, IconButton, Picture, ProjectMark, Ring } from '../parts/basics.tsx';
+import { Due } from '../parts/Due.tsx';
 
 type Stage = (typeof STAGES)[number] & { tickets: Ticket[] };
-/** `sprint` is where a ticket made from a column goes. */
-export function TicketBoard({ stages, sprint }: { stages: Stage[]; sprint: string }) {
+/** `project` is where a ticket made from a column goes. */
+export function TicketBoard({ stages, project }: { stages: Stage[]; project: string }) {
   const [held, setHeld] = useState<Ticket>();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -47,7 +46,7 @@ export function TicketBoard({ stages, sprint }: { stages: Stage[]; sprint: strin
     >
       <div className="board">
         {stages.map((s) => (
-          <Column key={s.id} stage={s} sprint={sprint} />
+          <Column key={s.id} stage={s} project={project} />
         ))}
       </div>
       <DragOverlay dropAnimation={{ duration: 200, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' }}>
@@ -60,7 +59,7 @@ export function TicketBoard({ stages, sprint }: { stages: Stage[]; sprint: strin
     </DndContext>
   );
 }
-function Column({ stage: s, sprint }: { stage: Stage; sprint: string }) {
+function Column({ stage: s, project }: { stage: Stage; project: string }) {
   const { setNodeRef, isOver } = useDroppable({ id: s.id });
   const isDesigner = useLevel('tickets') === 2;
   return (
@@ -75,7 +74,7 @@ function Column({ stage: s, sprint }: { stage: Stage; sprint: string }) {
             icon="plus"
             size={16}
             label={`New ticket in ${s.name}`}
-            onClick={() => compose({ kind: 'ticket', stage: s.id, sprint })}
+            onClick={() => compose({ kind: 'ticket', stage: s.id, project })}
           />
         )}
       </header>
@@ -102,43 +101,23 @@ const Card = memo(function Card({ ticket: t, fixed }: { ticket: Ticket; fixed: b
   );
 });
 function CardFace({ ticket: t }: { ticket: Ticket }) {
-  const rounds = useRounds(t.id);
+  const cover = coverOf(useRounds(t.id));
   const project = useProject(t.project);
-  const going = useGoing()(t);
-  const cover = coverOf(rounds);
-  const fromOutside = t.from && t.from !== 'design';
-  const open = t.stage !== 'done';
   return (
     <>
-      <span className="top">
-        {project && <ProjectMark project={project} />}
-        <span className="one grow">{project?.name ?? t.no}</span>
-        {t.tom && (
-          <span title={t.tom === 'TOM' ? 'Marked for Tomato' : `In Tomato as ${t.tom}`}>
-            <Icon name="tomato" size={18} />
-          </span>
-        )}
-      </span>
-      <b>{t.title}</b>
       {cover && <Picture round={cover} phone={t.phone} />}
-      {(rounds.length > 0 || (open && (going || t.due))) && (
-        <span className="state">
-          <Cycles rounds={rounds} />
-          {open && going && <HealthMark health={going.health} />}
-          <Due ticket={t} />
-        </span>
-      )}
-      {(fromOutside || !!t.tags?.length) && (
-        <span className="ask">
-          {fromOutside && <TeamName id={t.from} />}
-          <Tags ids={t.tags} />
-        </span>
-      )}
+      <b>{t.title}</b>
       <span className="foot">
-        <Avatar who={isWaiting(t) ? '' : t.who} size={22} />
-        <PickedUpWord ticket={t} />
-        <span className="grow" />
-        {project && <span className="mut nw">{t.no}</span>}
+        {project ? (
+          <>
+            <ProjectMark project={project} />
+            <span className="mut one grow">{!isWaiting(t) && project.name}</span>
+          </>
+        ) : (
+          <span className="mut grow">{t.no}</span>
+        )}
+        <Due ticket={t} />
+        {isWaiting(t) ? <span className="np">Not picked up</span> : <Avatar who={t.who} size={22} />}
       </span>
     </>
   );

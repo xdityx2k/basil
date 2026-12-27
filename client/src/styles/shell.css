@@ -16,12 +16,47 @@
   background: light-dark(#8fa6f2, #1b1a4a) var(--wall) center/cover no-repeat;
 }
 
-/* search, new and you, at the end of every top strip on a phone */
+/* Where the open app is. Closed, it waits just behind the home screen, already drawn. */
+.space {
+  container: space / inline-size;
+  position: absolute;
+  inset: 12px 12px 88px;
+  border-radius: 20px;
+  overflow: clip;
+  background: var(--bg);
+  box-shadow:
+    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.16)),
+    0 18px 50px -20px rgba(10, 14, 50, 0.45);
+  will-change: transform, opacity;
+  transition:
+    transform 0.32s var(--spring),
+    opacity 0.14s;
+}
+.homescreen {
+  transition:
+    transform 0.32s var(--ease),
+    opacity 0.16s;
+}
+.at-home .space {
+  opacity: 0;
+  transform: scale(0.95) translateY(14px);
+  pointer-events: none;
+}
+.dock-on:not(.at-home) .homescreen {
+  opacity: 0;
+  transform: scale(0.98);
+  pointer-events: none;
+}
+
+/* search, new and you, at the end of every bar */
 .corner {
-  display: none;
+  display: inline-flex;
   align-items: center;
   gap: 2px;
   flex: none;
+}
+.sidebar-on .corner {
+  display: none;
 }
 .me {
   display: block;
@@ -53,13 +88,6 @@
   margin-top: 12px;
 }
 
-.pages {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  min-height: 0;
-}
 /* Something that stays built and drawn behind what covers it, so showing it again is immediate. */
 .screen {
   position: absolute;
@@ -112,29 +140,24 @@
   scrollbar-color: var(--fill2) transparent;
 }
 .page {
-  max-width: 1080px;
+  max-width: 1000px;
   margin: 0 auto;
   padding: 18px 40px 72px;
 }
 .page.tk {
-  max-width: 1160px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 0 56px;
-  align-items: start;
+  max-width: 800px;
 }
 .page.wide {
   max-width: 1240px;
 }
 /* Anything you can press answers the press itself. */
-:is(.card, .shot, .post-pic, .revise, .wallcard > button, .sprintcard):active {
+:is(.card, .shot, .post-pic, .wallcard > button):active {
   transform: scale(0.985);
 }
 button,
 .card {
   touch-action: manipulation;
 }
-.tk-main > section + section,
 .page > section + section {
   margin-top: 44px;
 }

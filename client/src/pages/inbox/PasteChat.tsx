@@ -3,12 +3,12 @@ import { useState } from 'react';
 import type { Message } from '../../../../shared/model.ts';
 import { get, put, useBasil } from '../../data/store.ts';
 import { now } from '../../data/time.ts';
+import { titleOf } from '../../data/todo.ts';
 import { newId, parseChat } from '../../data/work.ts';
 import { toast } from '../../nav.ts';
 import { plural, Switch } from '../../parts/basics.tsx';
 import { Icon } from '../../parts/icons.tsx';
 import { Sheet } from '../../parts/overlay.tsx';
-import { titleOf } from './Outside.tsx';
 
 type Draft = Pick<Message, 'who' | 'time' | 'text' | 'suggest' | 'tags'>;
 /** Claude picks out the messages that ask for something and names them. */

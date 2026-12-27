@@ -1,0 +1,88 @@
+/* projects, and who has what */
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+fieldset:disabled .chip {
+  pointer-events: none;
+}
+.projects > li + li {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.projects button {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: calc(100% + 28px);
+  min-height: 70px;
+  margin: 0 -14px;
+  padding: 8px 14px;
+  border-radius: 14px;
+}
+.projects button:hover {
+  background: var(--hover);
+}
+.projects .pm {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+}
+.projects b,
+.projects b + .mut {
+  display: block;
+}
+.projects b {
+  font-size: 16px;
+  letter-spacing: -0.015em;
+}
+.projects .going {
+  width: 84px;
+}
+.projects .by {
+  width: 54px;
+  font-size: 13px;
+}
+.projects .avs {
+  width: 72px;
+  justify-content: end;
+}
+.batch {
+  margin-top: 34px;
+}
+.batch > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+.batch .line {
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+}
+.batch .empty {
+  padding: 10px 0;
+}
+.page.team {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 34px 48px;
+  align-items: start;
+}
+.page.team > section {
+  margin: 0;
+}
+.team header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 6px;
+}
+.team .line {
+  height: 40px;
+  width: calc(100% + 20px);
+  margin: 0 -10px;
+}
+.team .none-yet {
+  padding: 8px 0;
+}

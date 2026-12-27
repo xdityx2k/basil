@@ -1,8 +1,8 @@
 // The player: Spotify when it is connected, and sounds to focus with either way.
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { friendly, useBasil, type Spotify, type Track } from '../../../data/store.ts';
-import { cx, IconButton, Segments } from '../../../parts/basics.tsx';
+import { cx, IconButton } from '../../../parts/basics.tsx';
 import { Symbol } from '../../../parts/icons.tsx';
 import type { BodyProps } from '../kinds.tsx';
 import { playSound, SOUNDS, type SoundId } from '../sounds.ts';
@@ -14,88 +14,110 @@ const play = (id: SoundId, on = true) => {
   playSound(on ? id : null);
 };
 
-const SOURCES = [
-  { id: 'spotify', name: 'Spotify' },
-  { id: 'focus', name: 'Focus' },
-] as const;
-type Source = (typeof SOURCES)[number]['id'];
-
 export function MusicWidget({ on, size }: BodyProps) {
   const spotify = useBasil((s) => s.backend.spotify);
-  const [source, setSource] = useState<Source>('focus');
-  return (
-    <div className={cx('player', size)}>
-      <Segments label="Play from" value={source} options={SOURCES} onChange={setSource} />
-      {source === 'focus' ? <Focus size={size} /> : spotify ? <SpotifyPlayer spotify={spotify} on={on} size={size} /> : <NoSpotify />}
-    </div>
+  const [fromSpotify, setFromSpotify] = useState(false);
+  const other = (
+    <button type="button" className="source" onClick={() => setFromSpotify(!fromSpotify)}>
+      {fromSpotify ? 'Focus sounds' : 'Spotify'}
+    </button>
   );
+  if (!fromSpotify) return <Focus size={size} other={other} />;
+  return spotify ? <SpotifyPlayer spotify={spotify} on={on} size={size} other={other} /> : <NoSpotify other={other} />;
 }
 
-const Bars = ({ on }: { on: boolean }) => (
-  <span className={cx('bars', on && 'on')} aria-hidden="true">
-    <i />
-    <i />
-    <i />
-    <i />
-  </span>
+interface FaceProps {
+  size: BodyProps['size'];
+  /** What the colours come from: a sound, or the cover of an album. */
+  look: string;
+  cover?: string;
+  name: string;
+  by: string;
+  playing: boolean;
+  /** Switches to the other place music comes from. */
+  other: ReactNode;
+  controls: ReactNode;
+  children?: ReactNode;
+}
+const Face = ({ size, look, cover, name, by, playing, other, controls, children }: FaceProps) => (
+  <div className={cx('player', size, look)}>
+    {cover && <img className="wash" src={cover} alt="" />}
+    <span className="cover">
+      {cover ? (
+        <img src={cover} alt="" />
+      ) : (
+        <span className={cx('bars', playing && 'on')} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+    </span>
+    <div className="playing">
+      {other}
+      <b className="one">{name}</b>
+      <span className="one">{by}</span>
+      <div className="controls">{controls}</div>
+    </div>
+    {size === 'l' && children}
+  </div>
 );
-function Focus({ size }: { size: BodyProps['size'] }) {
+interface ControlsProps {
+  on: boolean;
+  onPlay: () => void;
+  onBack: () => void;
+  onNext: () => void;
+}
+const Controls = ({ on, onPlay, onBack, onNext }: ControlsProps) => (
+  <>
+    <IconButton icon="skip" className="spin" size={20} label="Previous" onClick={onBack} />
+    <button type="button" className="play" aria-label={on ? 'Pause' : 'Play'} onClick={onPlay}>
+      <Symbol name={on ? 'pause' : 'play'} size={19} weight={on ? 3.4 : 1.5} />
+    </button>
+    <IconButton icon="skip" size={20} label="Next" onClick={onNext} />
+  </>
+);
+
+function Focus({ size, other }: { size: BodyProps['size']; other: ReactNode }) {
   const { id, on } = useSound();
   const i = SOUNDS.findIndex((s) => s.id === id);
   const sound = SOUNDS[i]!;
   const step = (n: number) => play(SOUNDS[(i + n + SOUNDS.length) % SOUNDS.length]!.id);
   return (
-    <>
-      <div className="playing">
-        <span className={`cover ${id}`}>
-          <Bars on={on} />
-        </span>
-        <span className="grow">
-          <b className="one">{sound.name}</b>
-          <span className="mut one">{sound.about}</span>
-        </span>
-        {size === 'm' && <PlayButton on={on} onClick={() => play(id, !on)} />}
-      </div>
-      {size === 'l' && (
-        <>
-          <Controls on={on} onPlay={() => play(id, !on)} onBack={() => step(-1)} onNext={() => step(1)} />
-          <ul className="choices">
-            {SOUNDS.map((s) => (
-              <li key={s.id}>
-                <button type="button" className={cx(s.id === id && 'on')} aria-pressed={s.id === id && on} onClick={() => play(s.id)}>
-                  <i className={`cover ${s.id}`} />
-                  {s.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
+    <Face
+      size={size}
+      look={id}
+      name={sound.name}
+      by={sound.about}
+      playing={on}
+      other={other}
+      controls={<Controls on={on} onPlay={() => play(id, !on)} onBack={() => step(-1)} onNext={() => step(1)} />}
+    >
+      <ul className="choices">
+        {SOUNDS.map((s) => (
+          <li key={s.id}>
+            <button type="button" aria-pressed={s.id === id} onClick={() => play(s.id)}>
+              {s.name}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Face>
   );
 }
-const PlayButton = ({ on, onClick }: { on: boolean; onClick: () => void }) => (
-  <button type="button" className="play" aria-label={on ? 'Pause' : 'Play'} onClick={onClick}>
-    <Symbol name={on ? 'pause' : 'play'} size={20} weight={on ? 3 : 1.5} />
-  </button>
-);
-const Controls = ({ on, onPlay, onBack, onNext }: { on: boolean; onPlay: () => void; onBack: () => void; onNext: () => void }) => (
-  <div className="controls">
-    <IconButton icon="skip" className="spin" size={22} label="Previous" onClick={onBack} />
-    <PlayButton on={on} onClick={onPlay} />
-    <IconButton icon="skip" size={22} label="Next" onClick={onNext} />
-  </div>
-);
 
-const NoSpotify = () => (
-  <div className="w-ask">
-    <p>Spotify isn’t set up here yet.</p>
-    <span className="mut">Your engineers can switch it on with a Spotify app id. Focus sounds work without it.</span>
+const NoSpotify = ({ other }: { other: ReactNode }) => (
+  <div className="player spotify ask">
+    {other}
+    <b>Spotify isn’t set up here yet</b>
+    <span>Your engineers can switch it on with a Spotify app id.</span>
   </div>
 );
 
 const EVERY = 15_000;
-function SpotifyPlayer({ spotify, on, size }: { spotify: Spotify; on: boolean; size: BodyProps['size'] }) {
+function SpotifyPlayer({ spotify, on, size, other }: { spotify: Spotify; on: boolean; size: BodyProps['size']; other: ReactNode }) {
   /** undefined: not asked yet. null: nothing is playing. */
   const [track, setTrack] = useState<Track | null>();
   const [found, setFound] = useState<Track[]>();
@@ -122,9 +144,10 @@ function SpotifyPlayer({ spotify, on, size }: { spotify: Spotify; on: boolean; s
 
   if (signIn)
     return (
-      <div className="w-ask">
-        <p>Play your own music here.</p>
-        <a className="btn pri" href={signIn}>
+      <div className="player spotify ask">
+        {other}
+        <b>Play your own music here</b>
+        <a className="btn" href={signIn}>
           Connect Spotify
         </a>
       </div>
@@ -152,55 +175,59 @@ function SpotifyPlayer({ spotify, on, size }: { spotify: Spotify; on: boolean; s
     );
   };
   return (
-    <>
-      <div className="playing">
-        <span className="cover spotify">{track?.cover ? <img src={track.cover} alt="" /> : <Bars on={!!track?.playing} />}</span>
-        <span className="grow">
-          <b className="one">{track?.name ?? (track === null ? 'Nothing playing' : 'Asking Spotify')}</b>
-          <span className="mut one">{track?.by || (track === null ? 'Start something in Spotify' : '')}</span>
-        </span>
-        {steer && size === 'm' && track ? (
-          <PlayButton on={!!track.playing} onClick={() => run(steer(track.playing ? 'pause' : 'play'))} />
+    <Face
+      size={size}
+      look="spotify"
+      cover={track?.cover}
+      name={track?.name ?? (track === null ? 'Nothing playing' : 'Asking Spotify')}
+      by={track?.by || says || (track === null ? 'Start something in Spotify' : '')}
+      playing={!!track?.playing}
+      other={other}
+      controls={
+        steer ? (
+          <Controls
+            on={!!track?.playing}
+            onPlay={() => run(steer(track?.playing ? 'pause' : 'play'))}
+            onBack={() => run(steer('previous'))}
+            onNext={() => run(steer('next'))}
+          />
         ) : (
-          !steer && <IconButton icon="refresh" label="Ask Spotify again" onClick={() => setAgain((n) => n + 1)} />
-        )}
-      </div>
-      {steer && size === 'l' && (
-        <Controls
-          on={!!track?.playing}
-          onPlay={() => run(steer(track?.playing ? 'pause' : 'play'))}
-          onBack={() => run(steer('previous'))}
-          onNext={() => run(steer('next'))}
-        />
-      )}
-      {size === 'l' && (
-        <form className="find in" onSubmit={search}>
-          <Symbol name="search" size={16} />
-          <input name="words" placeholder="Find a song or a mood" aria-label="Search Spotify" enterKeyHint="search" autoComplete="off" />
-        </form>
-      )}
-      {says && (
-        <small className="mut" role="status">
-          {says}
-        </small>
-      )}
-      {size === 'l' && (
-        <ul className="lines found">
-          {found?.map((t) => (
-            <li key={t.uri}>
-              <TrackLink track={t} onPlay={steer && (() => start(t))} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+          <>
+            <IconButton icon="refresh" label="Ask Spotify again" onClick={() => setAgain((n) => n + 1)} />
+            <a
+              className="ib"
+              href={track?.url ?? 'https://open.spotify.com'}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open Spotify"
+              title="Open Spotify"
+            >
+              <Symbol name="out" />
+            </a>
+          </>
+        )
+      }
+    >
+      <form className="find" onSubmit={search}>
+        <Symbol name="search" size={16} />
+        <input name="words" placeholder="Find a song or a mood" aria-label="Search Spotify" enterKeyHint="search" autoComplete="off" />
+      </form>
+      {says && <small role="status">{says}</small>}
+      <ul className="found">
+        {found?.map((t) => (
+          <li key={t.uri}>
+            <TrackLink track={t} onPlay={steer && (() => start(t))} />
+          </li>
+        ))}
+      </ul>
+    </Face>
   );
 }
 function TrackLink({ track: t, onPlay }: { track: Track; onPlay?: () => void }) {
   const inside = (
     <>
       <span className="one grow">{t.name}</span>
-      <span className="mut one">{t.by}</span>
+      <span className="one">{t.by}</span>
       <Symbol name={onPlay ? 'play' : 'out'} size={14} />
     </>
   );

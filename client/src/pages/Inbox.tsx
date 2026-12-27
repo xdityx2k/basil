@@ -1,161 +1,92 @@
-// The inbox: people, WhatsApp, Figma, Tomato and agents, in one list that you read, answer and clear.
-import { useEffect, useState, type KeyboardEvent } from 'react';
-import type { Who } from '../../../shared/model.ts';
-import { read, useThreads, type Thread } from '../data/inbox.ts';
-import { useWindowed } from '../data/look.ts';
+// The inbox: what needs you, as one list to work through, and next to it the task you picked with a place to answer.
+import { useEffect, useState } from 'react';
 import { usePerson } from '../data/people.ts';
 import { useBasil, useLevel } from '../data/store.ts';
-import { stamp } from '../data/time.ts';
-import { go, press, useRoute, write } from '../nav.ts';
-import { Avatar, cx, IconButton } from '../parts/basics.tsx';
-import { Icon, Symbol, type SymbolName } from '../parts/icons.tsx';
-import { Menu, MenuItem } from '../parts/overlay.tsx';
-import { useFront } from '../windows.ts';
+import { ago } from '../data/time.ts';
+import { see, useTodos, type Todo } from '../data/todo.ts';
+import { addTask } from '../data/work.ts';
+import { compose, go, press, useRoute } from '../nav.ts';
+import { AddLine, Avatar, Check, Corner, cx, Segments } from '../parts/basics.tsx';
+import { Icon, Symbol } from '../parts/icons.tsx';
+import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
+import { useWide } from '../parts/wide.ts';
+import { useOpenApp } from '../where.ts';
 import { Conversation } from './inbox/Conversation.tsx';
 import { Outside } from './inbox/Outside.tsx';
 import { PasteChat } from './inbox/PasteChat.tsx';
-import { putAway } from './inbox/ThreadBar.tsx';
+import { MyTask } from './inbox/MyTask.tsx';
+import { finishAndSay } from './inbox/TodoBar.tsx';
+import { TicketPage } from './Ticket.tsx';
 
 const ICONS: Record<string, string> = { WhatsApp: 'whatsapp', Figma: 'figma', Tomato: 'tomato', Agent: 'agents' };
+const LISTS = [
+  { id: 'todo', name: 'To do' },
+  { id: 'done', name: 'Done' },
+] as const;
 
-interface Folder {
-  id: string;
-  name: string;
-  symbol: SymbolName;
-  holds: (t: Thread, me: Who) => boolean;
-  empty: string;
-}
-const FOLDERS: Folder[] = [
-  { id: 'inbox', name: 'Inbox', symbol: 'inbox', holds: (t) => !t.archived, empty: 'You’re all caught up.' },
-  { id: 'starred', name: 'Starred', symbol: 'star', holds: (t) => t.star, empty: 'Star something to find it here.' },
-  {
-    id: 'sent',
-    name: 'Sent',
-    symbol: 'send',
-    holds: (t, me) => t.letters.some((l) => l.who === me),
-    empty: 'You haven’t written to anyone yet.',
-  },
-  { id: 'archive', name: 'Archive', symbol: 'archive', holds: (t) => t.archived, empty: 'Nothing is archived yet.' },
-];
-/** Places in the inbox: a folder, everything from one service, or everything with one person. */
-type Place = { folder: Folder } | { src: string } | { who: Who };
-const INBOX: Place = { folder: FOLDERS[0]! };
-const isIn = (t: Thread, place: Place, me: Who) => {
-  if ('folder' in place) return place.folder.holds(t, me);
-  if ('src' in place) return t.message?.src === place.src && !t.archived;
-  return !!t.letters.length && t.people.includes(place.who);
-};
+const back = () => go('inbox');
 
-export function Inbox() {
+export default function Inbox() {
   const id = useRoute().rest;
-  const threads = useThreads();
-  const me = useBasil((s) => s.me);
-  const person = usePerson();
-  const windowed = useWindowed();
-  const isFront = useFront() === 'inbox';
-  const [place, setPlace] = useState(INBOX);
-  const [query, setQuery] = useState('');
-  const [onlyUnread, setOnlyUnread] = useState(false);
+  const todos = useTodos();
+  const onScreen = useOpenApp() === 'inbox';
+  const wide = useWide();
+  const [list, setList] = useState<(typeof LISTS)[number]['id']>('todo');
   const [pasting, setPasting] = useState(false);
   const mayPaste = useLevel('inbox') === 2;
-  const opened = threads.find((t) => t.id === id);
+  const listed = todos.filter((t) => t.done === (list === 'done'));
+  const picked = todos.find((t) => t.id === id);
+  // With room for both, there is always something to read.
+  const shown = picked ?? (wide ? listed[0] : undefined);
   useEffect(() => {
-    if (opened && isFront) read(opened);
-  }, [opened, isFront]);
-
-  const q = query.trim().toLowerCase();
-  const has = (t: Thread) =>
-    [t.subject, t.message?.text, ...t.letters.map((l) => l.text), ...t.people.map((p) => person(p).name)]
-      .join(' ')
-      .toLowerCase()
-      .includes(q);
-  // Searching looks everywhere, the archive too. What you are reading stays in the list after it is no longer unread.
-  const listed = threads.filter((t) => (q ? has(t) : isIn(t, place, me)) && (!onlyUnread || t.unread || t === opened));
-  const name = 'folder' in place ? place.folder.name : 'src' in place ? place.src : person(place.who).name;
-  const pick = (next: Place) => {
-    setPlace(next);
-    setQuery('');
-    go('inbox');
-  };
-  const places = <Places threads={threads} place={place} onPick={pick} />;
-
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.metaKey || e.ctrlKey || /^(INPUT|TEXTAREA)$/.test((e.target as HTMLElement).tagName)) return;
-    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    const at = listed.findIndex((t) => t === opened);
-    if (step) {
-      e.preventDefault();
-      const next = listed[Math.min(listed.length - 1, Math.max(0, at + step))];
-      if (next) go(`inbox/${next.id}`);
-    } else if (e.key === 'e' && opened && !opened.message?.made) {
-      putAway(opened);
-      const next = listed[at + 1] ?? listed[at - 1];
-      go(next ? `inbox/${next.id}` : 'inbox');
-    }
-  };
+    if (picked && onScreen) see(picked);
+  }, [picked, onScreen]);
   return (
-    <div className={cx('split mail', windowed && 'has-side', opened && 'open')} onKeyDown={onKeyDown}>
-      {windowed && (
-        <nav className="side source" aria-label="Inbox folders">
-          <header className="bar" />
-          <div className="scr">{places}</div>
-        </nav>
-      )}
-      <section className="side threads" aria-label={name}>
+    <div className={cx('split', 'inbox', picked && 'open')}>
+      <section className="side" aria-label="Inbox">
         <header className="bar">
-          {windowed ? (
-            <h1>{name}</h1>
-          ) : (
-            <Menu className="title-menu" button={<h1>{name}</h1>}>
-              {() => places}
-            </Menu>
-          )}
+          <h1>Inbox</h1>
           <span className="grow" />
-          <IconButton
-            icon="filter"
-            label={onlyUnread ? 'Show everything' : 'Show only unread'}
-            aria-pressed={onlyUnread}
-            className={cx(onlyUnread && 'lit')}
-            onClick={() => setOnlyUnread(!onlyUnread)}
-          />
-          {mayPaste && <IconButton icon="chat" label="Paste from WhatsApp" onClick={() => setPasting(true)} />}
-          <IconButton icon="edit" label="New message" onClick={() => write('who' in place ? { to: [place.who] } : {})} />
+          <Segments label="Show" value={list} options={LISTS} onChange={setList} />
+          <Menu className="ib" label="More" end button={<Dots />}>
+            {(close) => (
+              <ul>
+                <MenuItem onClick={() => (close(), compose({ kind: 'task' }))}>
+                  <Symbol name="send" size={16} />
+                  Send a task to someone
+                </MenuItem>
+                {mayPaste && (
+                  <MenuItem onClick={() => (close(), setPasting(true))}>
+                    <Symbol name="chat" size={16} />
+                    Paste from WhatsApp
+                  </MenuItem>
+                )}
+              </ul>
+            )}
+          </Menu>
+          {!wide && <Corner />}
         </header>
-        <label className="find">
-          <Symbol name="search" size={16} />
-          <input
-            type="search"
-            aria-label="Search the inbox"
-            placeholder="Search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        {list === 'todo' && <AddLine placeholder="Add a task" onAdd={(text) => addTask(text)} />}
         <ul className="scr">
           {listed.map((t) => (
-            <Row key={t.id} thread={t} on={t === opened} />
+            <Row key={t.id} todo={t} on={t === shown} />
           ))}
-          {!listed.length && (
-            <li className="empty pad">
-              {q ? 'Nothing found.' : onlyUnread ? 'Nothing unread.' : 'folder' in place ? place.folder.empty : 'Nothing here yet.'}
-            </li>
-          )}
+          {!listed.length && <li className="empty pad">{list === 'todo' ? 'You’re all caught up.' : 'Nothing done yet.'}</li>}
         </ul>
       </section>
       <div className="pane">
-        {opened ? (
-          opened.message ? (
-            <Outside key={opened.id} thread={opened} />
+        {shown?.kind === 'ticket' && <TicketPage key={shown.id} ticket={shown.ticket} onBack={back} />}
+        {shown?.kind === 'task' && <MyTask key={shown.id} todo={shown} task={shown.task} />}
+        {shown?.kind === 'thread' &&
+          (shown.thread.message ? (
+            <Outside key={shown.id} todo={shown} thread={shown.thread} />
           ) : (
-            <Conversation key={opened.id} thread={opened} />
-          )
-        ) : (
+            <Conversation key={shown.id} todo={shown} thread={shown.thread} />
+          ))}
+        {!shown && (
           <div className="pane mid">
             <Icon name="inbox" size={72} />
-            <p className="mut">Pick something to read, or write to someone.</p>
-            <button type="button" className="btn pri" onClick={() => write()}>
-              New message
-            </button>
+            <p className="mut">Nothing is waiting for you.</p>
           </div>
         )}
       </div>
@@ -164,80 +95,26 @@ export function Inbox() {
   );
 }
 
-function Places({ threads, place, onPick }: { threads: Thread[]; place: Place; onPick: (p: Place) => void }) {
+function Row({ todo: t, on }: { todo: Todo; on: boolean }) {
   const me = useBasil((s) => s.me);
   const person = usePerson();
-  const people = useBasil((s) => s.people).filter((p) => !p.off && p.id !== me);
-  const sources = Object.keys(ICONS).filter((src) => threads.some((t) => t.message?.src === src));
-  const count = (p: Place) => threads.filter((t) => t.unread && isIn(t, p, me)).length || '';
+  const src = t.kind === 'thread' ? t.thread.message?.src : '';
+  const from = t.who && t.who !== me ? person(t.who).first : '';
+  const last = t.kind === 'thread' && t.thread.who === me ? 'You' : from;
+  const says = [last, t.says].filter(Boolean).join(': ') || (t.kind === 'ticket' ? t.ticket.no : 'Only you see this');
   return (
-    <>
-      <ul>
-        {FOLDERS.map((folder) => (
-          <MenuItem key={folder.id} on={'folder' in place && place.folder === folder} onClick={() => onPick({ folder })}>
-            <Symbol name={folder.symbol} size={16} />
-            {folder.name}
-            {folder.id === 'inbox' && <span className="mut when">{count({ folder })}</span>}
-          </MenuItem>
-        ))}
-      </ul>
-      {people.length > 0 && <h3>People</h3>}
-      <ul>
-        {people.map(({ id }) => (
-          <MenuItem key={id} on={'who' in place && place.who === id} onClick={() => onPick({ who: id })}>
-            <Avatar who={id} size={20} />
-            <span className="one">{person(id).name}</span>
-            <span className="mut when">{count({ who: id })}</span>
-          </MenuItem>
-        ))}
-      </ul>
-      {sources.length > 0 && <h3>From outside</h3>}
-      <ul>
-        {sources.map((src) => (
-          <MenuItem key={src} on={'src' in place && place.src === src} onClick={() => onPick({ src })}>
-            <Icon name={ICONS[src]!} size={20} />
-            {src === 'Agent' ? 'Agents' : src}
-            <span className="mut when">{count({ src })}</span>
-          </MenuItem>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function Row({ thread: t, on }: { thread: Thread; on: boolean }) {
-  const me = useBasil((s) => s.me);
-  const person = usePerson();
-  const names = t.people.length === 1 ? person(t.people[0]!).name : t.people.map((p) => person(p).first).join(', ');
-  const said = t.text || 'Shared something';
-  const from = t.who === me ? 'You: ' : t.people.length > 1 ? `${person(t.who).first}: ` : '';
-  return (
-    <li className={cx('mailrow', t.unread && 'unread')}>
-      <button type="button" className={cx('msg', on && 'on')} aria-current={on} {...press(() => go(`inbox/${t.id}`))}>
-        <span className="from">
-          <Avatar who={t.people.find((p) => p === t.who) ?? t.people[0]!} size={34} />
-          {t.message ? (
-            <Icon name={ICONS[t.message.src] ?? 'inbox'} size={18} />
-          ) : (
-            t.people.length > 1 && <span className="more-n">{t.people.length}</span>
-          )}
-        </span>
+    <li className={cx('todo', t.unread && 'unread', on && 'on')}>
+      <Check on={t.done} label={t.title} onClick={() => finishAndSay(t)} />
+      <button type="button" aria-current={on} {...press(() => go(`inbox/${t.id}`))}>
         <span className="grow">
-          <span className="row">
-            <b className="grow one">{names}</b>
-            {t.star && <Symbol name="star" size={13} />}
-            <time className="mut nw">{stamp(t.time)}</time>
-          </span>
-          {t.subject && <span className="one subj">{t.subject}</span>}
-          <span className="mut two-l">
-            {from}
-            {said}
-          </span>
+          <b className="one">{t.title}</b>
+          <span className="mut one">{says}</span>
+        </span>
+        <span className="end">
+          <time className="mut">{t.at && ago(t.at)}</time>
+          {src ? <Icon name={ICONS[src] ?? 'inbox'} size={20} /> : from && <Avatar who={t.who} size={20} />}
         </span>
       </button>
-      {!t.message?.made && (
-        <IconButton icon="archive" size={16} label={t.archived ? 'Move to inbox' : 'Archive'} className="act" onClick={() => putAway(t)} />
-      )}
     </li>
   );
 }

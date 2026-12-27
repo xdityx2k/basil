@@ -51,7 +51,7 @@ function useResults(query: string): Row[] {
     TILES.filter((t) => has(t.name) && mayOpen(t.id)).map((t) => ({
       key: t.id,
       under: 'Go to',
-      mark: <Icon name={t.icon} size={24} />,
+      mark: <Icon name={t.id} size={24} />,
       name: t.name,
       run: () => go(t.id),
     })),
@@ -61,7 +61,7 @@ function useResults(query: string): Row[] {
     ticketRows,
     tasks
       .filter((t) => !t.done && has(t.text))
-      .map((t) => ({ key: t.id, under: 'My tasks', mark: symbol('todo'), name: t.text, run: () => go('today') })),
+      .map((t) => ({ key: t.id, under: 'My tasks', mark: symbol('todo'), name: t.text, run: () => go('inbox') })),
     [
       ...boards,
       ...[...mynotes, ...notes]

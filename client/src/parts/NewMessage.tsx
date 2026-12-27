@@ -4,7 +4,7 @@ import { send } from '../data/inbox.ts';
 import { usePerson } from '../data/people.ts';
 import { useBasil } from '../data/store.ts';
 import { closeOverlay, go, toast, type Outgoing } from '../nav.ts';
-import { here } from '../windows.ts';
+import { here } from '../where.ts';
 import { LinkCard } from './LinkCard.tsx';
 import { Sheet } from './overlay.tsx';
 import { ShareMenu } from './ShareMenu.tsx';

@@ -26,11 +26,6 @@
   min-height: 0;
   position: relative;
 }
-.over-r {
-  position: absolute;
-  top: 11px;
-  right: 14px;
-}
 .pane.mid {
   align-items: center;
   justify-content: center;
@@ -38,7 +33,6 @@
   padding: 30px;
   text-align: center;
 }
-.msg,
 .sn {
   width: 100%;
   border-radius: 12px;
@@ -46,23 +40,11 @@
   display: grid;
   gap: 1px;
 }
-.msg:hover,
 .sn:hover {
   background: var(--hover);
 }
 :is(.msg, .sn).on {
   background: light-dark(rgba(0, 0, 0, 0.07), rgba(255, 255, 255, 0.1));
-}
-.msg {
-  display: flex;
-  gap: 11px;
-  align-items: start;
-}
-.msg .row {
-  gap: 6px;
-}
-.msg .mut {
-  font-size: 13px;
 }
 .from {
   position: relative;

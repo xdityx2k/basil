@@ -1,91 +1,86 @@
-/* folders, the list, and what you are reading */
-.mail.has-side {
-  grid-template-columns: 196px 304px minmax(0, 1fr);
+/* what needs you, and next to it the one you picked */
+.split.inbox {
+  position: absolute;
+  inset: 0;
+  grid-template-columns: 340px minmax(0, 1fr);
 }
-.threads {
-  background: var(--bg);
+.inbox .side {
+  background: var(--side);
   box-shadow: inset -1px 0 0 var(--line);
 }
-.windowed .threads .bar {
-  padding-inline-start: 20px;
+.inbox .side .bar {
+  padding-inline: 20px 12px;
 }
-.threads .find {
-  margin: 0 12px 8px;
+.inbox .side .add {
+  flex: none;
+  margin: 0 12px 6px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: light-dark(#fff, rgba(255, 255, 255, 0.07));
+  box-shadow: inset 0 0 0 1px var(--line);
 }
-.threads .scr {
-  padding: 0 8px 16px;
-}
-.threads .lit {
-  color: var(--blue);
-}
-.mailrow {
+.todo {
   position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
 }
-.mailrow .msg {
-  padding: 10px 12px 11px 16px;
+.todo:hover {
+  background: var(--hover);
 }
-.mailrow .msg.on {
-  background: light-dark(#e3eefc, #24364e);
+.todo.on {
+  background: light-dark(#fff, rgba(255, 255, 255, 0.11));
+  box-shadow: 0 0 0 0.5px var(--line);
 }
-.mailrow .msg b {
-  font-weight: 500;
+.todo .check {
+  margin-inline-start: 8px;
 }
-.mailrow.unread .msg b {
+.todo > button:last-child {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+  min-height: 58px;
+  align-items: center;
+  padding: 8px 12px 8px 4px;
+}
+.todo b,
+.todo b + .mut {
+  display: block;
+}
+.todo b {
+  font-weight: 450;
+}
+.todo b + .mut {
+  font-size: 13px;
+}
+.todo.unread b {
   font-weight: 650;
 }
-.mailrow.unread::before {
+.todo.unread::before {
   content: '';
   position: absolute;
-  z-index: 1;
-  left: 5px;
-  top: 24px;
-  width: 7px;
-  height: 7px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--blue);
 }
-.mailrow time {
+.todo .end {
+  align-self: stretch;
+  display: grid;
+  justify-items: end;
+  align-content: space-between;
+  flex: none;
+}
+.todo time {
   font-size: 12px;
-  transition: opacity 0.1s;
 }
-.mailrow .act {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 28px;
-  height: 28px;
+.reply .tofield {
+  padding-bottom: 8px;
 }
-@media (hover: hover) {
-  .mailrow:hover time {
-    opacity: 0;
-  }
-}
-.mailrow .row .sym,
-.starred .sym {
-  color: light-dark(#e09b00, #ffc83d);
-  fill: currentColor;
-}
-.subj {
-  font-weight: 500;
-}
-.more-n {
-  position: absolute;
-  right: -5px;
-  bottom: -4px;
-  min-width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-  color: var(--ink);
-  background: var(--fill2);
-  box-shadow: 0 0 0 2px var(--bg);
-}
-
-.mail .pane.mid {
-  flex: 1;
+/* On a wide screen the list is always beside it. */
+.inbox .back {
+  display: none;
 }
 
 /* a conversation */
@@ -215,13 +210,6 @@
   font-size: 14px;
   color: var(--mut);
 }
-.post-send {
-  grid-column: 1 / -1;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
 
 /* picking a ticket or project to share */
 .menu .sharing {
@@ -285,9 +273,4 @@
 }
 .to-people .on {
   background: var(--fill);
-}
-@container win (max-width: 1100px) {
-  .mail.has-side {
-    grid-template-columns: 168px 264px minmax(0, 1fr);
-  }
 }

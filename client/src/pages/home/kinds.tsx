@@ -1,21 +1,10 @@
 // Every widget there is: what it shows, the app it belongs to, and the sizes it comes in.
-import { useMemo, type ComponentType } from 'react';
+import { lazy, useMemo, type ComponentType } from 'react';
 import type { Widget } from '../../../../shared/model.ts';
 import { useMayOpen } from '../../parts/tiles.tsx';
 import { MusicWidget } from './widgets/Music.tsx';
-import { PetWidget } from './widgets/Pet.tsx';
-import { TossWidget } from './widgets/Toss.tsx';
 import { WeatherWidget } from './widgets/Weather.tsx';
-import {
-  BoardWidget,
-  DateWidget,
-  InboxWidget,
-  MineWidget,
-  ProjectsWidget,
-  ReviewWidget,
-  SprintWidget,
-  TasksWidget,
-} from './widgets/Work.tsx';
+import { BoardWidget, DateWidget, ProjectsWidget, ReviewWidget, UpNextWidget } from './widgets/Work.tsx';
 
 export type WidgetSize = Widget['size'];
 export interface BodyProps {
@@ -35,25 +24,33 @@ export interface Kind {
 }
 export const SIZE_NAMES: Record<WidgetSize, string> = { s: 'Small', m: 'Wide', l: 'Large' };
 
+/* The two that play arrive after the rest of the home screen is there. */
+const PetWidget = lazy(() => import('./widgets/Pet.tsx'));
+const TossWidget = lazy(() => import('./widgets/Toss.tsx'));
+
 const KINDS: Record<string, Kind> = {
+  tasks: { name: 'Up next', about: 'What is in your inbox', icon: 'inbox', sizes: ['l', 'm'], app: 'inbox', Body: UpNextWidget },
+  music: { name: 'Music', about: 'Spotify, and sounds to focus', icon: 'music', sizes: ['m', 'l'], Body: MusicWidget },
+  weather: { name: 'Weather', about: 'Right now, where you are', icon: 'weather', sizes: ['s', 'm'], Body: WeatherWidget },
+  date: { name: 'Date', about: 'Today, and what is needed by then', icon: 'inbox', sizes: ['s'], Body: DateWidget },
   pet: { name: 'Pet', about: 'Lives on the work you finish', icon: 'pet', sizes: ['l'], Body: PetWidget },
   toss: { name: 'Paper toss', about: 'Flick it into the bin', icon: 'toss', sizes: ['l'], Body: TossWidget },
-  music: { name: 'Music', about: 'Spotify, and sounds to focus', icon: 'music', sizes: ['l', 'm'], Body: MusicWidget },
-  weather: { name: 'Weather', about: 'Right now, where you are', icon: 'weather', sizes: ['s', 'm'], Body: WeatherWidget },
-  date: { name: 'Date', about: 'Today, and what is needed by then', icon: 'today', sizes: ['s'], Body: DateWidget },
-  tasks: { name: 'My tasks', about: 'Your private list', icon: 'today', sizes: ['l', 'm'], app: 'today', Body: TasksWidget },
-  mine: { name: 'You’re working on', about: 'Tickets you picked up', icon: 'tickets', sizes: ['m', 'l'], app: 'tickets', Body: MineWidget },
   review: {
     name: 'In review',
-    about: 'Designs waiting for feedback',
+    about: 'Designs that wait for feedback',
     icon: 'tickets',
-    sizes: ['m', 'l'],
+    sizes: ['l', 'm'],
     app: 'tickets',
     Body: ReviewWidget,
   },
-  sprint: { name: 'Sprint', about: 'How far along it is', icon: 'overview', sizes: ['m', 's'], app: 'tickets', Body: SprintWidget },
-  projects: { name: 'Projects', about: 'How each one is going', icon: 'overview', sizes: ['m', 'l'], app: 'tickets', Body: ProjectsWidget },
-  inbox: { name: 'Inbox', about: 'New messages, and who they are from', icon: 'inbox', sizes: ['s', 'm'], app: 'inbox', Body: InboxWidget },
+  projects: {
+    name: 'Projects',
+    about: 'How far along each one is',
+    icon: 'projects',
+    sizes: ['l', 'm'],
+    app: 'projects',
+    Body: ProjectsWidget,
+  },
   board: { name: 'Board', about: 'The newest post-its', icon: 'notes', sizes: ['s', 'm'], app: 'notes', Body: BoardWidget },
 };
 /** The widgets this person may have. */

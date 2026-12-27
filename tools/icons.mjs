@@ -1,186 +1,175 @@
 // Draws Basil's icons and saves them to client/public/icons. Run it with: npm run icons
 //
-// Like the icons on a Mac: a softly lit tile and one plain object, seen from the front. Everything is an SVG path on a 512 grid,
-// and the browser only turns it into pictures.
+// Each one is a colourful tile with a few plain shapes stacked on it, the ones in front made of glass. The browser really blurs what
+// lies behind that glass, which is slow, so it happens once, here, and the app only ever shows finished pictures.
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const OUT = process.argv[2] ?? fileURLToPath(new URL('../client/public/icons', import.meta.url));
-const SAVED = 256;
+const SIZE = 512;
+const SAVED = 192;
 
-/* --- shapes --- */
+/* --- shapes, as SVG paths on a 512 grid --- */
 const round = (n) => +n.toFixed(1);
 const circle = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 const box = (x, y, w, h, r) =>
   `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${h - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${-(w - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${-r}v${-(h - 2 * r)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
-const around = (steps, at) => Array.from({ length: steps }, (_, i) => at((i / steps) * 2 * Math.PI, i));
+const around = (steps, at) => Array.from({ length: steps }, (_, i) => at((i / steps) * 2 * Math.PI));
 const TILE = `M${around(240, (a) => {
-  const side = (v) => round(256 + 246 * Math.sign(v) * Math.abs(v) ** (2 / 5));
+  const side = (v) => round(256 + 250 * Math.sign(v) * Math.abs(v) ** (2 / 5));
   return `${side(Math.cos(a))} ${side(Math.sin(a))}`;
 }).join('L')}Z`;
 /** A cog's outline: every tooth is narrower at the tip than at the foot. */
 const cog = (teeth, tip, foot) => {
   const step = (2 * Math.PI) / teeth;
   const spot = (a, r) => `${round(256 + r * Math.sin(a))} ${round(256 - r * Math.cos(a))}`;
-  const tooth = (a) => [spot(a - step * 0.27, foot), spot(a - step * 0.17, tip), spot(a + step * 0.17, tip), spot(a + step * 0.27, foot)];
+  const tooth = (a) => [spot(a - step * 0.3, foot), spot(a - step * 0.17, tip), spot(a + step * 0.17, tip), spot(a + step * 0.3, foot)];
   return `M${around(teeth, tooth).flat().join('L')}Z`;
 };
 const ticket = (x, y, w, h, notch) => {
-  const [r, side] = [30, h / 2 - notch - 30];
+  const [r, side] = [34, h / 2 - notch - 34];
   return `M${x + r} ${y}h${w - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${side}a${notch} ${notch} 0 0 0 0 ${2 * notch}v${side}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - w}a${r} ${r} 0 0 1 ${-r} ${-r}v${-side}a${notch} ${notch} 0 0 0 0 ${-2 * notch}v${-side}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
 };
 const HOUSE =
-  'M232 112a36 36 0 0 1 48 0L402 219a20 20 0 0 1-13 35H376V366a32 32 0 0 1-32 32H168a32 32 0 0 1-32-32V254H123a20 20 0 0 1-13-35Z';
-const CLOUD = 'M164 392a72 72 0 0 1-10-143a100 100 0 0 1 190-26a86 86 0 0 1 22 169Z';
-const LEAF = 'M126 386C92 228 196 118 396 116C410 316 300 428 160 398Z';
-const SPARK = 'M256 98c13 106 52 145 158 158c-106 13-145 52-158 158c-13-106-52-145-158-158c106-13 145-52 158-158Z';
-const BUBBLE = 'M258 104a150 150 0 1 1-72 281l-78 23l23-77a150 150 0 0 1 127-227Z';
+  'M229 116a42 42 0 0 1 54 0L404 218a25 25 0 0 1-16 44H380V356a44 44 0 0 1-44 44H176a44 44 0 0 1-44-44V262H124a25 25 0 0 1-16-44Z';
+const TRAY = 'M92 268h92c14 0 21 9 27 22c8 17 22 27 45 27s37-10 45-27c6-13 13-22 27-22h92v72a64 64 0 0 1-64 64H156a64 64 0 0 1-64-64Z';
+const FOLDER_BACK = 'M96 168a44 44 0 0 1 44-44h74c14 0 24 5 33 15l18 21h107a44 44 0 0 1 44 44v136H96Z';
+const CLOUD = 'M160 396a78 78 0 0 1-10-155a106 106 0 0 1 200-28a92 92 0 0 1 24 183Z';
+const LEAF = 'M118 388C84 226 192 112 398 110C412 318 300 430 154 400Z';
+const SPARK = 'M256 92c14 108 54 150 164 164c-110 14-150 56-164 164c-14-108-54-150-164-164c110-14 150-56 164-164Z';
+const BUBBLE = 'M258 100a154 154 0 1 1-74 289l-80 23l23-79a154 154 0 0 1 131-233Z';
 const PHONE =
   'M208 180c10-6 19-4 25 8l16 33c4 10 2 16-5 24l-11 12c14 27 33 45 60 57l14-16c6-8 13-10 22-6l33 16c12 6 14 15 8 27c-10 20-31 30-53 26c-72-12-130-68-142-138c-2-18 14-33 33-43Z';
-const NOTE_SIGN = 'M206 152a18 18 0 0 1 14-17l132-30a18 18 0 0 1 22 18V322a56 48 0 1 1-40-46V186L246 206V362a56 48 0 1 1-40-46Z';
+const NOTE_SIGN = 'M204 158a24 24 0 0 1 19-23l126-29a24 24 0 0 1 29 23V320a60 52 0 1 1-46-50V194L250 212V360a60 52 0 1 1-46-50Z';
+const BIN = 'M124 244H388L364 398a40 40 0 0 1-40 34H188a40 40 0 0 1-40-34Z';
 
-/* --- paint --- */
+/* --- materials --- */
 let count = 0;
-const down = (id, from, to) =>
-  `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
-/** A solid thing: a soft shadow under it, a gentle fall of light, and a bright upper edge. */
-const solid = (d, from, to, { shadow = 0.24, edge = 0.75, rule = 'nonzero' } = {}) => {
-  const id = `s${count++}`;
-  return `<defs>${down(id, from, to)}<clipPath id="${id}c"><path d="${d}" clip-rule="${rule}"/></clipPath></defs>
-    <path d="${d}" fill-rule="${rule}" fill="#000" opacity="${shadow}" filter="url(#far)" transform="translate(0 13)"/>
-    <path d="${d}" fill-rule="${rule}" fill="#000" opacity="${shadow * 0.8}" filter="url(#near)" transform="translate(0 4)"/>
-    <path d="${d}" fill-rule="${rule}" fill="url(#${id})"/>
-    <g clip-path="url(#${id}c)"><path d="${d}" fill="none" stroke="url(#rim)" stroke-width="7" opacity="${edge}"/></g>`;
-};
-const flat = (d, colour, opacity = 1) => `<path d="${d}" fill="${colour}" opacity="${opacity}"/>`;
+const svg = (inside, style = '') => `<svg viewBox="0 0 512 512" style="${style}">${inside}</svg>`;
+const fade = (id, from, to) =>
+  `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs>`;
+const flat = (d, colour, opacity = 1) => svg(`<path d="${d}" fill="${colour}" opacity="${opacity}"/>`);
 const line = (d, colour, width, opacity = 1) =>
-  `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>`;
-const turned = (degrees, inside) => `<g transform="rotate(${degrees} 256 256)">${inside}</g>`;
-const moved = (x, y, scale, inside) => `<g transform="translate(${x} ${y}) scale(${scale})">${inside}</g>`;
+  svg(
+    `<path d="${d}" fill="none" stroke="${colour}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" opacity="${opacity}"/>`,
+  );
+const shadow = (d, depth, rule) =>
+  svg(
+    `<path d="${d}" fill-rule="${rule}" fill="#000"/>`,
+    `filter:blur(${depth}px);opacity:.26;transform:translateY(${round(depth * 0.9)}px)`,
+  );
+/** Light from straight above: it catches the upper edge, and a little of it comes back from the lower one. */
+const lit = (d, strength, rule) => {
+  const id = `l${count++}`;
+  return svg(`<defs><clipPath id="${id}c"><path d="${d}" clip-rule="${rule}"/></clipPath>
+    <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#fff" stop-opacity=".22"/><stop offset=".74" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".6"/></linearGradient></defs>
+    <path clip-path="url(#${id}c)" d="${d}" fill="none" stroke="url(#${id})" stroke-width="9" opacity="${strength}"/>`);
+};
+const solid = (d, from, to, { rule = 'nonzero', edge = 0.6, depth = 9 } = {}) => {
+  const id = `s${count++}`;
+  return `${shadow(d, depth, rule)}${svg(`${fade(id, from, to)}<path d="${d}" fill="url(#${id})" fill-rule="${rule}"/>`)}${lit(d, edge, rule)}`;
+};
+/** `from` and `to` tint it, and are see-through themselves. */
+const glass = (d, from = '#ffffffd9', to = '#ffffff7a', { blur = 11, rule = 'nonzero', depth = 12 } = {}) =>
+  `${shadow(d, depth, rule)}<div class="layer" style="clip-path:path(${rule},'${d}');backdrop-filter:blur(${blur}px) saturate(1.6);background:linear-gradient(${from},${to})"></div>${lit(d, 1, rule)}`;
+const turned = (transform, inside) => `<div class="layer" style="transform:${transform}">${inside}</div>`;
 
 /* --- the icons: the top and bottom colour of the tile, and what is on it --- */
-const DAYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((n) => ({ x: 128 + (n % 4) * 85, y: 268 + Math.floor(n / 4) * 70, n }));
 const ICONS = {
-  home: ['#ffffff', '#e9ebf0', solid(HOUSE, '#ffb648', '#ff7a1a') + flat('M222 398V318a34 34 0 0 1 68 0V398Z', '#fff', 0.95)],
-  today: [
-    '#ffffff',
-    '#eceef2',
-    `<path d="M0 0H512V178H0Z" fill="url(#red)"/><path d="M0 178H512" stroke="#000" stroke-opacity=".12" stroke-width="3"/>` +
-      [168, 344].map((x) => solid(box(x - 13, 74, 26, 62, 13), '#ffffff', '#ffe1de', { shadow: 0.2 })).join('') +
-      DAYS.map(({ x, y, n }) => (n === 6 ? solid(circle(x, y, 33), '#ff6a5e', '#f4281d') : flat(circle(x, y, 19), '#c3c7d0'))).join(''),
+  home: [
+    '#3fe0b0',
+    '#00a878',
+    solid(circle(344, 176, 74), '#ffe45c', '#ffb300') + glass(HOUSE, '#ffffffe0', '#ffffff80') + solid(box(222, 296, 68, 104, 26), '#0fb386', '#008a63', { edge: 0.35, depth: 4 }),
   ],
   inbox: [
-    '#4fc3ff',
-    '#0a62f0',
-    solid(box(88, 142, 336, 232, 40), '#ffffff', '#dfeaf9') +
-      line('M104 362L212 262M408 362L300 262', '#a9c3e6', 9) +
-      `<path d="M100 164C108 150 118 144 134 144H378C394 144 404 150 412 164L282 272a40 40 0 0 1-52 0Z" fill="#000" opacity=".2" filter="url(#near)" transform="translate(0 7)"/>` +
-      `<path d="M100 164C108 150 118 144 134 144H378C394 144 404 150 412 164L282 272a40 40 0 0 1-52 0Z" fill="url(#paper)"/>`,
+    '#35b4ff',
+    '#0062f5',
+    solid(box(136, 98, 240, 236, 44), '#ffffff', '#dcecff') + line('M190 192L232 234L322 146', '#0a7bff', 30) + glass(TRAY, '#e4f3ffd4', '#8cc6ff96'),
   ],
   tickets: [
-    '#ffc93c',
-    '#ff8a00',
-    turned(
-      -14,
-      solid(ticket(92, 160, 328, 192, 27), '#ffffff', '#ffeed6') +
-        line('M312 192V194M312 224V226M312 256V258M312 288V290M312 320V322', '#f0a13a', 11) +
-        line('M156 258L188 290L250 222', '#ff8a00', 25),
-    ),
+    '#a45cff',
+    '#5a1fe6',
+    turned('rotate(-16deg) translate(-14px,-34px)', solid(ticket(96, 150, 320, 188, 26), '#ff7ac4', '#ff2f92')) +
+      turned('rotate(8deg) translate(8px,36px)', glass(ticket(92, 160, 328, 196, 27), '#ffffffdb', '#ffffff80') + line('M168 232H292M168 284H240', '#6a2ee8', 22, 0.85)),
   ],
-  overview: [
-    '#8f7bff',
-    '#4a2be0',
-    solid(box(104, 132, 190, 66, 33), '#ffffff', '#e8e3ff') +
-      solid(box(172, 223, 236, 66, 33), '#8ff0c0', '#33c983') +
-      solid(box(140, 314, 158, 66, 33), '#ffd98a', '#ffab2e'),
+  projects: [
+    '#ff7a8f',
+    '#f0173f',
+    solid(FOLDER_BACK, '#ffd9df', '#ff9fae') + solid(box(134, 164, 244, 170, 26), '#fff2a8', '#ffcf33', { depth: 6 }) + glass(box(80, 218, 352, 184, 46), '#ffffffd6', '#ffc2cc94'),
   ],
   notes: [
-    '#ffffff',
-    '#e8eaee',
-    [96, 160, 224, 288, 352, 416].flatMap((x) => [96, 160, 224, 288, 352, 416].map((y) => flat(circle(x, y, 5), '#c4c9d2'))).join('') +
-      turned(-9, solid(box(104, 112, 214, 214, 16), '#8fd0ff', '#4aa5f7')) +
-      turned(
-        6,
-        solid('M186 164H396a14 14 0 0 1 14 14V326L340 396H186a14 14 0 0 1-14-14V178a14 14 0 0 1 14-14Z', '#ffe566', '#ffcb1f') +
-          solid('M410 326H354a14 14 0 0 0-14 14V396Z', '#fff3b0', '#f2b600', { shadow: 0.16 }) +
-          line('M212 220H366M212 262H366M212 304H300', '#a87800', 13, 0.55),
-      ),
+    '#ffe04a',
+    '#ffae00',
+    turned('rotate(-12deg) translate(-26px,-22px)', solid(box(122, 122, 232, 232, 38), '#4cc3ff', '#0a84ff')) +
+      turned('rotate(7deg) translate(18px,16px)', glass(box(138, 138, 246, 246, 40), '#ffffffde', '#fff2c08f') + line('M192 296c22-66 48-66 50-16s26 50 48-4s40-32 46-4', '#e0407a', 24)),
   ],
   settings: [
-    '#e3e6eb',
-    '#8e949f',
-    solid(`${cog(32, 188, 168)}${circle(256, 256, 138)}`, '#6d727c', '#3b3f47', { rule: 'evenodd', edge: 0.55 }) +
-      solid(`${circle(256, 256, 150)}${circle(256, 256, 122)}`, '#f4f5f7', '#b9bec7', { rule: 'evenodd', shadow: 0.3 }) +
-      [0, 60, 120].map((a) => turned(a, solid(box(244, 126, 24, 260, 8), '#7a808b', '#565b65', { shadow: 0.2, edge: 0.4 }))).join('') +
-      solid(cog(18, 82, 68), '#6d727c', '#41454e', { edge: 0.5 }) +
-      solid(circle(256, 256, 50), '#f6f7f9', '#b4bac4') +
-      solid(circle(256, 256, 19), '#5a5f69', '#3b3f47', { shadow: 0, edge: 0.3 }),
+    '#aab1bf',
+    '#565d6b',
+    glass(`${cog(12, 184, 150)}${circle(256, 256, 104)}`, '#ffffffd9', '#dfe4ec94', { rule: 'evenodd' }) +
+      glass(`${circle(256, 256, 82)}${circle(256, 256, 36)}`, '#ffffffe6', '#ffffffa6', { rule: 'evenodd', depth: 7 }),
   ],
+  weather: ['#4db5ff', '#0b63f0', solid(circle(330, 186, 92), '#ffe64f', '#ffa200') + glass(CLOUD, '#ffffffeb', '#d7ebffa3')],
+  music: ['#ff5f7e', '#f5003d', solid(circle(330, 190, 96), '#ff9fc0', '#ff5c97', { edge: 0.4 }) + glass(NOTE_SIGN, '#fffffff2', '#ffffffb8')],
   toss: [
-    '#8ee6d8',
-    '#12a594',
-    solid('M132 250H380L356 404a32 32 0 0 1-32 27H188a32 32 0 0 1-32-27Z', '#ffffff', '#d6efeb') +
-      line('M200 292L210 390M256 292V390M312 292L302 390', '#0f8f80', 11, 0.4) +
-      solid(box(112, 226, 288, 40, 20), '#ffffff', '#e2f5f2') +
-      turned(12, solid('M222 92L270 80L318 104L336 150L316 196L262 206L214 186L200 136Z', '#fff6d8', '#ffd45e')) +
-      turned(12, line('M222 92L262 130L318 104M262 130L250 176L214 186M250 176L316 196M262 130L200 136', '#c98d12', 6, 0.55)),
+    '#54dbe8',
+    '#0091b8',
+    turned('rotate(12deg)', solid('M226 78L276 66L326 92L344 140L322 188L266 200L214 178L202 124Z', '#ffffff', '#d9edf2')) +
+      turned('rotate(12deg)', line('M226 78L268 118L326 92M268 118L256 164L214 178M256 164L322 188', '#8fb9c4', 7)) +
+      glass(BIN, '#ffffffc7', '#c4f5ff80') + glass(box(104, 220, 304, 46, 23), '#fffffff0', '#ffffffb3', { depth: 6 }),
   ],
-  weather: ['#4aa8ff', '#1560e0', solid(circle(328, 184, 78), '#ffe36a', '#ffb300') + solid(CLOUD, '#ffffff', '#dcebff')],
-  music: ['#ff6b81', '#f5143c', solid(NOTE_SIGN, '#ffffff', '#ffe3e8')],
-  agents: [
-    '#c08bff',
-    '#5b2be8',
-    moved(-26, 14, 0.94, solid(SPARK, '#ffffff', '#ecdfff')) + moved(268, 40, 0.34, solid(SPARK, '#ffffff', '#ecdfff')),
+  agents: ['#7f8bff', '#3a2bf0', solid(circle(352, 164, 58), '#ff9be8', '#ff3fc0') + glass(SPARK, '#fffffff0', '#dcd6ff9c')],
+  basil: [
+    '#b6f25c',
+    '#2fae3a',
+    turned('translate(56px,-34px) rotate(38deg) scale(.76)', solid(LEAF, '#1f9a45', '#0a6a2e')) +
+      turned('translate(-14px,20px) scale(.92)', glass(LEAF, '#ffffffd9', '#d8ffb08f') + line('M134 400C184 324 250 254 336 194', '#1b8f3c', 15, 0.85)),
   ],
-  basil: ['#ffffff', '#e6efe2', solid(LEAF, '#7ddc5a', '#1f9a3f') + line('M146 398C196 322 254 256 334 194', '#ffffff', 13, 0.85)],
   tomato: [
-    '#ffffff',
-    '#f0e9e7',
-    solid('M256 168c44-22 148-24 148 102c0 92-72 140-148 140s-148-48-148-140c0-126 104-124 148-102Z', '#ff7a5c', '#e2220f') +
+    '#ff8d6e',
+    '#e3200f',
+    glass('M256 170c46-23 156-25 156 106c0 96-76 146-156 146s-156-50-156-146c0-131 110-129 156-106Z', '#ffffffc9', '#ffb7a680') +
       solid(
-        'M256 186c-30 26-70 24-92 4c30-4 48-14 60-30c-14-10-22-26-22-44c24 4 42 16 54 34c12-18 30-30 54-34c0 18-8 34-22 44c12 16 30 26 60 30c-22 20-62 22-92-4Z',
-        '#6fd06a',
-        '#238a38',
+        'M256 186c-32 28-75 26-98 4c32-4 51-15 64-32c-15-11-23-28-23-47c25 4 44 17 57 36c13-19 32-32 57-36c0 19-8 36-23 47c13 17 32 28 64 32c-23 22-66 24-98-4Z',
+        '#5ee06a',
+        '#149138',
       ),
   ],
-  whatsapp: ['#6cec86', '#0fae47', solid(`${BUBBLE}${PHONE}`, '#ffffff', '#e4fbea', { rule: 'evenodd' })],
+  whatsapp: ['#5ef07f', '#00b84a', glass(BUBBLE, '#ffffffe0', '#ffffff8a') + solid(PHONE, '#12c558', '#009a3c', { edge: 0.2, depth: 3 })],
   figma: [
-    '#48484f',
-    '#1a1a1e',
-    solid('M256 106h-50a50 50 0 0 0 0 100h50Z', '#ff6a45', '#f24e1e', { edge: 0.4 }) +
-      solid('M256 106h50a50 50 0 0 1 0 100h-50Z', '#ff9a86', '#ff7262', { edge: 0.4 }) +
-      solid('M256 206h-50a50 50 0 0 0 0 100h50Z', '#b77bff', '#a259ff', { edge: 0.4 }) +
-      solid(circle(306, 256, 50), '#53cbff', '#1abcfe', { edge: 0.4 }) +
-      solid('M256 306h-50a50 50 0 1 0 50 50Z', '#3fdc9a', '#0acf83', { edge: 0.4 }),
+    '#4b4b55',
+    '#17171b',
+    solid('M256 104h-50a51 51 0 0 0 0 102h50Z', '#ff6a45', '#f24e1e') +
+      solid('M256 104h50a51 51 0 0 1 0 102h-50Z', '#ff9a86', '#ff7262') +
+      solid('M256 206h-50a51 51 0 0 0 0 102h50Z', '#b77bff', '#a259ff') +
+      solid(circle(306, 257, 51), '#53cbff', '#1abcfe') +
+      solid('M256 308h-50a51 51 0 1 0 50 51Z', '#3fdc9a', '#0acf83'),
   ],
 };
 
-const picture = ([top, bottom, inside]) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs>
-  ${down('tile', top, bottom)}${down('red', '#ff6257', '#f0281c')}${down('paper', '#ffffff', '#eef4fc')}${down('rim', '#ffffff', '#ffffff22')}
-  <linearGradient id="lip" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".85"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset=".8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient>
-  <filter id="far" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="13"/></filter>
-  <filter id="near" x="-20%" y="-20%" width="140%" height="150%"><feGaussianBlur stdDeviation="4"/></filter>
-  <clipPath id="shape"><path d="${TILE}"/></clipPath></defs>
-  <g clip-path="url(#shape)"><path d="${TILE}" fill="url(#tile)"/>${inside}<path d="${TILE}" fill="none" stroke="url(#lip)" stroke-width="7"/></g></svg>`;
+const picture = ([top, bottom, inside]) => `<style>body{margin:0;background:transparent}
+  .tile{position:relative;width:512px;height:512px;overflow:hidden;clip-path:path('${TILE}');background:linear-gradient(${top},${bottom})}
+  .layer,svg{position:absolute;inset:0;width:512px;height:512px;transform-origin:256px 256px}</style>
+  <div class="tile">${inside}${lit(TILE, 0.85, 'nonzero')}</div>`;
 
 const browser = await chromium.launch();
-const page = await browser.newPage();
-await Promise.all(
-  Object.entries(ICONS).map(async ([name, icon]) => {
-    const webp = await page.evaluate(
-      async ([svg, size]) => {
-        const drawn = Object.assign(new Image(), { src: `data:image/svg+xml,${encodeURIComponent(svg)}` });
-        await drawn.decode();
-        const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-        const pen = canvas.getContext('2d');
-        pen.imageSmoothingQuality = 'high';
-        pen.drawImage(drawn, 0, 0, size, size);
-        return canvas.toDataURL('image/webp', 0.94).split(',')[1];
-      },
-      [picture(icon), SAVED],
-    );
-    await writeFile(`${OUT}/${name}.webp`, Buffer.from(webp, 'base64'));
-  }),
-);
+const page = await browser.newPage({ viewport: { width: SIZE, height: SIZE } });
+for (const [name, icon] of Object.entries(ICONS)) {
+  await page.setContent(picture(icon));
+  const png = (await page.screenshot({ omitBackground: true })).toString('base64');
+  const webp = await page.evaluate(
+    async ([data, size]) => {
+      const drawn = Object.assign(new Image(), { src: `data:image/png;base64,${data}` });
+      await drawn.decode();
+      const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+      const pen = canvas.getContext('2d');
+      pen.imageSmoothingQuality = 'high';
+      pen.drawImage(drawn, 0, 0, size, size);
+      return canvas.toDataURL('image/webp', 0.93).split(',')[1];
+    },
+    [png, SAVED],
+  );
+  await writeFile(`${OUT}/${name}.webp`, Buffer.from(webp, 'base64'));
+}
 await browser.close();

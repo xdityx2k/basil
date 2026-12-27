@@ -1,63 +1,22 @@
 /* tickets */
-.title-menu {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 34px;
-  padding: 0 9px;
-  margin-inline-start: -9px;
-  border-radius: 10px;
-}
-.title-menu:is(:hover, [aria-expanded='true']) {
-  background: var(--fill);
-}
-.sprint {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 0 22px 14px;
-}
-.sprint p {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-}
-.sprint .stagebar {
-  width: 180px;
-}
 .board {
   display: grid;
-  grid-template-columns: repeat(5, minmax(232px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(224px, 1fr));
+  gap: 8px;
   padding: 0 14px 14px;
   min-height: 100%;
-  min-width: 1240px;
 }
 .col {
-  --tint: light-dark(#8f8f94, #9b9b9b);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 8px 56px;
-  border-radius: 18px;
-  background: light-dark(color-mix(in srgb, var(--tint) 7%, #fff), color-mix(in srgb, var(--tint) 3.5%, #1b1b1b));
+  padding: 0 7px 56px;
+  border-radius: 16px;
+  background: var(--fill);
   transition: background 0.14s;
-  width: 100%;
-}
-.col.in-1 {
-  --tint: #4a96ea;
-}
-.col.in-2 {
-  --tint: #dfae12;
-}
-.col.in-3 {
-  --tint: #9a6fe0;
-}
-.col.in-4 {
-  --tint: #43b368;
 }
 .col.over {
-  background: color-mix(in srgb, var(--tint) 19%, var(--bg));
+  background: var(--fill2);
 }
 .col > header,
 .rows header {
@@ -81,8 +40,8 @@
   display: grid;
   gap: 8px;
   padding: 11px 13px 12px;
-  background: light-dark(#fff, #2d2d2d);
-  border-radius: 14px;
+  background: light-dark(#fff, #3a3a40);
+  border-radius: 12px;
   cursor: default;
   user-select: none;
   -webkit-touch-callout: none;
@@ -99,27 +58,6 @@
     0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.18)),
     0 10px 20px -10px rgba(0, 0, 0, 0.26);
 }
-.card .top {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--mut);
-}
-.card .top .pm {
-  width: 10px;
-  height: 10px;
-  border-radius: 3.5px;
-}
-.card > b {
-  font-size: 15px;
-}
-.state {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 3px 14px;
-}
 .card.gone {
   opacity: 0.35;
 }
@@ -131,9 +69,9 @@
     0 22px 44px -14px rgba(0, 0, 0, 0.4);
 }
 .card .pic {
-  height: 126px;
-  margin: 1px -5px;
-  border-radius: 10px;
+  height: 112px;
+  margin: -4px -6px 2px;
+  border-radius: 8px;
 }
 .card b {
   line-height: 1.35;
@@ -142,22 +80,14 @@
 .foot {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   font-size: 13px;
   margin-top: 2px;
 }
 .rows {
-  padding: 0 14px 40px;
-}
-.rows.bare {
-  margin: 10px -10px 0;
-  padding: 0;
-}
-.rows.bare :is(.tags, .by) {
-  display: none;
-}
-h2 + .stagebar {
-  margin-top: 12px;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 6px 30px 40px;
 }
 .rows section + section {
   margin-top: 18px;
@@ -177,10 +107,6 @@ h2 + .stagebar {
 .line:hover {
   background: var(--fill);
 }
-.line .no {
-  width: 58px;
-  font-size: 13px;
-}
 .line b {
   white-space: nowrap;
   overflow: hidden;
@@ -196,13 +122,6 @@ h2 + .stagebar {
 .pic.mini.blank {
   font-size: 0;
 }
-.rd {
-  flex: none;
-  width: 92px;
-  text-align: end;
-  font-size: 13px;
-}
-
 .h-title {
   font-size: 34px;
   line-height: 1.14;
@@ -212,85 +131,87 @@ h2 + .stagebar {
 .lead {
   font-size: 16px;
   line-height: 1.5;
-  margin-top: 10px;
-  max-width: 62ch;
-  color: var(--mut);
+  margin-top: 18px;
+  max-width: 66ch;
 }
-.tom {
-  width: 250px;
-  padding: 6px 8px;
-  display: grid;
-  gap: 4px;
-}
-/* One ticket or project: the work on the left, what is known about it on the right. */
-.tk-top {
-  grid-column: 1;
-  margin-bottom: 30px;
-}
-.tk-main {
-  grid-column: 1;
-}
-.rail {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  position: sticky;
-  top: 0;
-  display: grid;
-  gap: 14px;
-}
-.rail .pu {
-  flex-wrap: wrap;
-}
-.rail .pu .btn {
-  width: 100%;
-}
-.rail .pu p {
-  flex: 1 1 150px;
-}
-.rail dl {
-  margin: 0;
-}
-.rail dl > div {
-  display: grid;
-  grid-template-columns: 88px minmax(0, 1fr);
+.line .in {
+  display: inline-flex;
   align-items: center;
-  min-height: 38px;
+  gap: 7px;
+  font-size: 13px;
 }
-.rail dt {
+.due {
+  flex: none;
+  font-size: 13px;
   color: var(--mut);
 }
-.rail dd {
-  margin: 0;
+.np {
+  flex: none;
+  font-weight: 500;
+  color: var(--mut);
+}
+.av.nobody {
+  border: 1.5px dashed light-dark(#a9a9ab, #77777b);
+}
+
+/* A ticket, a project or a task: a title, what is known about it in one row, and the rest in one column. */
+.facts {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
 }
-.rail dd > :is(.health, .cyc, .mut) {
-  font-size: 14px;
+.facts .ghost {
+  height: 32px;
+  margin: 0;
+  border-radius: 16px;
 }
-.rail .chip {
+.details {
+  margin: 14px 0 0;
+  padding: 6px 16px;
+  border-radius: 14px;
+  background: var(--fill);
+  animation: rise 0.24s var(--ease);
+}
+.details > div {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: start;
+}
+.details > div + div {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.details dt {
+  padding: 11px 0;
+  color: var(--mut);
+}
+.details dd {
+  margin: 0;
+  min-height: 42px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.details .chip {
   box-shadow: none;
-  max-width: 100%;
-  height: auto;
-  min-height: 32px;
-  margin-inline-start: -10px;
-  border-radius: 10px;
-  padding: 3px 10px;
+  margin-inline-start: -11px;
 }
-.rail .menu-wrap {
+.details .chip:hover {
+  background: var(--fill2);
+}
+.details .list {
   flex: 1;
+  margin: 0;
 }
-.rail .menu-wrap .menu {
-  left: auto;
-  right: 0;
-  transform-origin: 100% 0;
+.my-steps {
+  margin-top: 22px;
 }
-.rail .dots {
-  gap: 7px;
-  padding: 0;
-}
-.rail .dots .on {
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--ink);
+.thread {
+  margin-top: 26px;
+  padding-top: 24px;
+  box-shadow: 0 -1px 0 var(--line);
 }
 
 /* activity */
@@ -298,35 +219,6 @@ h2 + .stagebar {
   display: grid;
   gap: 4px;
   margin: 12px 0 14px;
-}
-.hap {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  min-height: 32px;
-  color: var(--mut);
-}
-.hap b {
-  color: var(--ink);
-  font-weight: 500;
-}
-.hap .mk {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  flex: none;
-}
-.hap time,
-.said time {
-  font-size: 13px;
-}
-.to {
-  color: var(--ink);
-  font-weight: 500;
-}
-.to:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 .said {
   display: grid;
@@ -339,6 +231,9 @@ h2 + .stagebar {
   padding: 10px 14px 12px;
   border-radius: 6px 17px 17px;
   background: var(--fill);
+}
+.said time {
+  font-size: 13px;
 }
 .said header {
   display: flex;
@@ -409,10 +304,6 @@ h2 + .stagebar {
 }
 
 /* A round in a thread: one line, or the design with everything said about it. */
-.thread > header {
-  gap: 14px;
-  min-height: 34px;
-}
 .post {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
@@ -525,71 +416,7 @@ h2 + .stagebar {
   flex-wrap: wrap;
   gap: 6px;
 }
-.rail .place {
-  height: auto;
-  min-height: 32px;
-  flex-wrap: wrap;
-  row-gap: 0;
-}
-.tk-main > .stagebar {
-  margin-bottom: 26px;
-}
-/* A project's sprints, each with its tickets */
-.p-sprint header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.p-sprint header > button:first-child {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.p-sprint h2 {
-  margin: 0;
-}
-.p-sprint > p {
-  margin-top: 2px;
-}
-.add-s {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  align-self: start;
-}
-/* The ticket a task is a step of */
-.step-of {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  max-width: 180px;
-  color: var(--mut);
-  font-size: 13px;
-}
-.step-of:hover {
-  color: var(--ink);
-}
-.my-steps h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.my-steps h2 .mut {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 400;
-}
 /* Something a ticket can have but does not need. */
 .chip.offer {
   color: var(--mut);
-}
-.rail dd {
-  flex-wrap: wrap;
-}
-.rail .offer + .offer,
-.rail .menu-wrap:has(.offer) {
-  flex: none;
 }

@@ -84,6 +84,36 @@ export function PersonPicker({ value, onChange, disabled }: PickerProps<Who>) {
   );
 }
 
+/** Who a task is for: you, or someone it is sent to. */
+export function ForPicker({ value, onChange }: PickerProps<Who>) {
+  const people = useBasil((s) => s.people).filter((p) => !p.off);
+  const me = useBasil((s) => s.me);
+  const person = usePerson();
+  const name = (id: Who) => (id === me ? 'Me' : person(id).name);
+  return (
+    <Menu
+      label={`For: ${name(value)}`}
+      button={
+        <>
+          <Avatar who={value} size={20} />
+          For {value === me ? 'me' : person(value).first}
+        </>
+      }
+    >
+      {(close) => (
+        <ul className="scr">
+          {[me, ...people.map((p) => p.id).filter((id) => id !== me)].map((id) => (
+            <MenuItem key={id} on={id === value} onClick={() => (onChange(id), close())}>
+              <Avatar who={id} size={22} />
+              {name(id)}
+            </MenuItem>
+          ))}
+        </ul>
+      )}
+    </Menu>
+  );
+}
+
 /** How big the work is. It is also how big a meal it makes. */
 export const SizePicker = ({ value, onChange, disabled }: { value?: Size; onChange: (v: Size) => void; disabled?: boolean }) => (
   <Menu

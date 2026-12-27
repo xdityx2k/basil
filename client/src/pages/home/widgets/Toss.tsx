@@ -9,7 +9,7 @@ const best = () => get().prefs.find((p) => p.id === 'toss')?.best ?? 0;
 /** Saving waits until a run is over, or this long after the last hit. */
 const SOON = 4000;
 
-export function TossWidget() {
+export default function TossWidget() {
   const [wind, setWind] = useState(0);
   const [streak, setStreak] = useState(0);
   const [thrown, setThrown] = useState(false);

@@ -44,7 +44,6 @@ const commentIndex = indexed((all: Comment[]) => Map.groupBy([...all].sort(oldes
 const NONE: never[] = [];
 
 export const roundsOf = (ticket: string): Round[] => roundIndex(get().rounds).get(ticket) ?? NONE;
-export const feedbackOf = (round: string): Feedback[] => feedbackIndex(get().feedback).get(round) ?? NONE;
 export const useTicket = (id: string) => useBasil((s) => s.tickets.find((t) => t.id === id));
 export const useRounds = (ticket: string): Round[] => useBasil((s) => roundIndex(s.rounds).get(ticket) ?? NONE);
 export const useFeedback = (round: string): Feedback[] => useBasil((s) => feedbackIndex(s.feedback).get(round) ?? NONE);
@@ -89,13 +88,6 @@ export function roundWord(r: Round, latest: boolean, feedback: Feedback[]) {
   if (r.status === 'changes') return 'New iteration requested';
   return feedback.length ? 'All decided' : 'No feedback yet';
 }
-
-/** What became of each round, for the row of dots that shows how many times a design went around. */
-export type Turn = 'changed' | 'asked' | 'open' | 'approved';
-export const turnsOf = (rounds: Round[]): Turn[] =>
-  rounds.map((r, i) =>
-    i < rounds.length - 1 ? 'changed' : r.status === 'approved' ? 'approved' : r.status === 'changes' ? 'asked' : 'open',
-  );
 
 /* Projects, sprints and how the work is going */
 export const addProject = (name: string, more: Partial<Project> = {}) =>

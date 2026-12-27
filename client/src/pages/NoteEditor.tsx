@@ -169,7 +169,7 @@ const BlockRow = memo(function BlockRow({ block: b, alone, active, act }: { bloc
             className="btn sml"
             onClick={() => {
               addTask(b.x);
-              toast('Added to your tasks', 'Open', () => go('today'));
+              toast('Added to your tasks', 'Open', () => go('inbox'));
             }}
           >
             Task

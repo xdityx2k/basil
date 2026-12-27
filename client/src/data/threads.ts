@@ -17,7 +17,6 @@ export interface Thread {
   time: string;
   unread: boolean;
   archived: boolean;
-  star: boolean;
 }
 
 /** WhatsApp pastes know only the time of day, so they are placed by when they were added. */
@@ -37,7 +36,6 @@ function fromLetters(id: string, letters: Letter[], me: Who, mark?: Mark): Threa
     time: last.at,
     unread: !!theirs && theirs.at > (mark?.seen ?? ''),
     archived: last.at <= (mark?.done ?? ''),
-    star: !!mark?.star,
   };
 }
 function fromOutside(m: Message, mark?: Mark): Thread {
@@ -54,7 +52,6 @@ function fromOutside(m: Message, mark?: Mark): Thread {
     time: at || m.time || '',
     unread: !mark?.seen && !m.made,
     archived: !!mark?.done || !!m.made,
-    star: !!mark?.star,
   };
 }
 export function threadsOf(letters: Letter[], messages: Message[], marks: Mark[], me: Who): Thread[] {

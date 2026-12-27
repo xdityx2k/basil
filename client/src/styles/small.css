@@ -1,15 +1,11 @@
-@container win (max-width: 1100px) {
+@container space (max-width: 1100px) {
   .rev {
     grid-template-columns: minmax(0, 1fr) 316px;
   }
-  .page.tk {
-    grid-template-columns: minmax(0, 1fr) 256px;
-    gap: 0 36px;
+  .split.inbox {
+    grid-template-columns: 290px minmax(0, 1fr);
   }
-  .ov-projects button {
-    grid-template-columns: minmax(150px, 1fr) minmax(160px, 1.6fr) 120px 70px;
-  }
-  .ov-projects .cnt {
+  .projects .going {
     display: none;
   }
 }
@@ -22,13 +18,39 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     background: var(--bg);
   }
-  .desk > :is(.win, .homescreen) {
+  .desk > :is(.space, .homescreen) {
+    position: relative;
+    inset: auto;
     grid-area: 1 / 1;
     border-radius: 0;
     box-shadow: none;
   }
-  .corner {
-    display: inline-flex;
+  .split.inbox {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inbox .side {
+    background: none;
+    box-shadow: none;
+  }
+  .inbox .back {
+    display: grid;
+  }
+  .projects .avs,
+  .projects .by,
+  .line .in {
+    display: none;
+  }
+  .projects button {
+    gap: 12px;
+  }
+  .progress > span {
+    width: 54px;
+  }
+  .rows {
+    padding: 0 10px 30px;
+  }
+  .details > div {
+    grid-template-columns: 96px minmax(0, 1fr);
   }
   .tabs {
     display: flex;
@@ -157,37 +179,17 @@
     justify-content: center;
   }
   .line .tags,
-  .line .no,
-  .rd {
+  .line .no {
     display: none;
-  }
-  .shots.strip {
-    grid-auto-columns: 78%;
-    gap: 14px;
-    margin-inline: -18px;
-    padding-inline: 18px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 18px;
-    scrollbar-width: none;
-  }
-  .shots.strip .shot {
-    scroll-snap-align: start;
   }
   .two .list > li {
     flex-wrap: wrap;
   }
-  .two .list .tx {
-    flex: 1 1 calc(100% - 50px);
-  }
   .two .list .tags {
     margin-inline-start: 34px;
   }
-  .win:not(:has(.rev)) .bar .t > .mut {
+  .space:not(:has(.rev)) .bar .t > .mut {
     display: none;
-  }
-  .shots.strip .pic {
-    height: 200px;
   }
   .h-title,
   .n-title {
@@ -199,8 +201,7 @@
   .post-in.beside .post-pic {
     width: 190px;
   }
-  .post-top .word,
-  .thread > header .cyc {
+  .post-top .word {
     display: none;
   }
   .comp > .seg button {
@@ -255,15 +256,15 @@
     bottom: 0;
     background: var(--bg);
   }
-  .win:has(.rev) .bar {
+  .space:has(.rev) .bar {
     flex-wrap: wrap;
     height: auto;
     padding-block: 8px;
   }
-  .win:has(.rev) .bar .t {
+  .space:has(.rev) .bar .t {
     flex: 1 0 calc(100% - 60px);
   }
-  .win:has(.rev) .bar > .grow {
+  .space:has(.rev) .bar > .grow {
     display: none;
   }
   .table.cmp {
@@ -326,15 +327,6 @@
   .lanes {
     --name: 0px;
   }
-  .lane {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lane header {
-    padding: 14px 0 0;
-  }
-  .axis span:not(.on) {
-    display: none;
-  }
   .work .name {
     left: 0 !important;
     right: 0 !important;
@@ -346,14 +338,6 @@
   .page.tk {
     display: block;
   }
-  .rail {
-    position: static;
-    margin-bottom: 34px;
-  }
-  .rail .menu-wrap .menu {
-    left: 0;
-    right: auto;
-  }
   .sprint {
     flex-wrap: wrap;
     gap: 8px 14px;
@@ -362,28 +346,12 @@
   .sprint p {
     flex: 1 0 100%;
   }
-  .sprintcard {
-    padding: 18px;
-  }
-  .sprintcard > .row {
-    display: grid;
-    justify-items: start;
-  }
   .num {
     justify-items: start;
-  }
-  .ov-projects button {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px 14px;
-    padding-block: 14px;
   }
   .ov-projects :is(.says, .stagebar) {
     grid-column: 1 / -1;
   }
-  .ov-projects .avs {
-    grid-area: 1 / 2;
-  }
-  .line .cyc,
   .line .health {
     display: none;
   }

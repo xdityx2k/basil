@@ -1,21 +1,22 @@
 // The widgets that show your work and the team's. Each opens the app it belongs to.
 import type { ReactNode } from 'react';
-import { stageOf, TEAM_BOARD, type Ticket } from '../../../../../shared/model.ts';
+import { TEAM_BOARD } from '../../../../../shared/model.ts';
 import { PAPERS } from '../../../data/board.ts';
-import { useThreads } from '../../../data/inbox.ts';
 import { usePerson } from '../../../data/people.ts';
-import { patch, useBasil } from '../../../data/store.ts';
-import { dayAway, dayOf, daysBetween } from '../../../data/time.ts';
-import { addTask, coverOf, isActive, roundsOf, sprintsNow, useGoing } from '../../../data/work.ts';
+import { useBasil } from '../../../data/store.ts';
+import { dayOf } from '../../../data/time.ts';
+import { finish, useTodos } from '../../../data/todo.ts';
+import { addTask, coverOf, roundsOf } from '../../../data/work.ts';
 import { go, toast } from '../../../nav.ts';
-import { AddLine, Check, Cycles, HealthMark, Picture, plural, ProjectMark, Ring, StageBar } from '../../../parts/basics.tsx';
+import { AddLine, Check, cx, Picture, plural, Progress, ProjectMark } from '../../../parts/basics.tsx';
 import type { BodyProps } from '../kinds.tsx';
 
-const Title = ({ to, children }: { to: string; children: ReactNode }) => (
+const Title = ({ to, n, children }: { to: string; n?: number; children: ReactNode }) => (
   <h2>
     <button type="button" onClick={() => go(to)}>
       {children}
     </button>
+    {!!n && <span>{n}</span>}
   </h2>
 );
 const Nothing = ({ children }: { children: ReactNode }) => <p className="nothing mut">{children}</p>;
@@ -25,169 +26,89 @@ export function DateWidget() {
   const due = useBasil((s) => s.tickets).filter((t) => t.due === day && t.stage !== 'done').length;
   const d = new Date();
   return (
-    <button type="button" className="fill date" onClick={() => go('today')}>
+    <button type="button" className="fill date" onClick={() => go('inbox')}>
       <span className="red">{d.toLocaleDateString('en-GB', { weekday: 'long' })}</span>
       <b>{d.getDate()}</b>
-      <span className="mut">{due ? `${plural(due, 'ticket')} due` : d.toLocaleDateString('en-GB', { month: 'long' })}</span>
+      <span className="mut">{due ? `${plural(due, 'ticket')} due` : 'Nothing due'}</span>
     </button>
   );
 }
 
-export function TasksWidget({ size }: BodyProps) {
-  const open = useBasil((s) => s.tasks)
-    .filter((t) => !t.done)
-    .sort((a, b) => b.order - a.order);
-  const finish = (id: string) => {
-    patch('tasks', id, { done: true });
-    toast('Done', 'Undo', () => patch('tasks', id, { done: false }));
-  };
+/** The top of your inbox: check something off, or add to it. */
+export function UpNextWidget({ size }: BodyProps) {
+  const open = useTodos().filter((t) => !t.done);
   return (
     <>
-      <Title to="today">
-        My tasks <span className="mut">{open.length || ''}</span>
+      <Title to="inbox" n={open.length}>
+        Up next
       </Title>
       <ul className="lines">
         {open.slice(0, size === 'l' ? 6 : 2).map((t) => (
-          <li key={t.id}>
-            <Check label={t.text} onClick={() => finish(t.id)} />
-            <span className="one grow">{t.text}</span>
+          <li key={t.id} className={cx(t.unread && 'unread')}>
+            <Check label={t.title} onClick={() => toast('Done', 'Undo', finish(t))} />
+            <button type="button" className="one" onClick={() => go(`inbox/${t.id}`)}>
+              {t.title}
+            </button>
           </li>
         ))}
       </ul>
-      {!open.length && <Nothing>All clear.</Nothing>}
+      {!open.length && <Nothing>You’re all caught up.</Nothing>}
       {size === 'l' && <AddLine placeholder="Add a task" onAdd={(text) => addTask(text)} />}
-    </>
-  );
-}
-
-const TicketLine = ({ ticket: t, children }: { ticket: Ticket; children: ReactNode }) => (
-  <li>
-    <button type="button" onClick={() => go(t.id)}>
-      <Ring stage={t.stage} size={16} />
-      <span className="one grow">{t.title}</span>
-      {children}
-    </button>
-  </li>
-);
-export function MineWidget({ size }: BodyProps) {
-  const person = usePerson();
-  const me = person(useBasil((s) => s.me)).id;
-  const mine = useBasil((s) => s.tickets).filter((t) => isActive(t) && person(t.who).id === me);
-  return (
-    <>
-      <Title to="tickets">You’re working on</Title>
-      <ul className="lines">
-        {mine.slice(0, size === 'l' ? 7 : 2).map((t) => (
-          <TicketLine key={t.id} ticket={t}>
-            <Cycles rounds={roundsOf(t.id)} />
-            <span className="mut nw">{stageOf(t.stage).name}</span>
-          </TicketLine>
-        ))}
-      </ul>
-      {!mine.length && <Nothing>Nothing picked up yet.</Nothing>}
     </>
   );
 }
 
 export function ReviewWidget({ size }: BodyProps) {
   useBasil((s) => s.rounds);
+  const person = usePerson();
   const waiting = useBasil((s) => s.tickets).filter((t) => t.stage === 'feedback');
-  if (!waiting.length)
-    return (
-      <>
-        <Title to="tickets">In review</Title>
-        <Nothing>No design is waiting for feedback.</Nothing>
-      </>
-    );
-  return (
-    <ul className="covers">
-      {waiting.slice(0, size === 'l' ? 4 : 2).map((t) => (
-        <li key={t.id}>
-          <button type="button" onClick={() => go(t.id)}>
-            <Picture round={coverOf(roundsOf(t.id))} phone={t.phone} />
-            <span className="one">{t.title}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-export function SprintWidget({ size }: BodyProps) {
-  const sprint = sprintsNow(useBasil((s) => s.sprints))[0];
-  const tickets = useBasil((s) => s.tickets).filter((t) => sprint && t.sprint === sprint.id);
-  if (!sprint)
-    return (
-      <>
-        <Title to="tickets">Sprint</Title>
-        <Nothing>No sprint right now.</Nothing>
-      </>
-    );
-  const done = tickets.filter((t) => t.stage === 'done').length;
-  const left = daysBetween(dayOf(), sprint.to);
-  return (
-    <button type="button" className="fill sprint-w" onClick={() => go('tickets')}>
-      <span className="row">
-        <b className="grow one">{sprint.name}</b>
-        {size === 'm' && <span className="mut nw">{left ? `${plural(left, 'day')} left` : 'Last day'}</span>}
-      </span>
-      <span className="big">
-        {done} <small>of {tickets.length} done</small>
-      </span>
-      <StageBar tickets={tickets} />
-    </button>
-  );
-}
-
-export function ProjectsWidget({ size }: BodyProps) {
-  const going = useGoing();
-  const tickets = useBasil((s) => s.tickets);
-  const open = useBasil((s) => s.projects).filter((p) => !p.done);
   return (
     <>
-      <Title to="team">Projects</Title>
-      <ul className="lines">
-        {open.slice(0, size === 'l' ? 7 : 2).map((p) => {
-          const g = going(p);
-          const own = tickets.filter((t) => t.project === p.id);
-          return (
-            <li key={p.id}>
-              <button type="button" onClick={() => go(`projects/${p.id}`)}>
-                <ProjectMark project={p} />
-                <span className="one grow">{p.name}</span>
-                {g ? (
-                  <HealthMark health={g.health} />
-                ) : (
-                  <span className="mut nw">{p.due ? dayAway(p.due) : plural(own.length, 'ticket')}</span>
+      <Title to="tickets" n={waiting.length}>
+        In review
+      </Title>
+      {waiting.length ? (
+        <ul className="covers">
+          {waiting.slice(0, size === 'l' ? 2 : 3).map((t) => (
+            <li key={t.id}>
+              <button type="button" title={t.title} onClick={() => go(t.id)}>
+                <Picture round={coverOf(roundsOf(t.id))} phone={t.phone} />
+                {size === 'l' && (
+                  <span>
+                    <b className="one">{t.title}</b>
+                    <span className="mut">{person(t.who).first}</span>
+                  </span>
                 )}
               </button>
             </li>
-          );
-        })}
-      </ul>
-      {!open.length && <Nothing>No projects yet.</Nothing>}
+          ))}
+        </ul>
+      ) : (
+        <Nothing>No design is waiting for feedback.</Nothing>
+      )}
     </>
   );
 }
 
-export function InboxWidget() {
-  const waiting = useThreads().filter((t) => t.unread && !t.archived);
-  const last = waiting[0];
-  const person = usePerson();
+export function ProjectsWidget({ size }: BodyProps) {
+  const tickets = useBasil((s) => s.tickets);
+  const open = useBasil((s) => s.projects).filter((p) => !p.done);
   return (
-    <button type="button" className="fill inbox-w" onClick={() => go(last ? `inbox/${last.id}` : 'inbox')}>
-      <span className="big">
-        {waiting.length} <small>new</small>
-      </span>
-      {last ? (
-        <span className="says">
-          <b className="one">{person(last.who).first}</b>
-          <span className="mut">{last.text || 'Shared something with you'}</span>
-        </span>
-      ) : (
-        <span className="mut">You’re all caught up.</span>
-      )}
-    </button>
+    <>
+      <Title to="projects">Projects</Title>
+      <ul className="lines proj">
+        {open.slice(0, size === 'l' ? 4 : 2).map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => go(`projects/${p.id}`)}>
+              <ProjectMark project={p} />
+              <span className="one grow">{p.name}</span>
+              <Progress tickets={tickets.filter((t) => t.project === p.id)} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!open.length && <Nothing>No projects yet.</Nothing>}
+    </>
   );
 }
 

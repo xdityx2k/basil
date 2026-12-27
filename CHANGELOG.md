@@ -1,5 +1,22 @@
 # Versions
 
+## 11
+
+Simpler and faster.
+
+- One app opens at a time and fills the screen. Windows, their buttons and the menu bar are gone. Click an app's icon again, or press Escape, to close it.
+- Inbox is one list of what needs you: tickets, tasks people sent you, your own tasks, and messages from outside. Check one off, or answer it right there. Asking someone about your task turns it into a conversation with them.
+- New offers a task or a ticket. A task can go to someone else.
+- A ticket is one column: title, status, who, when, where, the brief, your steps and the thread. Everything else is under More.
+- Projects, Team and Decisions share one app. The timeline is gone.
+- The home screen has a new arrangement, and every widget is redrawn. The music widget takes the colour of what is playing.
+- New icons in layered glass, and a dock with a gentle spring.
+- The first screen needs about half the code it did, and the rest follows after it.
+
+### Going from 10 to 11
+
+Nothing to do. Everyone starts with the new arrangement of the home screen. Old addresses still open the right place.
+
 ## 10
 
 - Inbox is rebuilt like a mail app: folders, people and services on the left, then the list, then what you are reading. It has search, unread, stars, sent and archive, and works from the keyboard (arrow keys, and E to archive).

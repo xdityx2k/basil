@@ -54,7 +54,7 @@ A design goes through iterations. In the code an iteration is a `round`.
 
 There are two roles. A super admin can do everything, and is the only one who can invite people, change roles and access, connect agents, and remove a project or a board someone else made.
 
-For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Boards, Inbox and Overview. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use. The Inbox area covers messages from outside. Conversations between people are readable only by the people in them, whatever their role.
+For each user, a super admin picks **No access**, **Can look** or **Can change** in five areas: Tickets, Reviews, Boards, Inbox and Team. Three presets fill these in: Designer, Other team and Can look. The areas and presets are in `shared/model.ts`, and the server checks them on every read, write and live update. The interface only hides what a person can't use. The Inbox area covers messages from outside. Conversations between people are readable only by the people in them, whatever their role.
 
 People in other teams can still ask for a design when tickets are look-only. They can create a request, and a designer picks it up.
 
@@ -115,10 +115,10 @@ server/spotify.ts      what each person is playing
 shared/pet.ts          how the pet eats, grows and gets hungry
 client/src/data/       the store every screen reads, and how it saves
 client/src/data/claude.ts   the same app as a Claude artifact; not used on a server
-client/src/windows.ts  which windows are open, where they are and what each one shows
-client/src/parts/      windows, the menu bar, the dock, the sidebar and the small shared pieces
+client/src/where.ts    which app is open, and the place you left each one at
+client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each app or screen
-client/src/pages/home/  the desktop: widgets, the pet, paper toss
+client/src/pages/home/  the home screen: widgets, the pet, paper toss
 client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
 client/src/styles/     one file for each part of the interface
 client/public/icons/   the dock icons, drawn by tools/icons.mjs
@@ -127,13 +127,14 @@ client/public/icons/   the dock icons, drawn by tools/icons.mjs
 ## Keep it fast
 
 - `backdrop-filter` only on Search and New, which nothing moves behind. The dock only looks like glass: blurring behind it was what made version 2 lag.
-- Animate `transform` and `opacity` only. The dock's wave sets one transform for each tile, once a frame.
+- Animate `transform` and `opacity` only. The dock's spring is CSS alone (`client/src/styles/dock.css`).
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
-- Every app stays built while its window is closed (`Windows` in `client/src/App.tsx`), so opening one only has to show it. Moving a window changes one transform (`client/src/parts/Window.tsx`).
+- The home screen arrives first. Right after it, the code of each app is fetched and the apps are built one at a time (`fetchAll` in `client/src/App.tsx`).
+- An app you have opened stays built, so going back to it only has to show it.
 - New and Search are built before anyone opens them.
 - The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
-- Three.js, the pet and the paper toss load only when their widgets are on the home screen, and stop drawing when a window covers them.
+- The pet and the paper toss load after the rest of the home screen, and stop drawing when an app covers it.
 - A class name that is styled on its own belongs to one part of the interface. A shared one once threw the boards half off the screen.
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
 - The icons are drawn once, ahead of time. To redraw them: `npm i --no-save playwright && npx playwright install chromium && npm run icons`.

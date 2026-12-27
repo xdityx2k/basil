@@ -2,43 +2,33 @@
 import { closestCenter, DndContext, MouseSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, SortableContext, useSortable, type SortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import type { AreaId } from '../../../shared/model.ts';
-import { useUnread } from '../data/inbox.ts';
+import { useUnread } from '../data/todo.ts';
 import { put, useBasil, useLevel } from '../data/store.ts';
-import { here, openApp } from '../windows.ts';
-import { go } from '../nav.ts';
 import { cx } from './basics.tsx';
 import type { SymbolName } from './icons.tsx';
 
 interface Tile {
+  /** Also the name of its icon. */
   id: string;
   name: string;
-  /** Its picture in the dock. */
-  icon: string;
   symbol: SymbolName;
   /** Only shown to people who may see this. */
   area?: AreaId;
 }
 export const TILES: Tile[] = [
-  { id: 'home', name: 'Home', icon: 'home', symbol: 'home' },
-  { id: 'today', name: 'Today', icon: 'today', symbol: 'sun' },
-  { id: 'inbox', name: 'Inbox', icon: 'inbox', symbol: 'inbox' },
-  { id: 'tickets', name: 'Tickets', icon: 'tickets', symbol: 'ticket', area: 'tickets' },
-  { id: 'team', name: 'Overview', icon: 'overview', symbol: 'overview', area: 'team' },
-  { id: 'notes', name: 'Boards', icon: 'notes', symbol: 'note' },
-  { id: 'settings', name: 'Settings', icon: 'settings', symbol: 'gear' },
+  { id: 'home', name: 'Home', symbol: 'home' },
+  { id: 'inbox', name: 'Inbox', symbol: 'inbox' },
+  { id: 'tickets', name: 'Tickets', symbol: 'ticket', area: 'tickets' },
+  { id: 'projects', name: 'Projects', symbol: 'folder', area: 'tickets' },
+  { id: 'notes', name: 'Boards', symbol: 'note' },
+  { id: 'settings', name: 'Settings', symbol: 'gear' },
 ];
 
 export function useMayOpen() {
-  const levels: Partial<Record<AreaId, number>> = {
-    tickets: useLevel('tickets'),
-    team: useLevel('team'),
-  };
-  return (id: string) => {
-    const area = TILES.find((t) => t.id === id)?.area;
-    return !area || !!levels[area];
-  };
+  const tickets = useLevel('tickets') > 0;
+  return (id: string) => tickets || !TILES.find((t) => t.id === id)?.area;
 }
 
 /** Each person's own order. A tile added in a later version joins where it belongs: after the one before it. */
@@ -61,23 +51,6 @@ export function useTiles() {
 export function useCount() {
   const inbox = useUnread();
   return (id: string) => (id === 'inbox' ? inbox : 0);
-}
-
-/** Pressing a tile opens it at once. If the press turns out to be a drag, you go back to where you were. */
-export function useOpenOrDrag() {
-  const [dragging, setDragging] = useState(false);
-  const before = useRef(here());
-  return {
-    dragging,
-    open(id: string) {
-      before.current = here();
-      openApp(id);
-    },
-    onDragging(on: boolean) {
-      setDragging(on);
-      if (on) go(before.current);
-    },
-  };
 }
 
 interface SortableProps extends ReturnType<typeof useTiles> {

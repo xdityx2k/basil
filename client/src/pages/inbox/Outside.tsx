@@ -5,6 +5,7 @@ import { archive, bringBack, type Thread } from '../../data/inbox.ts';
 import { personIn, usePerson } from '../../data/people.ts';
 import { drop, patch, useBasil, useLevel } from '../../data/store.ts';
 import { stamp } from '../../data/time.ts';
+import { titleOf, type Todo } from '../../data/todo.ts';
 import { addFeedback, addRound, addTask, makeTicket, roundsOf } from '../../data/work.ts';
 import { go, toast } from '../../nav.ts';
 import { Avatar } from '../../parts/basics.tsx';
@@ -12,23 +13,23 @@ import { LinkCard } from '../../parts/LinkCard.tsx';
 import { Menu, MenuItem } from '../../parts/overlay.tsx';
 import { TagPicker, TeamPicker } from '../../parts/pickers.tsx';
 import { Editable } from '../../parts/text.tsx';
-import { ThreadBar } from './ThreadBar.tsx';
+import { TodoBar } from './TodoBar.tsx';
 
-export const titleOf = (text: string) => text.split('\n')[0]!.slice(0, 70);
-
-export function Outside({ thread }: { thread: Thread }) {
+export function Outside({ todo, thread }: { todo: Todo; thread: Thread }) {
   const m = thread.message!;
   const name = usePerson()(m.who).name;
   const mayChange = useLevel('inbox') === 2;
   return (
     <>
-      <ThreadBar thread={thread} title={m.src} />
+      <TodoBar todo={todo} />
       <div className="body">
         <div className="read">
           <div className="row">
             <Avatar who={m.who} size={36} />
             <b className="grow">{name}</b>
-            <span className="mut nw">{stamp(thread.time)}</span>
+            <span className="mut nw">
+              {m.src}, {stamp(thread.time)}
+            </span>
           </div>
           <blockquote>{m.text}</blockquote>
           {m.made ? <LinkCard link={m.made} /> : mayChange && <Turn thread={thread} name={name} />}

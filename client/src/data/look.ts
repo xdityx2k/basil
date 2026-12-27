@@ -1,18 +1,12 @@
 // How Basil looks for you: the dock or a sidebar, light or dark. Saved with your account, so it follows you between devices.
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Pref } from '../../../shared/model.ts';
-import { useWide } from '../parts/wide.ts';
 import { get, put, useBasil } from './store.ts';
 
 const NONE: string[] = [];
 export const useLook = () => {
   const look = useBasil((s) => s.prefs.find((p) => p.id === 'look'));
   return { layout: look?.layout ?? 'dock', theme: look?.theme ?? 'auto', slim: !!look?.slim, shut: look?.shut ?? NONE } as const;
-};
-/** Apps open in windows of their own. With the sidebar, and on a phone, one of them fills the page. */
-export const useWindowed = () => {
-  const wide = useWide();
-  return useLook().layout === 'dock' && wide;
 };
 export const setLook = (change: Pick<Pref, 'layout' | 'theme' | 'slim' | 'shut'>) =>
   put('prefs', { ...get().prefs.find((p) => p.id === 'look'), ...change, id: 'look' });

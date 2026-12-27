@@ -5,12 +5,12 @@ import { usePerson } from '../data/people.ts';
 import { useBasil } from '../data/store.ts';
 import { Avatar, cx } from './basics.tsx';
 
-export function ToField({ value, onChange, focus }: { value: Who[]; onChange: (to: Who[]) => void; focus: boolean }) {
+export function ToField({ value, onChange, focus }: { value: Who[]; onChange: (to: Who[]) => void; focus?: boolean }) {
   const me = useBasil((s) => s.me);
   const people = useBasil((s) => s.people);
   const person = usePerson();
   const [typed, setTyped] = useState('');
-  const [open, setOpen] = useState(focus);
+  const [open, setOpen] = useState(!!focus);
   const [at, setAt] = useState(0);
   const q = typed.trim().toLowerCase();
   const found = people.filter((p) => !p.off && p.id !== me && !value.includes(p.id) && person(p.id).name.toLowerCase().includes(q));

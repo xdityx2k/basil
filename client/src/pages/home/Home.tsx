@@ -1,10 +1,12 @@
-// The home screen: what lies behind the window. The dock opens apps over it, and closing one brings you back here.
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+// The home screen: a grid of widgets on the wallpaper. Apps open over it, and closing one brings you back here.
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Widget } from '../../../../shared/model.ts';
-import { get, put, useBasil } from '../../data/store.ts';
+import { put, useBasil } from '../../data/store.ts';
 import { toast } from '../../nav.ts';
-import { useFront, useShell } from '../../windows.ts';
-import { Corner, cx } from '../../parts/basics.tsx';
+import { useHour } from '../../data/clock.ts';
+import { usePerson } from '../../data/people.ts';
+import { useOpenApp } from '../../where.ts';
+import { Corner, cx, IconButton } from '../../parts/basics.tsx';
 import { Dots, Menu, MenuItem } from '../../parts/overlay.tsx';
 import { Symbol } from '../../parts/icons.tsx';
 import { Gallery } from './Gallery.tsx';
@@ -29,7 +31,9 @@ function useGrid() {
       const { clientWidth: width, clientHeight: height } = box.current!;
       if (!width) return;
       if (innerWidth <= PHONE) return setGrid({ cols: 2, cell: (width - 2 * 16 - GAP) / 2 });
-      const cell = Math.round(Math.min(172, Math.max(140, (height - 3 * GAP - 14) / 4)));
+      // Six columns by four rows, as large as fits.
+      const fits = Math.min((height - 3 * GAP - 8) / 4, (width - 2 * SIDE - 5 * GAP) / 6);
+      const cell = Math.floor(Math.min(184, Math.max(140, fits)));
       setGrid({ cols: Math.max(2, Math.floor((width - 2 * SIDE + GAP) / (cell + GAP))), cell });
     };
     measure();
@@ -40,14 +44,13 @@ function useGrid() {
   return { box, grid };
 }
 
-const saveWidgets = (widgets: Widget[]) => put('prefs', { ...get().prefs.find((p) => p.id === 'home'), id: 'home', widgets });
+const saveWidgets = (widgets: Widget[]) => put('prefs', { id: 'desk', widgets });
 
-export function Home({ windowed }: { windowed: boolean }) {
-  const front = useFront();
-  // Behind a window that fills the screen, or any window when there is only room for one, nothing has to move.
-  const on = useShell((s) => (windowed ? !s.stack.some((x) => s.wins[x]?.big) : front === 'home'));
+export function Home() {
+  // Behind an app, nothing has to move.
+  const on = useOpenApp() === 'home';
   const { box, grid } = useGrid();
-  const saved = useBasil((s) => s.prefs.find((p) => p.id === 'home')?.widgets);
+  const saved = useBasil((s) => s.prefs.find((p) => p.id === 'desk')?.widgets);
   const kinds = useKinds();
   const [adding, setAdding] = useState(false);
   const cols = grid?.cols ?? 7;
@@ -80,12 +83,10 @@ export function Home({ windowed }: { windowed: boolean }) {
   const length = (n: number) => (grid ? n * grid.cell + (n - 1) * GAP : 0);
 
   return (
-    <section className={cx('homescreen', held && 'placing', !on && 'resting')} inert={!on} aria-label="Desktop">
+    <section className={cx('homescreen', held && 'placing', !on && 'resting')} inert={!on} aria-label="Home">
       <header>
-        <button type="button" className="ib add-w" aria-label="Add a widget" title="Add a widget" onClick={() => setAdding(true)}>
-          <Symbol name="widgets" />
-          <span>Edit widgets</span>
-        </button>
+        <Greeting />
+        <IconButton icon="widgets" label="Add a widget" onClick={() => setAdding(true)} />
         <Corner />
       </header>
       <div className="grid-box" ref={box}>
@@ -125,6 +126,18 @@ export function Home({ windowed }: { windowed: boolean }) {
       </div>
       {adding && <Gallery kinds={kinds} have={placed.map((w) => w.id)} onAdd={add} onClose={() => setAdding(false)} />}
     </section>
+  );
+}
+
+function Greeting() {
+  const hour = new Date(useHour()).getHours();
+  const me = usePerson()(useBasil((s) => s.me));
+  const part = hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+  return (
+    <h1>
+      Good {part}
+      {me.named && `, ${me.first}`}
+    </h1>
   );
 }
 
@@ -210,7 +223,9 @@ function Card({ widget: w, kind, on, grid, held, onStart, onChange, onRemove }: 
       onKeyDown={onKeyDown}
     >
       <article aria-label={kind.name}>
-        <kind.Body on={on} size={w.size} />
+        <Suspense>
+          <kind.Body on={on} size={w.size} />
+        </Suspense>
       </article>
       <Menu className="ib w-more" label={`${kind.name} widget`} end button={<Dots />}>
         {(close) => (

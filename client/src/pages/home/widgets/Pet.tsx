@@ -13,7 +13,7 @@ import { Bowl, Food, PetArt, type Doing } from '../pet/PetArt.tsx';
 const KIND_NAMES: Record<PetKind, string> = { cat: 'Cat', dog: 'Dog', rabbit: 'Rabbit', fox: 'Fox' };
 const NAMES: Record<PetKind, string> = { cat: 'Miso', dog: 'Biscuit', rabbit: 'Mochi', fox: 'Maple' };
 
-export function PetWidget({ on }: BodyProps) {
+export default function PetWidget({ on }: BodyProps) {
   const pet = usePet();
   const [choosing, setChoosing] = useState(false);
   if (!pet || choosing) return <Adopt onDone={() => setChoosing(false)} />;

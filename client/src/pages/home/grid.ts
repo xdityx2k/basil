@@ -6,16 +6,14 @@ export const GAP = 16;
 
 /** What a new person finds. Someone's own arrangement replaces it with the first change. */
 const FIRST: Widget[] = [
-  { id: 'weather', size: 's', x: 0, y: 0 },
-  { id: 'date', size: 's', x: 1, y: 0 },
-  { id: 'tasks', size: 'l', x: 0, y: 1 },
-  { id: 'sprint', size: 'm', x: 0, y: 3 },
-  { id: 'pet', size: 'l', x: 2, y: 0 },
-  { id: 'music', size: 'l', x: 2, y: 2 },
-  { id: 'toss', size: 'l', x: 4, y: 0 },
-  { id: 'review', size: 'm', x: 4, y: 2 },
-  { id: 'inbox', size: 's', x: 4, y: 3 },
-  { id: 'board', size: 's', x: 5, y: 3 },
+  { id: 'tasks', size: 'l', x: 0, y: 0 },
+  { id: 'weather', size: 's', x: 2, y: 0 },
+  { id: 'date', size: 's', x: 3, y: 0 },
+  { id: 'music', size: 'm', x: 2, y: 1 },
+  { id: 'pet', size: 'l', x: 4, y: 0 },
+  { id: 'review', size: 'l', x: 0, y: 2 },
+  { id: 'projects', size: 'l', x: 2, y: 2 },
+  { id: 'toss', size: 'l', x: 4, y: 2 },
 ];
 const FIRST_WIDTH = 6;
 /** The first arrangement, in the middle of a screen this wide. */

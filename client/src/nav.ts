@@ -1,9 +1,9 @@
-// Getting around, and what is open on top of the windows.
+// Getting around, and what is open on top of the app.
 import type { PointerEvent } from 'react';
 import { create } from 'zustand';
 import type { StageId, Task, TeamId, Who } from '../../shared/model.ts';
 
-export { go, useRoute } from './windows.ts';
+export { go, goBack, useRoute } from './where.ts';
 
 /** For buttons that only show something: a mouse acts when it goes down, not when it comes back up. Touch and keys work as usual.
     `show` can run twice for one click, so it must be safe to repeat. */
@@ -18,7 +18,7 @@ export const press = (show: () => void) => ({
 });
 
 /* What is open on top of the page, and the message at the bottom. */
-export type Kind = 'ticket' | 'task' | 'note' | 'project' | 'sprint';
+export type Kind = 'ticket' | 'task' | 'project' | 'sprint';
 export interface Draft {
   kind?: Kind;
   title?: string;

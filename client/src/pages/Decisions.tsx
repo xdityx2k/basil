@@ -7,10 +7,8 @@ import { go, press } from '../nav.ts';
 import { cx, Picture } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
 
-export function DecisionLog({ query }: { query: string }) {
-  const all = useDecisions();
-  const shown = all.filter((d) => `${d.round.dec} ${d.round.why} ${d.ticket.title}`.toLowerCase().includes(query));
-  const days = Map.groupBy(shown, (d) => longDay(d.round.at));
+export function DecisionLog() {
+  const days = Map.groupBy(useDecisions(), (d) => longDay(d.round.at));
   return (
     <div className="page log">
       {[...days].map(([day, decisions]) => (
@@ -23,13 +21,7 @@ export function DecisionLog({ query }: { query: string }) {
           </div>
         </section>
       ))}
-      {!shown.length && (
-        <p className="empty">
-          {all.length
-            ? 'No decisions match.'
-            : 'Write a decision on any iteration and it will be kept here, with the design that caused it.'}
-        </p>
-      )}
+      {!days.size && <p className="empty">Write a decision on any iteration and it is kept here, with the design that caused it.</p>}
     </div>
   );
 }

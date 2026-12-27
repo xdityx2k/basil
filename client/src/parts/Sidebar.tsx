@@ -4,22 +4,22 @@ import { setLook, useLook } from '../data/look.ts';
 import { useBasil, useLevel } from '../data/store.ts';
 import { ago } from '../data/time.ts';
 import { stageSince } from '../data/work.ts';
-import { compose, go, press, search } from '../nav.ts';
+import { compose, go, press, search, useRoute } from '../nav.ts';
 import { cx, IconButton, ProjectMark } from './basics.tsx';
 import { Icon, Symbol } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
-import { HOW_TO_MOVE, Sortable, SortableTile, useCount, useOpenOrDrag, useTiles } from './tiles.tsx';
+import { HOW_TO_MOVE, Sortable, SortableTile, useCount, useTiles } from './tiles.tsx';
 
 const SHOWN = 5;
 
-export function Sidebar({ on, page }: { on: string; page: string }) {
+export function Sidebar({ on }: { on: string }) {
   const { tiles, move } = useTiles();
   const count = useCount();
   const { slim } = useLook();
   const mayAsk = useLevel('tickets') > 0;
-  const { dragging, open, onDragging } = useOpenOrDrag();
+  const { page } = useRoute();
   return (
-    <nav className={cx('sidebar', dragging && 'dragging', slim && 'slim')} aria-label="Main">
+    <nav className={cx('sidebar', slim && 'slim')} aria-label="Main">
       <header>
         {!slim && (
           <>
@@ -43,7 +43,7 @@ export function Sidebar({ on, page }: { on: string; page: string }) {
             <kbd>⌘K</kbd>
           </button>
         </li>
-        <Sortable tiles={tiles} move={move} onDragging={onDragging} strategy={verticalListSortingStrategy}>
+        <Sortable tiles={tiles} move={move} strategy={verticalListSortingStrategy}>
           {tiles.map((t, i) => (
             <SortableTile key={t.id} id={t.id} onMove={(step) => move(t.id, i + step)}>
               <button
@@ -52,7 +52,7 @@ export function Sidebar({ on, page }: { on: string; page: string }) {
                 title={slim ? t.name : undefined}
                 aria-current={on === t.id ? 'page' : undefined}
                 aria-description={HOW_TO_MOVE}
-                {...press(() => open(t.id))}
+                onClick={() => go(t.id)}
               >
                 <Symbol name={t.symbol} />
                 <span className="grow">{t.name}</span>

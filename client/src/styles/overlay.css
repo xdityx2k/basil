@@ -140,9 +140,6 @@
   box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.5);
 }
 /* The board keeps its tools where messages usually go. */
-.on-wall .toast {
-  bottom: 164px;
-}
 .toast button {
   pointer-events: auto;
   color: #8ac2ff;
@@ -177,4 +174,8 @@
 }
 .auth .big {
   margin-top: 6px;
+}
+/* Clear of a board's tools. */
+.desk:has(.screen.on .tools) .toast {
+  bottom: 168px;
 }

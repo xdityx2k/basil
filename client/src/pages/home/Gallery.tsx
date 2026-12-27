@@ -1,8 +1,10 @@
+import { lazy, Suspense } from 'react';
 import { cx, IconButton } from '../../parts/basics.tsx';
 import { Icon, Symbol } from '../../parts/icons.tsx';
 import { Sheet } from '../../parts/overlay.tsx';
 import type { Kind, WidgetSize } from './kinds.tsx';
-import { PetArt } from './pet/PetArt.tsx';
+
+const PetArt = lazy(() => import('./pet/PetArt.tsx').then((m) => ({ default: m.PetArt })));
 
 interface GalleryProps {
   kinds: Partial<Record<string, Kind>>;
@@ -24,9 +26,11 @@ export const Gallery = ({ kinds, have, onAdd, onClose }: GalleryProps) => (
           <li key={id}>
             <button type="button" className={cx(has && 'has')} aria-disabled={has} onClick={() => has || onAdd(id, kind!.sizes[0]!)}>
               {id === 'pet' ? (
-                <span className="pet-pic">
-                  <PetArt kind="fox" />
-                </span>
+                <Suspense fallback={<span className="pet-pic" />}>
+                  <span className="pet-pic">
+                    <PetArt kind="fox" />
+                  </span>
+                </Suspense>
               ) : (
                 <Icon name={kind!.icon} size={52} />
               )}

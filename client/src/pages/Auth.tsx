@@ -11,7 +11,7 @@ const MODES = {
   login: { title: 'Welcome back', text: '', button: 'Sign in', url: '/api/login' },
 };
 
-export function Auth({ first }: { first: boolean }) {
+export default function Auth({ first }: { first: boolean }) {
   const { page, rest: token } = useRoute();
   const mode = first ? 'first' : token && (page === 'join' || page === 'reset') ? page : 'login';
   const { title, text, button, url } = MODES[mode];

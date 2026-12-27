@@ -300,7 +300,7 @@ export function mcp(store: Store, people: () => Promise<Person[]>) {
         return ok({
           protocolVersion: VERSIONS.find((v) => v === m.params?.protocolVersion) ?? VERSIONS[0],
           capabilities: { tools: {} },
-          serverInfo: { name: 'basil', version: '10.0.0' },
+          serverInfo: { name: 'basil', version: '11.0.0' },
           instructions:
             'Basil holds a design team’s tickets, feedback rounds and decisions. Read past decisions before suggesting a direction.',
         });

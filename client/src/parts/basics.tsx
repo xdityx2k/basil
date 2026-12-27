@@ -13,7 +13,7 @@ import {
 } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { isEarly, smallPicture } from '../data/pictures.ts';
-import { turnsOf, useTags, type Turn } from '../data/work.ts';
+import { useTags } from '../data/work.ts';
 import { compose, press, search } from '../nav.ts';
 import { Symbol, type SymbolName } from './icons.tsx';
 import { MeMenu } from './MeMenu.tsx';
@@ -32,7 +32,7 @@ export const IconButton = ({
   </button>
 );
 
-/** Search, New and you, on a phone. Elsewhere the menu bar or the sidebar has them. */
+/** Search, New and you. The sidebar has its own. */
 export const Corner = () => (
   <span className="corner">
     <IconButton icon="search" label="Search" onClick={search} />
@@ -56,7 +56,7 @@ export const Bar = ({
   children?: ReactNode;
 }) => (
   <header className="bar">
-    {onBack && <IconButton icon="back" label="Back" onClick={onBack} />}
+    {onBack && <IconButton icon="back" label="Back" className="back" onClick={onBack} />}
     {start}
     {title && (
       <div className="t">
@@ -142,44 +142,17 @@ export const HealthMark = ({ health, children }: { health: Health; children?: Re
   </span>
 );
 
-const TURNS: Record<Turn, string> = { changed: 'changed', asked: 'new one requested', open: 'in review', approved: 'approved' };
-/** How many times a design went around: one dot for each round, the last one showing where it stands. */
-export function Cycles({ rounds, word }: { rounds: Round[]; word?: boolean }) {
-  const turns = turnsOf(rounds);
-  if (!turns.length) return null;
-  const says = `Iteration ${turns.length}, ${TURNS[turns.at(-1)!]}`;
+/** How many tickets of a group are handed off. */
+export function Progress({ tickets }: { tickets: Ticket[] }) {
+  const done = tickets.filter((t) => t.stage === 'done').length;
   return (
-    <span className="cyc" title={says}>
-      <span className="dots-r" aria-hidden="true">
-        {turns.slice(word ? -4 : -6).map((t, i) => (
-          <i key={i} className={t} />
-        ))}
-      </span>
-      {word ? says : <b>v{turns.length}</b>}
-    </span>
-  );
-}
-
-/** Where a group of tickets stands, as one bar split by stage. */
-export function StageBar({ tickets, names }: { tickets: Ticket[]; names?: boolean }) {
-  const parts = STAGES.map((s, i) => ({ ...s, i, n: tickets.filter((t) => t.stage === s.id).length })).filter((s) => s.n);
-  return (
-    <span className="stagebar" role="img" aria-label={parts.map((s) => `${s.n} ${s.name}`).join(', ') || 'No tickets yet'}>
+    <span className="progress" role="img" aria-label={`${done} of ${tickets.length} done`}>
       <span>
-        {parts.map((s) => (
-          <i key={s.id} className={`st${s.i}`} style={{ flexGrow: s.n }} title={`${s.n} ${s.name}`} />
-        ))}
+        <i style={{ transform: `scaleX(${tickets.length ? done / tickets.length : 0})` }} />
       </span>
-      {names && (
-        <small>
-          {parts.map((s) => (
-            <span key={s.id}>
-              <i className={`st${s.i}`} />
-              {s.name} <b>{s.n}</b>
-            </span>
-          ))}
-        </small>
-      )}
+      <small className="mut">
+        {done}/{tickets.length}
+      </small>
     </span>
   );
 }

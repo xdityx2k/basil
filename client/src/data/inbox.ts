@@ -1,4 +1,4 @@
-// The inbox: conversations between people, and what comes in from WhatsApp, Figma, Tomato and agents, as one list of threads.
+// Conversations between people, and what comes in from WhatsApp, Figma, Tomato and agents.
 import { useMemo } from 'react';
 import type { Letter, Mark, Who } from '../../../shared/model.ts';
 import { drop, get, patch, put, useBasil, useLevel } from './store.ts';
@@ -16,16 +16,12 @@ export function useThreads() {
   const outside = useLevel('inbox') > 0;
   return useMemo(() => threadsOf(letters, outside ? messages : [], marks, me), [letters, messages, marks, me, outside]);
 }
-export const useUnread = () => useThreads().filter((t) => t.unread && !t.archived).length;
 
 /* What you do with a thread stays with you. */
-function mark(id: string, change: Omit<Mark, 'id'>) {
+export function mark(id: string, change: Omit<Mark, 'id'>) {
   if (get().marks.some((m) => m.id === id)) patch('marks', id, change);
   else put('marks', { id, ...change });
 }
-export const read = (t: Thread) => t.unread && mark(t.id, { seen: now() });
-export const unread = (t: Thread) => mark(t.id, { seen: '' });
-export const star = (t: Thread) => mark(t.id, { star: !t.star });
 export const archive = (id: string) => mark(id, { done: now(), seen: now() });
 export const bringBack = (id: string) => mark(id, { done: '' });
 

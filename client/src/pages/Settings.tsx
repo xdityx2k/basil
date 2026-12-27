@@ -35,7 +35,7 @@ const TABS: Tab[][] = [
 ];
 const YOU: Tab = { id: 'you', name: 'Account', icon: 'person', tint: '#8e8e93', Page: You };
 
-export function Settings() {
+export default function Settings() {
   const tab = useRoute().rest;
   const current = [...TABS.flat(), YOU].find((t) => t.id === tab) ?? TABS[0]![0]!;
   const me = useBasil((s) => s.me);

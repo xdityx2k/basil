@@ -5,7 +5,7 @@ import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
 import { friendly, patch, useBasil } from '../data/store.ts';
 import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
 import { go, press, toast } from '../nav.ts';
-import { here } from '../windows.ts';
+import { here } from '../where.ts';
 import { AddLine, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
 import { DecisionBox, FeedbackItem, rootsOf, Verdict } from '../parts/feedback.tsx';
 import { FileInput } from '../parts/FileInput.tsx';

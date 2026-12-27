@@ -4,7 +4,7 @@ import { personIn } from '../data/people.ts';
 import { get, useBasil } from '../data/store.ts';
 import { now } from '../data/time.ts';
 import { go, toast } from '../nav.ts';
-import { here } from '../windows.ts';
+import { here } from '../where.ts';
 
 export function useNews() {
   const letters = useBasil((s) => s.letters);
