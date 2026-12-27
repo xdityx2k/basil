@@ -81,6 +81,9 @@
   inset: 0;
   pointer-events: none;
 }
+.den .pet-panel {
+  pointer-events: auto;
+}
 /* Through the doorway you only see what the door lets you see. */
 .den:has([data-inside]) {
   clip-path: inset(45% 28.7% 29% 59.2% round calc(var(--w) * 0.061) calc(var(--w) * 0.061) 0 0);
@@ -290,7 +293,7 @@
   color: #fff;
 }
 /* The sky may be bright here, or a tree may stand in it. */
-.house-full > header::before {
+.house-full > header:has(.deg)::before {
   content: '';
   position: absolute;
   z-index: -1;

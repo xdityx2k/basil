@@ -397,8 +397,18 @@
   .player-full .stage {
     grid-template-columns: minmax(0, 560px);
     gap: 26px;
-    align-content: center;
-    padding: calc(72px + env(safe-area-inset-top)) 18px 0;
+    align-content: safe center;
+    padding: calc(66px + env(safe-area-inset-top)) 18px 0;
+  }
+  /* There is no room to explain what a finger finds out by itself. */
+  .player-full .mix > p {
+    display: none;
+  }
+  .mix {
+    gap: 9px;
+  }
+  .slide {
+    height: 38px;
   }
   .crate {
     gap: 18px;

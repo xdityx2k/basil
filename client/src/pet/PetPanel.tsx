@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Pet } from '../../../shared/model.ts';
 import { moodOf } from '../../../shared/pet.ts';
 import { bodyNow, sendHome, type Dish } from '../data/pet.ts';
-import { leaveFull, useUi } from '../nav.ts';
+import { useUi } from '../nav.ts';
 import { cx, IconButton } from '../parts/basics.tsx';
 import { Adopt } from './Adopt.tsx';
 import { PET_KINDS } from './kinds.ts';
@@ -67,18 +67,8 @@ export function PetPanel({ pet, at, onFeed, onClose }: Props) {
           <span className="mut">{saysOf(pet)}</span>
         </span>
         <IconButton icon="edit" size={17} label="Change your pet" onClick={() => setChanging(!changing)} />
-        {inHouse ? (
-          <button
-            type="button"
-            className="btn sml"
-            onClick={() => {
-              sendHome(false);
-              leaveFull();
-            }}
-          >
-            Let out
-          </button>
-        ) : (
+        {/* In the house, the bar below has this. */}
+        {!inHouse && (
           <button type="button" className="btn sml" onClick={() => sendHome(true)}>
             Send home
           </button>
