@@ -16,6 +16,11 @@ export function adopt(kind: PetKind, name: string) {
   const old = mine();
   save(old ? { ...old, kind, name } : { kind, name, full: 58, weight: 46, at: now(), born: now(), meals: [] });
 }
+/** Calls it into its house, or lets it out over the whole screen. */
+export function sendHome(home: boolean) {
+  const pet = mine();
+  if (pet) save({ ...pet, home });
+}
 const KEPT = 40;
 export function giveMeal(meal: Omit<Meal, 'at'>) {
   const pet = mine();

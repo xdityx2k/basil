@@ -43,19 +43,32 @@ interface Toast {
   run?: () => void;
   key: number;
 }
+/** What fills the whole screen, and where on it you clicked. */
+export interface Full {
+  what: 'music' | 'toss' | 'house';
+  x: number;
+  y: number;
+}
 interface Ui {
   draft: Draft | null;
+  full: Full | null;
   searching: boolean;
   outgoing: Outgoing | null;
   /** Goes up whenever New or Search closes, so a fresh one is built ahead of the next time. */
   fresh: number;
   toast: Toast | null;
 }
-export const useUi = create<Ui>()(() => ({ draft: null, searching: false, outgoing: null, fresh: 0, toast: null }));
+export const useUi = create<Ui>()(() => ({ draft: null, full: null, searching: false, outgoing: null, fresh: 0, toast: null }));
 export const compose = (draft: Draft = {}) =>
   // The one waiting in the background is empty, so anything already filled in needs its own.
   useUi.setState(({ fresh }) => ({ draft, searching: false, fresh: Object.keys(draft).length ? fresh + 1 : fresh }));
 export const search = () => useUi.setState({ searching: true, draft: null });
+/** Fills the screen with something from the home screen. It grows from the card it belongs to. */
+export function fillScreen(what: Full['what'], from: Element) {
+  const { left, top, width, height } = from.getBoundingClientRect();
+  useUi.setState({ full: { what, x: left + width / 2, y: top + height / 2 } });
+}
+export const leaveFull = () => useUi.setState({ full: null });
 /** Starts a message. With a link, it shares that ticket, design or project. */
 export const write = (outgoing: Outgoing = {}) => useUi.setState({ outgoing });
 export const closeOverlay = () => useUi.setState(({ fresh }) => ({ draft: null, searching: false, outgoing: null, fresh: fresh + 1 }));

@@ -62,7 +62,7 @@ export async function serverBackend(): Promise<Backend | null> {
     if (all.server.weather)
       extend({
         weather: {
-          credit: { name: 'MET Norway', url: 'https://api.met.no' },
+          credit: { name: 'Open-Meteo', url: 'https://open-meteo.com' },
           now: ({ key }) => call<Weather>('GET', `/api/weather?at=${encodeURIComponent(key)}`),
         },
       });

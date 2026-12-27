@@ -1,9 +1,8 @@
 // The first thing you see: what waits for feedback, what is yours to do, and a few things to keep you company.
-import { lazy, Suspense, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Ticket } from '../../../../shared/model.ts';
 import { useHour } from '../../data/clock.ts';
 import { usePerson } from '../../data/people.ts';
-import { usePet } from '../../data/pet.ts';
 import { get, put, useBasil, useLevel } from '../../data/store.ts';
 import { finish, useTodos, type Todo } from '../../data/todo.ts';
 import { addTask, coverOf, isWaiting, pickUp, useRounds } from '../../data/work.ts';
@@ -14,21 +13,19 @@ import { Cycles } from '../../parts/Cycles.tsx';
 import { Due } from '../../parts/Due.tsx';
 import { Symbol } from '../../parts/icons.tsx';
 import { Menu, MenuItem } from '../../parts/overlay.tsx';
-import { Adopt } from '../../pet/Adopt.tsx';
+import { HouseCard } from '../house/House.tsx';
 import { Player } from './Player.tsx';
-import { WeatherCard } from './Weather.tsx';
-
-const TossCard = lazy(() => import('./Toss.tsx'));
+import { TossCard } from './TossCard.tsx';
 
 const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 const COVERS = 3;
 const LINES = 7;
 
 const EXTRAS = [
+  { id: 'house', name: 'Pet’s house and weather' },
   { id: 'music', name: 'Record player' },
-  { id: 'weather', name: 'Weather' },
   { id: 'toss', name: 'Paper toss' },
-  { id: 'pet', name: 'Your pet' },
+  { id: 'pet', name: 'Your pet, walking around' },
 ];
 const NONE: string[] = [];
 const useHidden = () => useBasil((s) => s.prefs.find((p) => p.id === 'home')?.shut ?? NONE);
@@ -36,7 +33,6 @@ const useHidden = () => useBasil((s) => s.prefs.find((p) => p.id === 'home')?.sh
 export function Home() {
   const on = useOpenApp() === 'home';
   const hidden = useHidden();
-  const pet = usePet();
   const today = new Date(useHour()).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const shows = (id: string) => !hidden.includes(id);
   const mayAsk = useLevel('tickets') > 0;
@@ -46,35 +42,22 @@ export function Home() {
         <WhatShows hidden={hidden} />
       </Bar>
       <div className="body">
-        <div className={cx('home', !EXTRAS.some((x) => shows(x.id) && !(x.id === 'pet' && pet)) && 'alone')}>
+        <div className={cx('home', !EXTRAS.some((x) => x.id !== 'pet' && shows(x.id)) && 'alone')}>
           <div className="home-main">
             {mayAsk && <Waiting />}
             <UpNext />
             <ToPickUp />
           </div>
           <aside>
-            {shows('music') && <Player on={on} />}
-            {shows('weather') && <WeatherCard on={on} />}
-            {shows('toss') && (
-              <Suspense>
-                <TossCard />
-              </Suspense>
-            )}
-            {shows('pet') && !pet && <AdoptCard />}
+            {shows('house') && <HouseCard on={on} />}
+            {shows('music') && <Player />}
+            {shows('toss') && <TossCard />}
           </aside>
         </div>
       </div>
     </>
   );
 }
-
-const AdoptCard = () => (
-  <section className="adopt-card">
-    <h2>Adopt a pet</h2>
-    <p className="mut">It walks around while you work, and eats what you finish.</p>
-    <Adopt />
-  </section>
-);
 
 const WhatShows = ({ hidden }: { hidden: string[] }) => (
   <Menu className="ib" label="What shows here" end button={<Symbol name="widgets" />}>

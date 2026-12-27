@@ -15,7 +15,7 @@ from studio import DRAFT, add, ball, circle, glow, linear, material, metal, plas
 W, H = 4.2, 3.3
 CENTRE, RECORD = (-0.5, 0.0), 1.38
 PIVOT, REACH = (1.42, 0.98), 2.06
-WIDE = 420 if DRAFT else 880
+WIDE = 420 if DRAFT else 1600
 
 
 def set_up(transparent):
@@ -24,7 +24,7 @@ def set_up(transparent):
     # The tile of the icons isn't needed here.
     for ob in [o for o in s.objects if o.type == 'MESH']:
         bpy.data.objects.remove(ob)
-    s.cycles.samples = 48 if DRAFT else 140
+    s.cycles.samples = 48 if DRAFT else 72
     s.render.film_transparent = transparent
     s.camera.data.type, s.camera.data.ortho_scale = 'ORTHO', W
     s.camera.location = (0, 0, 6)
@@ -120,7 +120,7 @@ def base():
         slab(circle(0.07), steel, z=0, thick=0.07, edge=0.02, at=(x, -1.36))
     ball(0.028, glow('#66ff9a', 3), (1.42, -1.36, 0.01))
     slab(rounded(0.12, 0.62, 0.05), dark, z=0, thick=0.02, edge=0.008, at=(1.86, -0.9))
-    slab(rounded(0.2, 0.1, 0.03), steel, z=0.02, thick=0.08, edge=0.02, at=(1.86, -0.86))
+    # The knob of the speed slides in it, so it is drawn by the page.
 
 
 def arm():

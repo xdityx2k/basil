@@ -17,6 +17,8 @@
 @import './settings.css';
 @import './people.css';
 @import './home.css';
+@import './player.css';
+@import './house.css';
 @import './pet.css';
 @import './toss.css';
 @import './overlay.css';

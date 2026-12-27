@@ -72,7 +72,8 @@ There is no email sending. Invite and new password links are copied from Setting
 
 **Agents.** Settings, Agents and apps gives each agent its own MCP address, `/mcp/<token>`. The same token works as a `Bearer` header on `/mcp`. Tools: `list_tickets`, `get_ticket`, `list_decisions`, `list_projects`, `create_ticket`, `add_feedback`, `add_comment`, `move_ticket`, each behind a permission. The address holds a secret, so keep `/mcp/` paths out of proxy logs.
 
-**Weather.** Set `WEATHER_CONTACT` to an email or website. MET Norway's free service asks every app to say who it is.
+**Weather.** Set `WEATHER_API` to an [Open-Meteo](https://open-meteo.com) address: your own server, theirs with a `WEATHER_KEY`, or the
+free one, which is not for commercial use. `.env.example` has all three.
 
 **Spotify.** Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and add `PUBLIC_URL/api/spotify/back` as a redirect address in Spotify's dashboard. Each person connects their own account from the home screen. Playing and pausing needs Spotify Premium.
 

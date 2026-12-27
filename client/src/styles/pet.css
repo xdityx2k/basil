@@ -12,16 +12,14 @@
   inset: 0;
   transform-origin: 50% 94%;
 }
-.pet-turn {
+.pet-picture,
+.pet-picture > * {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 94%;
-  transform: scale(var(--wide), var(--high));
+  width: 100%;
+  height: 100%;
 }
-[data-way='left'] .pet-turn {
-  transform: scale(calc(var(--wide) * -1), var(--high));
-}
-.pet.weak .pet-turn {
+.pet.weak .pet-picture {
   filter: saturate(0.72);
 }
 .held .pet-body {
@@ -30,36 +28,18 @@
 }
 @keyframes swing {
   from {
-    transform: rotate(-7deg);
+    transform: rotate(-4deg);
   }
   to {
-    transform: rotate(7deg);
-  }
-}
-/* A row of pictures that slides behind a window one picture wide. The browser does it without any help from the page. */
-.strip {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-.strip img {
-  display: block;
-  width: calc(100% * var(--of));
-  max-width: none;
-  height: 100%;
-}
-@keyframes strip {
-  to {
-    transform: translateX(-100%);
+    transform: rotate(4deg);
   }
 }
 .pet-shadow {
   position: absolute;
   left: 20%;
   right: 20%;
-  bottom: 2px;
-  height: 12px;
+  bottom: 1.5%;
+  height: 11%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(0, 0, 0, 0.34), transparent);
   transition: opacity 0.2s;
@@ -229,13 +209,11 @@
 .four [aria-checked='true'] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
-.four i {
-  width: 142%;
-  aspect-ratio: 350 / 230;
-  background-size: calc(100% * var(--of)) 100%;
+.four img {
+  width: 128%;
+  max-width: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .strip img,
   .held .pet-body {
     animation: none !important;
   }

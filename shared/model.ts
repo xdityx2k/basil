@@ -354,6 +354,8 @@ export interface Pet {
   weight: number;
   at: string;
   born: string;
+  /** In its house on the home screen, and not walking over everything. */
+  home?: boolean;
   meals: Meal[];
 }
 /** Something on the home screen, and the cell its top left corner is in. */

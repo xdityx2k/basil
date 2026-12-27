@@ -13,7 +13,7 @@ let basil: Basil,
   outside: http.Server,
   tomatoDown = false,
   comments: object[] = [];
-const asked: http.IncomingHttpHeaders[] = [];
+const asked: string[] = [];
 const steered: string[] = [];
 const sent: { raw: string; sig: unknown }[] = [];
 const listen = (s: http.Server) =>
@@ -38,23 +38,9 @@ before(async () => {
       return;
     }
     if (u.pathname === '/sky') {
-      asked.push(q.headers);
-      r.writeHead(200, { 'content-type': 'application/json', expires: new Date(Date.now() + 3_600_000).toUTCString() });
-      return r.end(
-        JSON.stringify({
-          properties: {
-            timeseries: [
-              {
-                time: '2026-12-26T00:00:00Z',
-                data: {
-                  instant: { details: { air_temperature: 21.4, wind_speed: 5, relative_humidity: 60 } },
-                  next_1_hours: { summary: { symbol_code: 'lightrainshowers_night' } },
-                },
-              },
-            ],
-          },
-        }),
-      );
+      asked.push(u.search);
+      r.writeHead(200, { 'content-type': 'application/json' });
+      return r.end(JSON.stringify({ current: { temperature_2m: 21.4, wind_speed_10m: 18, weather_code: 61, is_day: 0 } }));
     }
     if (u.pathname === '/api/token') {
       let b = '';
@@ -106,7 +92,7 @@ before(async () => {
       FIGMA_WEBHOOK_PASSCODE: 'pass',
       WHATSAPP_APP_SECRET: 'wa',
       WHATSAPP_VERIFY_TOKEN: 'verify',
-      WEATHER_CONTACT: 'design@example.com',
+      WEATHER_KEY: 'sky-key',
       WEATHER_API: `${o}/sky`,
       SPOTIFY_CLIENT_ID: 'id',
       SPOTIFY_CLIENT_SECRET: 'secret',
@@ -537,14 +523,14 @@ test('a conversation is read only by the people in it', async () => {
   assert.equal((await boss('GET', '/api/state')).body.docs.marks.length, 0);
   for (const id of ['l1', 'l3']) assert.equal((await mira('DELETE', `/api/docs/letters/${id}`)).status, 200);
 });
-test('the weather comes from MET Norway, asked once and with our name', async () => {
+test('the weather comes from Open-Meteo, and is asked for once', async () => {
   assert.equal((await nobody('GET', '/api/weather?at=19.07,72.87')).status, 401);
   assert.equal((await boss('GET', '/api/weather?at=here')).status, 400);
   const w = (await boss('GET', '/api/weather?at=19.07,72.87')).body;
   assert.deepEqual([w.now, w.sky, w.day, w.wind], [21.4, 'rain', false, 18]);
   await boss('GET', '/api/weather?at=19.07,72.87');
   assert.equal(asked.length, 1);
-  assert.match(asked[0]!['user-agent']!, /design@example\.com/);
+  assert.match(asked[0]!, /latitude=19\.07&longitude=72\.87&.*apikey=sky-key/);
 });
 test('Spotify: each person connects their own, and its key is kept encrypted', async () => {
   const c = as((await nobody('POST', '/api/login', { email: 'boss@example.com', password: 'correct horse' })).cookie);

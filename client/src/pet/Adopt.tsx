@@ -1,12 +1,12 @@
 // Choosing a pet, on the home screen the first time and from the pet itself after that.
-import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { PETS, type PetKind } from '../../../shared/model.ts';
 import { adopt, usePet } from '../data/pet.ts';
-import { MOVES, PET_KINDS } from './moves.ts';
+import { PET_KINDS } from './kinds.ts';
 
 export function Adopt({ onDone }: { onDone?: () => void }) {
   const old = usePet();
-  const [kind, setKind] = useState<PetKind>(old?.kind ?? 'cat');
+  const [kind, setKind] = useState<PetKind>(old?.kind ?? 'dog');
   const [name, setName] = useState(old?.name ?? '');
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -18,7 +18,7 @@ export function Adopt({ onDone }: { onDone?: () => void }) {
       <div className="four" role="radiogroup" aria-label="Which pet">
         {PETS.map((k) => (
           <button type="button" key={k} role="radio" aria-checked={k === kind} aria-label={PET_KINDS[k].name} onClick={() => setKind(k)}>
-            <i style={{ '--of': MOVES.sit.pictures, backgroundImage: `url(pets/${k}-sit.webp)` } as CSSProperties} />
+            <img src={`pets/${k}.webp`} alt="" draggable={false} />
           </button>
         ))}
       </div>

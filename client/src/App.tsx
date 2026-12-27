@@ -5,6 +5,7 @@ import { closeOverlay, compose, search, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
 import { Dock } from './parts/Dock.tsx';
+import { FullScreen } from './parts/FullScreen.tsx';
 import { useNews } from './parts/news.ts';
 import { NewMessage } from './parts/NewMessage.tsx';
 import { Toast } from './parts/overlay.tsx';
@@ -126,6 +127,7 @@ function Overlays() {
           <Pet />
         </Suspense>
       )}
+      <FullScreen />
       <Toast />
     </>
   );

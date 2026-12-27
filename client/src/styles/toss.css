@@ -1,8 +1,8 @@
 /* paper toss */
 .toss {
   position: relative;
-  height: 268px;
-  border-radius: 20px;
+  height: 176px;
+  border-radius: 22px;
   overflow: clip;
   color: light-dark(#1d1d1f, #f5f5f5);
 }
@@ -17,9 +17,44 @@
 .toss canvas:active {
   cursor: grabbing;
 }
+.toss.full {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  border-radius: 0;
+}
 .toss > :not(canvas) {
   position: absolute;
+}
+.toss > :not(canvas, button) {
   pointer-events: none;
+}
+.toss-name {
+  left: 18px;
+  top: 14px;
+  display: grid;
+  font-size: 13px;
+}
+.toss-name b {
+  font-size: 15px;
+}
+.toss.full .score {
+  left: 30px;
+  top: calc(20px + env(safe-area-inset-top));
+}
+.toss.full .score b {
+  font-size: 76px;
+}
+.toss.full .windy {
+  top: calc(26px + env(safe-area-inset-top));
+}
+.toss.full .call {
+  font-size: 44px;
+}
+.toss.full .w-hint {
+  justify-content: center;
+  gap: 28px;
+  bottom: calc(26px + env(safe-area-inset-bottom));
 }
 .score {
   left: 18px;
