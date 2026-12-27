@@ -2,7 +2,7 @@
 .rev {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 356px;
+  grid-template-columns: minmax(0, 1fr) 392px;
   min-height: 0;
 }
 .canvas {
@@ -159,151 +159,10 @@
   field-sizing: fixed;
   overflow: auto;
 }
-.film {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 14px 12px;
-}
-.film > div {
-  display: flex;
-  gap: 9px;
-  overflow-x: auto;
-  padding: 6px 3px 4px;
-  margin: auto 0 auto auto;
-  scrollbar-width: none;
-}
-.film > .ib {
-  margin-inline-end: auto;
-}
-.film div button {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  font-size: 13px;
-  color: var(--mut);
-  flex: none;
-}
-.film .pic {
-  width: 46px;
-  height: 46px;
-  border-radius: 11px;
-  box-shadow: 0 0 0 1px var(--line);
-}
-.film .pic.blank {
-  font-size: 0;
-}
-.film .on {
-  color: var(--ink);
-  font-weight: 600;
-}
-.film .on .pic {
-  box-shadow:
-    0 0 0 2px var(--table),
-    0 0 0 4px var(--ink);
-}
-.panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.pn {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px 20px 20px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--fill2) transparent;
-}
 .p-title {
   font-size: 20px;
   line-height: 1.22;
   font-weight: 600;
   letter-spacing: -0.022em;
   margin-bottom: 5px;
-}
-.dec {
-  background: var(--fill);
-  border-radius: 16px;
-  padding: 13px 15px;
-  margin: 18px -4px 0;
-  display: grid;
-  gap: 3px;
-}
-.dn {
-  font-weight: 600;
-  font-size: 15px;
-  letter-spacing: -0.012em;
-}
-.fbs {
-  margin-top: 24px;
-  display: grid;
-  gap: 6px;
-}
-.fb {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  margin: 0 -12px;
-  border-radius: 16px;
-  transition: background 0.06s;
-}
-.fb.on {
-  background: var(--fill);
-}
-.fb header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 24px;
-}
-.fb header .mut {
-  font-size: 13px;
-  white-space: nowrap;
-}
-.fb header b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fb p {
-  line-height: 1.5;
-}
-.re {
-  padding-inline-start: 12px;
-  box-shadow: inset 2px 0 0 var(--fill2);
-}
-.out {
-  display: flex;
-  gap: 8px;
-  align-items: baseline;
-}
-.out button {
-  flex: none;
-  height: 24px;
-  padding: 0 10px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  background: var(--fill);
-}
-.fb.on :is(.btn, .out button) {
-  background: var(--fill2);
-}
-.out button.yes {
-  color: light-dark(#1f8643, #5fd487);
-  background: light-dark(#e6f4ea, #1f3a28) !important;
-}
-.say {
-  flex: none;
-  padding: 10px 16px 14px;
-}
-.okd {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  color: light-dark(#1f8643, #5fd487);
-  padding: 0 10px;
 }

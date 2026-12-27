@@ -1,6 +1,6 @@
 {
   "name": "basil",
-  "version": "12.0.0",
+  "version": "13.0.0",
   "private": true,
   "description": "A tracker for the design team",
   "type": "module",
@@ -14,7 +14,9 @@
     "demo": "npm run build && node server/start.ts --demo",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "icons": "node tools/icons.mjs",
+    "draw:icons": "python tools/icons.py client/public/icons",
+    "draw:player": "python tools/turntable.py client/public/player",
+    "draw:pets": "python tools/pets.py",
     "format": "prettier --write ."
   },
   "dependencies": {

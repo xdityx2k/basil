@@ -31,7 +31,7 @@ export function NewMessage({ start }: { start: Outgoing }) {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit();
   };
   return (
-    <Sheet label="New message" className="letter-new" glass onClose={closeOverlay}>
+    <Sheet label="New message" className="letter-new" onClose={closeOverlay}>
       <div className="letter-in" onKeyDown={onKeyDown}>
         <ToField value={to} onChange={setTo} focus={!start.to} />
         <input

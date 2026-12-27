@@ -18,7 +18,6 @@ import { dayMonth, dayOf } from '../data/time.ts';
 import { addProject, addSprint, ensureTag, inOrder, nextSprint, placed, useTags, type Place } from '../data/work.ts';
 import { toast } from '../nav.ts';
 import { Avatar, Avatars, cx, IconButton, plural, ProjectMark, Ring, Tag, Tags, TeamName } from './basics.tsx';
-import { DayPicker } from './Calendar.tsx';
 import { Symbol } from './icons.tsx';
 import { Menu, MenuItem } from './overlay.tsx';
 
@@ -154,10 +153,6 @@ export const TeamPicker = ({
       </>
     )}
   </Menu>
-);
-
-export const DuePicker = (props: { value?: string; onChange: (v: string) => void; none?: string; disabled?: boolean }) => (
-  <DayPicker name="Needed by" {...props} />
 );
 
 /** The last line of a menu: making the thing you were looking for, right there. */

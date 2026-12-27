@@ -134,15 +134,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.letter > .menu-wrap {
-  position: absolute;
-  top: 4px;
-  right: 8px;
-}
-.letter:is(:hover, :focus-within) > .menu-wrap .act,
-.letter .act[aria-expanded='true'] {
-  opacity: 1;
-}
 .reply {
   padding: 0 20px 18px;
 }

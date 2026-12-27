@@ -1,0 +1,197 @@
+// A ticket's one conversation, from the first word to the approval. Every revision is a chapter in it, and one is open at a time.
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Round, Ticket } from '../../../shared/model.ts';
+import { usePerson } from '../data/people.ts';
+import { patch, useBasil, useLevel } from '../data/store.ts';
+import { addComment, chaptersOf, saidIn, type Chapter, type Post } from '../data/talk.ts';
+import { ago } from '../data/time.ts';
+import { addFeedback, feedbackOf, standingOf, useComments, useRounds } from '../data/work.ts';
+import { cx, Picture } from '../parts/basics.tsx';
+import { Symbol } from '../parts/icons.tsx';
+import { Editable } from '../parts/text.tsx';
+import { Composer } from './Composer.tsx';
+import { Message } from './Message.tsx';
+import { Outcome } from './Outcome.tsx';
+
+export function useChapters(ticket: string): Chapter[] {
+  const rounds = useRounds(ticket);
+  const comments = useComments(ticket);
+  const feedback = useBasil((s) => s.feedback);
+  return useMemo(
+    () =>
+      chaptersOf(
+        rounds,
+        feedback.filter((f) => f.t === ticket),
+        comments,
+      ),
+    [rounds, comments, feedback, ticket],
+  );
+}
+/** Feedback that points at a spot on the design. Its place in this list is the number on its pin. */
+export const pinsOf = (posts: Post[] = []) => posts.filter((p) => p.feedback?.x != null);
+
+interface Props {
+  ticket: Ticket;
+  /** The revision on show. */
+  open?: Round;
+  onOpen: (r: Round) => void;
+  /** The feedback whose pin is picked. */
+  picked: string;
+  onPick: (id: string) => void;
+  onShare: () => void;
+}
+export function TicketThread({ ticket: t, open, onOpen, picked, onPick, onShare }: Props) {
+  const chapters = useChapters(t.id);
+  const rounds = useRounds(t.id);
+  const latest = open === rounds.at(-1);
+  const scroll = useRef<HTMLDivElement>(null);
+  const said = saidIn(chapters.flatMap((c) => c.posts));
+  // Like any conversation, it opens at its end.
+  useLayoutEffect(() => {
+    const box = scroll.current!;
+    if (latest) box.scrollTop = box.scrollHeight;
+    else box.querySelector('.chapter.open')?.scrollIntoView({ block: 'start' });
+  }, [open?.id, latest, said]);
+  useLayoutEffect(() => {
+    if (picked)
+      scroll.current!.querySelector(`[data-id="${CSS.escape(picked)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [picked]);
+  return (
+    <aside className="talk" aria-label="Conversation">
+      <div className="talk-in" ref={scroll}>
+        {chapters.map((c) =>
+          c.round ? (
+            <section key={c.round.id} className={cx('chapter', c.round === open && 'open')}>
+              <ChapterHead ticket={t} chapter={c} n={rounds.indexOf(c.round) + 1} of={rounds.length} onOpen={() => onOpen(c.round!)} />
+              {c.round === open && <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />}
+            </section>
+          ) : (
+            <section key="before" className="chapter">
+              <Talk ticket={t} chapter={c} picked={picked} onPick={onPick} />
+            </section>
+          ),
+        )}
+        {!chapters.length && <p className="empty">Nobody has said anything yet.</p>}
+      </div>
+      {open && latest && <Outcome ticket={t} round={open} n={rounds.length} onShare={onShare} />}
+      <Say ticket={t} round={open} n={open ? rounds.indexOf(open) + 1 : 0} />
+    </aside>
+  );
+}
+
+function ChapterHead({
+  ticket: t,
+  chapter: c,
+  n,
+  of,
+  onOpen,
+}: {
+  ticket: Ticket;
+  chapter: Chapter;
+  n: number;
+  of: number;
+  onOpen: () => void;
+}) {
+  const r = c.round!;
+  const { state, words } = standingOf(r, n === of, feedbackOf(r.id));
+  const count = saidIn(c.posts);
+  return (
+    <button type="button" className={`chapter-head is-${state}`} onClick={onOpen}>
+      <Picture round={r} phone={t.phone && !r.wide} />
+      <span className="grow">
+        <b className="one">
+          R{n} <span>{r.title}</span>
+        </b>
+        <span className="mut one">
+          <i />
+          {words}, {ago(r.at)}
+        </span>
+      </span>
+      {count > 0 && (
+        <span className="mut count">
+          <Symbol name="chat" size={14} />
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/** What a revision shows, everything said about it, and what was decided. */
+export function Talk({ ticket: t, chapter, picked, onPick }: Pick<Props, 'ticket' | 'picked' | 'onPick'> & { chapter: Chapter }) {
+  const { round: r, posts } = chapter;
+  const mayReview = useLevel('reviews') === 2;
+  const pins = pinsOf(posts);
+  return (
+    <div className="chapter-in">
+      {r && (r.what || mayReview) && (
+        <Editable
+          multiline
+          className="mut"
+          label="What this revision shows"
+          placeholder="What does this revision show?"
+          value={r.what}
+          onSave={(what) => patch('rounds', r.id, { what })}
+        />
+      )}
+      {posts.map((p) => (
+        <Message
+          key={p.id}
+          post={p}
+          pin={pins.indexOf(p) + 1}
+          on={picked === p.id}
+          onPick={pins.includes(p) ? () => onPick(p.id) : undefined}
+          onAnswer={(text) => addComment(t.id, text, { re: p.id })}
+        />
+      ))}
+      {r && (r.dec || (mayReview && posts.length > 0)) && <Decision round={r} />}
+    </div>
+  );
+}
+
+function Decision({ round: r }: { round: Round }) {
+  const mayReview = useLevel('reviews') === 2;
+  const picked = useRounds(r.t).findIndex((x) => x.id === r.pick);
+  return (
+    <fieldset className={cx('decision', r.dec && 'made')} disabled={!mayReview}>
+      <Symbol name="bulb" size={17} />
+      <div>
+        <Editable label="Decision" placeholder="Add the decision" value={r.dec} onSave={(dec) => patch('rounds', r.id, { dec })} />
+        {(r.dec || r.why) && (
+          <Editable
+            multiline
+            className="mut"
+            label="Why"
+            placeholder="And why?"
+            value={r.why}
+            onSave={(why) => patch('rounds', r.id, { why })}
+          />
+        )}
+        {picked >= 0 && <span className="mut">Went with R{picked + 1}</span>}
+      </div>
+    </fieldset>
+  );
+}
+
+/** Where you write. On a design, it can also ask for a change, which then has to be decided. */
+export function Say({ ticket: t, round: r, n }: { ticket: Ticket; round?: Round; n: number }) {
+  const mayReview = useLevel('reviews') === 2;
+  const [asks, setAsks] = useState(false);
+  const { first } = usePerson()(t.who);
+  const send = (text: string) => {
+    if (r && asks) addFeedback(r, text);
+    else addComment(t.id, text, r && { r: r.id });
+    setAsks(false);
+  };
+  const to = r ? `on revision ${n}` : t.who ? `for ${first}` : 'on this ticket';
+  return (
+    <Composer placeholder={asks ? `What should change in revision ${n}?` : `Comment ${to}`} onSend={send}>
+      {r && mayReview && (
+        <button type="button" className={cx('ask', asks && 'on')} aria-pressed={asks} onClick={() => setAsks(!asks)}>
+          <Symbol name="refresh" size={14} weight={2} />
+          Needs a change
+        </button>
+      )}
+    </Composer>
+  );
+}

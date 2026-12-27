@@ -475,6 +475,16 @@ test('a board is seen and changed only by those it is shared with', async () => 
   assert.equal(await status(mira, 'PATCH', '/api/docs/items/plan-1', { text: 'Loud launch' }), 403);
   assert.equal(await status(mira, 'PATCH', '/api/docs/boards/plan', { open: 'edit' }), 403);
 
+  // Someone who may comment adds their own comments, and nothing else.
+  await boss('PATCH', '/api/docs/boards/plan', { people: { [miraId]: 'comment' } });
+  const talk = { ...note, kind: 'comment', w: 0, h: 0, text: 'Too quiet?' };
+  await boss('PUT', '/api/docs/items/plan-3', talk);
+  assert.equal(await status(mira, 'PUT', '/api/docs/items/plan-4', talk), 200);
+  assert.equal(await status(mira, 'PUT', '/api/docs/items/plan-5', note), 403);
+  assert.equal(await status(mira, 'PATCH', '/api/docs/items/plan-1', { text: 'Loud launch' }), 403);
+  assert.equal(await status(mira, 'DELETE', '/api/docs/items/plan-3'), 403);
+  assert.equal(await status(mira, 'DELETE', '/api/docs/items/plan-4'), 200);
+
   await boss('PATCH', '/api/docs/boards/plan', { people: { [miraId]: 'edit' } });
   assert.equal(await status(mira, 'PATCH', '/api/docs/items/plan-1', { text: 'Loud launch' }), 200);
   assert.equal(await status(mira, 'DELETE', '/api/docs/boards/plan'), 403);
@@ -489,6 +499,23 @@ test('comments are always in your own name', async () => {
   assert.equal(said.who, miraId);
   assert.equal(said.health, 'good');
   assert.equal((await mira('PATCH', '/api/docs/comments/c1', { text: 'Edited' })).status, 200);
+});
+test('a reaction is your own, and stays inside the conversation it belongs to', async () => {
+  const like = { on: 'c1', e: 'love', who: bossId, at: new Date().toISOString() };
+  assert.equal((await mira('PUT', '/api/docs/likes/c1-love-mira', like)).status, 200);
+  assert.equal((await basil.store.get('likes', 'c1-love-mira'))!.who, miraId);
+  assert.equal((await boss('DELETE', '/api/docs/likes/c1-love-mira')).status, 403);
+  await mira('PUT', '/api/docs/likes/c2-odd-mira', { ...like, on: 'c2', e: 'odd' });
+  assert.notEqual((await basil.store.get('likes', 'c2-odd-mira'))!.e, 'odd');
+  await mira('PUT', '/api/docs/likes/l1-up-mira', { ...like, on: 'l1', e: 'up', people: [miraId, 'someone'] });
+  const { docs } = (await boss('GET', '/api/state')).body;
+  assert.deepEqual(
+    docs.likes
+      .map((l: { id: string }) => l.id)
+      .filter((id: string) => id.endsWith('-mira'))
+      .toSorted(),
+    ['c1-love-mira', 'c2-odd-mira'],
+  );
 });
 test('a conversation is read only by the people in it', async () => {
   const at = new Date().toISOString();

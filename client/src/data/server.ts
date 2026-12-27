@@ -11,7 +11,6 @@ import {
   type Peer,
   type State,
   type Track,
-  type View,
   type Weather,
 } from './store.ts';
 
@@ -80,7 +79,7 @@ export async function serverBackend(): Promise<Backend | null> {
   const GONE = 40_000;
   const EVERY = 60;
   let open: { board: string; peers: Map<string, Peer & { at: number }>; show: () => void; hello: () => void } | null = null;
-  function meet({ who, board, ...at }: { who: string; board: string; x?: number; y?: number; view?: View }) {
+  function meet({ who, board, ...at }: { who: string; board: string } & Pick<Peer, 'x' | 'y' | 'view' | 'call'>) {
     if (!open) return;
     const known = open.peers.has(who);
     if (board !== open.board) open.peers.delete(who);

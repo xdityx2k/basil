@@ -1,57 +1,32 @@
-/* The desk: the wallpaper, and everything on it. */
+/* The desk: the wallpaper, one window on it, and the Dock underneath. Nothing covers the window, so nothing under it has to be blended. */
 :root {
-  --wall: url(/img/day.webp);
+  --wall: url(/img/sage.webp);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --wall: url(/img/night.webp);
+    --wall: url(/img/dusk.webp);
   }
 }
 :root[data-theme='dark'] {
-  --wall: url(/img/night.webp);
+  --wall: url(/img/dusk.webp);
 }
 .desk {
   height: 100%;
-  position: relative;
-  background: light-dark(#e9eff8, #101119) var(--wall) center/cover no-repeat;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 12px 12px 0;
+  background: light-dark(#c3ccb4, #1d2233) var(--wall) center/cover no-repeat;
 }
-
-/* The open app fills the page, and the dock floats over it. Closed, it waits just behind the home screen, already drawn. */
 .space {
   container: space / inline-size;
-  position: absolute;
-  inset: 0;
+  position: relative;
+  display: grid;
   overflow: clip;
+  border-radius: 18px;
   background: var(--bg);
-  will-change: transform, opacity;
-  transition:
-    transform 0.32s var(--spring),
-    opacity 0.14s;
-}
-.homescreen {
-  transition:
-    transform 0.32s var(--ease),
-    opacity 0.16s;
-}
-/* How much of the bottom the dock takes. What scrolls ends above it. */
-.desk {
-  --dock: 0px;
-}
-.dock-on {
-  --dock: 84px;
-}
-.dock-on :is(.body, .side .scr, .canvas, .panel, .pane) {
-  padding-bottom: var(--dock);
-}
-.at-home .space {
-  opacity: 0;
-  transform: scale(0.95) translateY(14px);
-  pointer-events: none;
-}
-.dock-on:not(.at-home) .homescreen {
-  opacity: 0;
-  transform: scale(0.98);
-  pointer-events: none;
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.16),
+    0 20px 50px -20px rgba(20, 30, 10, 0.42);
 }
 
 /* search, new and you, at the end of every bar */
@@ -94,21 +69,23 @@
   margin-top: 12px;
 }
 
-/* Something that stays built and drawn behind what covers it, so showing it again is immediate. */
+/* An app stays built and drawn behind the one in front. The new one fades in over the old one, which is why the old one waits. */
 .screen {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   background: var(--bg);
+  opacity: 0;
+  pointer-events: none;
   will-change: opacity;
+  transition: opacity 0s 0.13s;
 }
 .screen.on {
   z-index: 1;
-}
-.screen:not(.on) {
-  opacity: 0;
-  pointer-events: none;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.13s ease-out;
 }
 
 /* the shared top strip and scroll area */
@@ -162,10 +139,6 @@
 .page.wide {
   max-width: 1240px;
 }
-/* Anything you can press answers the press itself. */
-:is(.card, .shot, .design-pic, .wallcard > button):active {
-  transform: scale(0.985);
-}
 button,
 .card {
   touch-action: manipulation;
@@ -187,12 +160,11 @@ button,
   gap: 12px;
 }
 .load .icon {
-  animation: soft 1.6s ease-in-out infinite alternate;
+  animation: soft 1.4s ease-in-out infinite alternate;
 }
 @keyframes soft {
   to {
-    opacity: 0.55;
-    transform: scale(0.95);
+    opacity: 0.5;
   }
 }
 .warn {

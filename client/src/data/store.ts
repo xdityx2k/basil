@@ -28,6 +28,8 @@ export interface Peer {
   y?: number;
   /** What they are looking at: the middle of their screen, and how far they zoomed in. */
   view?: View;
+  /** When they last asked everyone to come and look, in milliseconds. */
+  call?: number;
 }
 export interface View {
   x: number;
@@ -35,7 +37,7 @@ export interface View {
   zoom: number;
 }
 export interface Company {
-  tell(at: { x?: number; y?: number; view?: View }): void;
+  tell(at: Pick<Peer, 'x' | 'y' | 'view' | 'call'>): void;
   leave(): void;
 }
 
@@ -130,6 +132,7 @@ export const useBasil = create<State>()(() => ({
   projects: [],
   sprints: [],
   comments: [],
+  likes: [],
   goals: [],
   messages: [],
   letters: [],

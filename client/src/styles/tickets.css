@@ -18,8 +18,7 @@
 .col.over {
   background: var(--fill);
 }
-.col > header,
-.rows header {
+.col > header {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -44,9 +43,6 @@
   cursor: default;
   user-select: none;
   -webkit-touch-callout: none;
-  transition:
-    transform 0.2s var(--ease),
-    background 0.12s;
 }
 .card:hover {
   background: var(--fill);
@@ -129,16 +125,34 @@
   font-size: 13px;
   margin-top: 2px;
 }
+/* A list reads like a list of conversations: a title, a quiet line under it, and room around both. */
 .rows {
-  max-width: 1000px;
+  max-width: 900px;
   margin: 0 auto;
-  padding: 6px 30px 40px;
+  padding: 4px 28px 48px;
 }
 .rows section + section {
-  margin-top: 18px;
+  margin-top: 26px;
 }
-.rows header {
-  padding-inline-start: 10px;
+.rows-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  padding: 0 14px;
+}
+.rows-head .sym {
+  color: var(--mut);
+  opacity: 0;
+  transition:
+    transform 0.18s var(--ease),
+    opacity 0.12s;
+}
+.rows-head[aria-expanded='true'] .sym {
+  transform: rotate(90deg);
+}
+.rows-head:is(:hover, [aria-expanded='false']) .sym {
+  opacity: 1;
 }
 .line {
   display: flex;
@@ -146,23 +160,57 @@
   gap: 13px;
   width: 100%;
   height: 46px;
-  padding: 0 10px;
-  border-radius: 11px;
+  padding: 0 12px;
+  border-radius: 12px;
 }
 .line:hover {
-  background: var(--fill);
+  background: var(--hover);
 }
 .line b {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   font-weight: 500;
 }
-.pic.mini {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+.two-lines {
+  position: relative;
+  height: 66px;
+  gap: 15px;
+  padding: 0 16px 0 12px;
+  border-radius: 16px;
+}
+.two-lines > .grow {
+  display: grid;
+  gap: 1px;
+}
+.two-lines b {
+  font-size: 15px;
+  letter-spacing: -0.012em;
+}
+.two-lines + .two-lines::before {
+  content: '';
+  position: absolute;
+  inset: 0 14px auto 71px;
+  height: 1px;
+  background: var(--line);
+}
+.two-lines:hover::before,
+.two-lines:hover + .two-lines::before {
+  opacity: 0;
+}
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+}
+.mini {
   flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+}
+.no-pic {
+  display: grid;
+  place-items: center;
+  background: var(--fill);
 }
 .pic.mini.blank {
   font-size: 0;
@@ -279,63 +327,7 @@
   margin: 0;
 }
 .my-steps {
-  margin-top: 22px;
-}
-/* activity */
-.acts {
-  display: grid;
-  gap: 4px;
-  margin: 12px 0 14px;
-}
-.said {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 11px;
-  padding: 7px 0;
-  animation: rise 0.3s var(--ease);
-}
-.said > div {
-  padding: 10px 14px 12px;
-  border-radius: 6px 17px 17px;
-  background: var(--fill);
-}
-.said time {
-  font-size: 13px;
-}
-.said header {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 22px;
-}
-.said header .ib {
-  width: 24px;
-  height: 24px;
-  margin: -4px -6px -4px 0;
-}
-.said p {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.said:hover .act {
-  opacity: 1;
-}
-.saybox {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  gap: 11px;
-}
-.saybox > div {
-  padding: 11px 8px 8px 14px;
-  border-radius: 17px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  transition: box-shadow 0.14s;
-}
-.saybox > div:focus-within {
-  box-shadow: inset 0 0 0 1.5px light-dark(#a7a7a4, #7a7a7a);
-}
-.saybox .row {
-  margin-top: 8px;
+  margin-top: 30px;
 }
 .healths {
   display: flex;
@@ -362,7 +354,7 @@
   border-radius: 50%;
   transition:
     background 0.14s,
-    scale 0.3s var(--spring);
+    scale 0.2s var(--pop-in);
 }
 .send.ready {
   background: var(--ink) !important;

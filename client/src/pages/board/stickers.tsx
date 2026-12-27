@@ -1,5 +1,6 @@
 // Stickers for design talk. Each is drawn on its own 100-unit-wide sheet, with a white edge like a cut-out sticker.
 import type { ReactNode } from 'react';
+import { REACTION_IDS, REACTIONS } from '../../../../shared/model.ts';
 
 interface Sticker {
   name: string;
@@ -43,7 +44,7 @@ const line = (d: string, stroke = '#fff', width = 10) => (
 );
 const DISC = 'M50 12a38 38 0 1 0 0 76 38 38 0 0 0 0-76Z';
 
-export const STICKERS: Record<string, Sticker> = {
+const DRAWN: Record<string, Sticker> = {
   heart: shape(
     'Heart',
     'M50 86C24 66 12 52 12 36c0-13 9-22 20-22 8 0 14 4 18 11 4-7 10-11 18-11 11 0 20 9 20 22 0 16-12 30-38 50Z',
@@ -97,6 +98,22 @@ export const STICKERS: Record<string, Sticker> = {
   pop: words('Make it pop', INK, '#fff'),
 };
 
+const emoji = (face: string, name: string): Sticker => ({
+  name,
+  w: 84,
+  h: 84,
+  art: (
+    <text x="42" y="66" textAnchor="middle" fontSize="68">
+      {face}
+    </text>
+  ),
+});
+export const EMOJI = Object.fromEntries(REACTION_IDS.map((id) => [`e-${id}`, emoji(REACTIONS[id], id)]));
+export const STICKERS: Record<string, Sticker> = { ...DRAWN, ...EMOJI };
+export const STICKER_IDS = Object.keys(DRAWN);
+export const EMOJI_IDS = Object.keys(EMOJI);
+export const stickerSize = (id: string) => STICKERS[id] ?? STICKERS.heart!;
+
 export const StickerArt = ({ id }: { id: string }) => {
   const s = STICKERS[id];
   return s ? (
@@ -105,3 +122,17 @@ export const StickerArt = ({ id }: { id: string }) => {
     </svg>
   ) : null;
 };
+/** Every sticker to pick from, drawn ones first. */
+export const StickerTray = ({ on, onPick }: { on?: string; onPick: (id: string) => void }) => (
+  <div className="stickers">
+    {[STICKER_IDS, EMOJI_IDS].map((ids, i) => (
+      <div key={i}>
+        {ids.map((id) => (
+          <button type="button" key={id} aria-label={STICKERS[id]!.name} aria-pressed={id === on} onClick={() => onPick(id)}>
+            <StickerArt id={id} />
+          </button>
+        ))}
+      </div>
+    ))}
+  </div>
+);

@@ -5,12 +5,14 @@ import { PAGE_SIZE, PAPERS, placePages, useThings } from '../../data/board.ts';
 import { safeImg } from '../../data/pictures.ts';
 import { around } from './camera.ts';
 import { FILLS, PENS } from './desk.ts';
-import { curve, readPoints } from './gestures.ts';
+import { readPoints, strokeOf } from './ink.ts';
 import { boxOfLine } from './lines.ts';
+import { fontOf } from './looks.ts';
 import { StickerArt, STICKERS } from './stickers.tsx';
 
 /** Text sizes itself, so its room is guessed from its length. */
-const sizeOf = (i: Item) => (i.kind === 'text' ? { w: i.w || Math.min(900, (i.text?.length ?? 4) * 15), h: 40 } : { w: i.w, h: i.h });
+const sizeOf = (i: Item) =>
+  i.kind === 'text' ? { w: i.w || Math.min(900, (i.text?.length ?? 4) * fontOf(i) * 0.5), h: fontOf(i) * 1.3 } : { w: i.w, h: i.h };
 
 export const Sketch = memo(function Sketch({ board }: { board: string }) {
   const { items, pages } = useThings(board);
@@ -43,8 +45,20 @@ function Dab({ item: i, find }: { item: Item; find: Parameters<typeof boxOfLine>
       return <rect {...at} rx={i.shape === 'oval' ? w / 2 : 16} className="k-shape" fill={FILLS[i.c ?? 0]} />;
     case 'img':
       return <image {...at} href={safeImg(i.img)} preserveAspectRatio="xMidYMid slice" />;
+    case 'card':
+      return <rect {...at} rx={14} className="k-page" />;
+    case 'comment':
+      return null;
     case 'draw':
-      return <path d={curve(readPoints(i.pts))} transform={`translate(${i.x} ${i.y})`} className="ink" stroke={PENS[i.c ?? 0]} />;
+      return (
+        <path
+          d={strokeOf(readPoints(i.pts))}
+          transform={`translate(${i.x} ${i.y})`}
+          className={`ink b-${i.brush ?? 'pen'}`}
+          stroke={PENS[i.c ?? 0]}
+          strokeWidth={i.thick ?? 4}
+        />
+      );
     case 'line': {
       const b = boxOfLine(i, find);
       const [a, z] = [find(i.from?.i ?? '') ?? i.from!, find(i.to?.i ?? '') ?? i.to!];
@@ -68,7 +82,7 @@ function Dab({ item: i, find }: { item: Item; find: Parameters<typeof boxOfLine>
 export function BoardSketch({ board }: { board: string }) {
   const { items, pages } = useThings(board);
   const all = [
-    ...items.filter((i) => i.kind !== 'line').map((i) => ({ x: i.x, y: i.y, ...sizeOf(i) })),
+    ...items.filter((i) => i.kind !== 'line' && i.kind !== 'comment').map((i) => ({ x: i.x, y: i.y, ...sizeOf(i) })),
     ...placePages(pages).map(({ x, y }) => ({ x, y, ...PAGE_SIZE })),
   ];
   if (!all.length) return <span className="sketch" />;

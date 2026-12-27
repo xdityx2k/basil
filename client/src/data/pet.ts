@@ -50,3 +50,9 @@ export function useDishes(isMe: (who: string) => boolean): Dish[] {
   ];
   return dishes.filter((d) => !eaten.has(d.id));
 }
+
+/* Whether it is out. It is one of the things you can take off your home screen. */
+const homeShut = () => get().prefs.find((p) => p.id === 'home')?.shut ?? [];
+export const usePetShown = () => useBasil((s) => !s.prefs.find((p) => p.id === 'home')?.shut?.includes('pet'));
+export const hidePet = (hidden: boolean) =>
+  put('prefs', { id: 'home', shut: [...homeShut().filter((id) => id !== 'pet'), ...(hidden ? ['pet'] : [])] });

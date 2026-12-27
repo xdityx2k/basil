@@ -127,7 +127,7 @@ export function Search() {
     else run(rows[at]);
   };
   return (
-    <Sheet label="Search" className="pal" glass onClose={closeOverlay}>
+    <Sheet label="Search" className="pal" onClose={closeOverlay}>
       <div className="pq">
         <Symbol name="search" size={24} />
         <input

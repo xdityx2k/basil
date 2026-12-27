@@ -14,6 +14,7 @@ import { LinkCard } from '../../parts/LinkCard.tsx';
 import { Dots, Menu, MenuItem } from '../../parts/overlay.tsx';
 import { PeoplePicker } from '../../parts/pickers.tsx';
 import { ReplyBox } from '../../parts/ReplyBox.tsx';
+import { QuickReactions, Reactions } from '../../thread/Reactions.tsx';
 import { TodoBar } from './TodoBar.tsx';
 
 /** Messages from one person this close together are read as one. */
@@ -82,33 +83,37 @@ function Said({ letter: l, follows }: { letter: Letter; follows: boolean }) {
         )}
         {l.text ? <p>{l.text}</p> : l.subject && !l.link && <p className="mut">{mine ? 'You asked for this.' : 'Asked you to do this.'}</p>}
         {l.link && <LinkCard link={l.link} />}
+        <Reactions on={l.id} people={l.people} />
       </div>
-      <Menu className="ib act" end label="What to do with this message" button={<Dots />}>
-        {(close) => (
-          <ul>
-            {mayAsk && l.text && (
-              <MenuItem
-                onClick={() => (close(), compose({ kind: 'ticket', title: titleOf(l.text), brief: `${name}: ${l.text}`, from: team }))}
-              >
-                <Symbol name="ticket" size={16} />
-                Make a ticket
-              </MenuItem>
-            )}
-            {l.text && (
-              <MenuItem onClick={() => (close(), addTask(titleOf(l.text)), toast('Added to your tasks'))}>
-                <Symbol name="todo" size={16} />
-                Add to my tasks
-              </MenuItem>
-            )}
-            {mine && (
-              <MenuItem red onClick={() => (close(), takeBack())}>
-                <Symbol name="undo" size={16} />
-                Take back
-              </MenuItem>
-            )}
-          </ul>
-        )}
-      </Menu>
+      <div className="over">
+        <QuickReactions on={l.id} people={l.people} />
+        <Menu className="ib" end label="What to do with this message" button={<Dots />}>
+          {(close) => (
+            <ul>
+              {mayAsk && l.text && (
+                <MenuItem
+                  onClick={() => (close(), compose({ kind: 'ticket', title: titleOf(l.text), brief: `${name}: ${l.text}`, from: team }))}
+                >
+                  <Symbol name="ticket" size={16} />
+                  Make a ticket
+                </MenuItem>
+              )}
+              {l.text && (
+                <MenuItem onClick={() => (close(), addTask(titleOf(l.text)), toast('Added to your tasks'))}>
+                  <Symbol name="todo" size={16} />
+                  Add to my tasks
+                </MenuItem>
+              )}
+              {mine && (
+                <MenuItem red onClick={() => (close(), takeBack())}>
+                  <Symbol name="undo" size={16} />
+                  Take back
+                </MenuItem>
+              )}
+            </ul>
+          )}
+        </Menu>
+      </div>
     </article>
   );
 }

@@ -1,6 +1,19 @@
 // Tickets, rounds, notes and the rest: small JSON documents, checked on the way in.
 // Private ones carry their owner's id and are only ever read back for that person.
-import { HEALTH, PETS, SHAPES as SHAPE_IDS, STAGES, TEAMS, isMine, type Coll, type Docs } from '../shared/model.ts';
+import {
+  BRUSHES,
+  HEALTH,
+  ITEM_KINDS,
+  PETS,
+  REACTION_IDS,
+  ROUTES,
+  SHAPES as SHAPE_IDS,
+  STAGES,
+  TEAMS,
+  isMine,
+  type Coll,
+  type Docs,
+} from '../shared/model.ts';
 import { Problem, type Db, type Sql } from './db.ts';
 
 /* What each kind of document may hold. Anything else is dropped. */
@@ -58,7 +71,7 @@ const named =
         )
       : undefined;
 /** Anything odd closes the board to the team, never opens it. */
-const access: Check = (v) => one('none', 'view', 'edit')(v) ?? 'none';
+const access: Check = (v) => one('none', 'view', 'comment', 'edit')(v) ?? 'none';
 const picture = matches(/^(\/files\/|img\/)[\w.-]+$/);
 /** Never missing, because who may read a conversation follows from it. */
 const people: Check = (v) => list(str(120), 100)(v) ?? [];
@@ -80,7 +93,7 @@ const note = {
 const end = shape({ i: id, x: num, y: num });
 const item = {
   b: id,
-  kind: one('note', 'text', 'draw', 'sticker', 'img', 'shape', 'line', 'section'),
+  kind: one(...ITEM_KINDS),
   x: num,
   y: num,
   w: num,
@@ -93,6 +106,20 @@ const item = {
   shape: one(...SHAPE_IDS),
   from: end,
   to: end,
+  route: one(...ROUTES),
+  tips: num,
+  dash: bool,
+  turn: num,
+  g: id,
+  lock: bool,
+  fs: num,
+  mark: matches(/^[biu]{1,3}$/),
+  align: one('left', 'center', 'right'),
+  brush: one(...BRUSHES),
+  thick: num,
+  t: id,
+  re: id,
+  done: bool,
   img: picture,
   by: str(120),
   at: str(40),
@@ -168,8 +195,9 @@ const SHAPES: { [C in Coll]: Record<Exclude<keyof Docs[C], 'id'>, Check> } = {
   tags: { name: str(60), c: num },
   projects: { name: str(120), about: str(5000), c: num, team: list(str(120), 100), due: day, done: bool, at: str(40), by: str(120) },
   sprints: { name: str(120), goal: str(500), from: day, to: day, project: id },
-  comments: { t: id, who: str(120), text: str(10000), health: one(...HEALTH.map((h) => h.id)), at: str(40) },
-  boards: { name: str(120), open: access, people: named(one('view', 'edit')), project: id, at: str(40), by: str(120) },
+  comments: { t: id, who: str(120), text: str(10000), health: one(...HEALTH.map((h) => h.id)), at: str(40), re: id, r: id },
+  likes: { on: id, who: str(120), e: one(...REACTION_IDS), people: list(str(120), 100) },
+  boards: { name: str(120), open: access, people: named(one('view', 'comment', 'edit')), project: id, at: str(40), by: str(120) },
   goals: { who: str(120), text: str(500), done: bool, day: str(10) },
   messages: {
     who: str(120),

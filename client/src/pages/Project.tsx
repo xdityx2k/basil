@@ -8,11 +8,12 @@ import { isActive, removeProject, sprintsIn, useGoing } from '../data/work.ts';
 import { compose, go, toast } from '../nav.ts';
 import { Bar, cx, HealthMark, IconButton, plural, Progress, ProjectMark } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
+import { DuePicker } from '../parts/Calendar.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
-import { DuePicker, PeoplePicker } from '../parts/pickers.tsx';
+import { PeoplePicker } from '../parts/pickers.tsx';
 import { SprintSheet } from '../parts/SprintSheet.tsx';
 import { Editable } from '../parts/text.tsx';
-import { ProjectThread } from '../parts/Thread.tsx';
+import { ProjectThread } from '../thread/ProjectThread.tsx';
 import { Line } from './Tickets.tsx';
 
 const COLOURS = [1, 2, 3, 4, 5, 6, 7];

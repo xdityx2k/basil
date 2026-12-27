@@ -7,19 +7,9 @@ import { drop, get, useBasil, useLevel } from '../data/store.ts';
 import { addProject, addSprint, addTask, makeTicket, nextSprint, placed, readTags } from '../data/work.ts';
 import { closeOverlay, go, toast, type Draft, type Kind } from '../nav.ts';
 import { Segments } from './basics.tsx';
-import { DayPicker } from './Calendar.tsx';
+import { DayPicker, DayPills } from './Calendar.tsx';
 import { Sheet } from './overlay.tsx';
-import {
-  DuePicker,
-  ForPicker,
-  PeoplePicker,
-  PersonPicker,
-  PlacePicker,
-  ProjectPicker,
-  StagePicker,
-  TagPicker,
-  TeamPicker,
-} from './pickers.tsx';
+import { ForPicker, PeoplePicker, PersonPicker, PlacePicker, ProjectPicker, StagePicker, TagPicker, TeamPicker } from './pickers.tsx';
 import { GrowingText } from './text.tsx';
 
 interface KindOf {
@@ -136,7 +126,6 @@ export function Compose({ draft }: { draft: Draft }) {
         {isDesigner && draft.stage && <StagePicker value={stage} onChange={setStage} />}
         {isDesigner && <PersonPicker value={who} onChange={setChosen} />}
         {!isDesigner && <TeamPicker value={from} onChange={setTeam} />}
-        <DuePicker value={due} onChange={setDue} />
         {isDesigner && (
           <>
             <PlacePicker value={place} onChange={setPlace} />
@@ -154,22 +143,21 @@ export function Compose({ draft }: { draft: Draft }) {
     project: (
       <>
         <PeoplePicker value={people ?? [me]} onChange={setPeople} />
-        <DuePicker value={due} onChange={setDue} />
       </>
     ),
     sprint: (
       <>
         <ProjectPicker value={place.project} onChange={(project) => setPlace({ project, sprint: '' })} />
-        <DayPicker name="Starts" fixed value={days.from} onChange={(from) => setDates({ ...days, from })} />
+        <DayPicker name="Starts" value={days.from} onChange={(from) => setDates({ ...days, from })} />
         <span className="mut">to</span>
-        <DayPicker name="Ends" fixed value={days.to} onChange={(to) => setDates({ ...days, to })} />
+        <DayPicker name="Ends" value={days.to} onChange={(to) => setDates({ ...days, to })} />
         {backwards && <span className="red">It ends before it starts.</span>}
       </>
     ),
   };
 
   return (
-    <Sheet label="New" className="comp" glass onClose={closeOverlay}>
+    <Sheet label="New" className="comp" onClose={closeOverlay}>
       {!draft.task && level > 0 && (
         <Segments label="What to make" value={kind} options={isDesigner ? KINDS : OF_OTHERS} onChange={setKind} />
       )}
@@ -197,6 +185,12 @@ export function Compose({ draft }: { draft: Draft }) {
         />
       )}
       {chips[kind] && <div className="row wrap">{chips[kind]}</div>}
+      {(kind === 'ticket' || kind === 'project') && (
+        <section className="needed">
+          <h3>Needed by</h3>
+          <DayPills value={due} onChange={setDue} />
+        </section>
+      )}
       <div className="row foot-r">
         <span className="grow mut">
           {kind === 'task' ? (who === me ? 'Only you see it.' : 'It lands in their inbox, and they can reply.') : about}

@@ -1,54 +1,53 @@
-/* sheets, search, sign in */
+/* What opens over your work: New, Search, dialogs, messages. All of it is the same glass. */
 @keyframes veil {
   from {
     opacity: 0;
   }
 }
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.975);
+  }
+}
 @keyframes rise {
   from {
     opacity: 0;
-    transform: scale(0.955) translateY(10px);
+    transform: translateY(6px);
   }
 }
 .veil {
   position: fixed;
   inset: 0;
   z-index: 20;
-  background: light-dark(rgba(14, 16, 26, 0.26), rgba(0, 0, 0, 0.5));
-  animation: veil 0.14s;
+  background: light-dark(rgba(20, 22, 34, 0.16), rgba(0, 0, 0, 0.38));
+  animation: veil 0.12s ease-out;
   display: grid;
   place-items: start center;
   padding: min(14vh, 130px) 16px 16px;
   overflow-y: auto;
 }
-.sheet {
-  width: min(540px, 100%);
-  background: var(--pop);
-  border-radius: 22px;
-  padding: 22px;
-  display: grid;
-  gap: 18px;
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.14),
-    0 40px 90px -20px rgba(0, 0, 0, 0.45);
-  animation: rise 0.3s var(--spring);
-}
-/* The two real panes of glass in Basil. What is behind them doesn't move, so it is blurred only once. */
-.veil.clear {
-  background: light-dark(rgba(20, 22, 34, 0.12), rgba(0, 0, 0, 0.3));
-}
-.sheet.glass {
+.glass,
+.menu {
   --fill: light-dark(rgba(0, 0, 0, 0.055), rgba(255, 255, 255, 0.09));
   --fill2: light-dark(rgba(0, 0, 0, 0.1), rgba(255, 255, 255, 0.15));
   --mut: light-dark(#58585b, #bdbdbd);
-  background: light-dark(rgba(250, 250, 249, 0.76), rgba(42, 42, 44, 0.72));
-  backdrop-filter: blur(34px) saturate(1.9);
+  background: var(--glass);
+  backdrop-filter: var(--frost);
+  box-shadow: var(--glass-edge);
+}
+/* Glass can't see through the glass it lies on. */
+:is(.glass, .menu) .menu {
+  background: light-dark(rgba(250, 250, 252, 0.97), rgba(54, 54, 60, 0.97));
+  backdrop-filter: none;
+}
+.sheet {
+  width: min(560px, 100%);
   border-radius: 28px;
-  box-shadow:
-    inset 0 0 0 1px light-dark(rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.13)),
-    inset 0 1.5px 0 light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.16)),
-    0 0 0 0.5px rgba(0, 0, 0, 0.2),
-    0 40px 90px -20px rgba(0, 0, 0, 0.5);
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+  animation: appear 0.15s ease-out;
 }
 .c-title {
   font-size: 22px;
@@ -122,7 +121,7 @@
   pointer-events: none;
   position: fixed;
   z-index: 30;
-  bottom: 100px;
+  bottom: 104px;
   left: 0;
   right: 0;
   margin: auto;
@@ -131,18 +130,15 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  background: light-dark(#1d1d1f, #3d3d3d);
-  color: #fff;
-  animation: rise 0.34s var(--spring);
-  border-radius: 20px;
-  padding: 10px 18px;
+  animation: rise 0.2s var(--ease);
+  border-radius: 22px;
+  padding: 11px 20px;
   font-weight: 500;
-  box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.5);
 }
 /* The board keeps its tools where messages usually go. */
 .toast button {
   pointer-events: auto;
-  color: #8ac2ff;
+  color: var(--blue);
   font-weight: 600;
 }
 .auth {
@@ -174,8 +170,4 @@
 }
 .auth .big {
   margin-top: 6px;
-}
-/* Clear of a board's tools. */
-.desk:has(.screen.on .tools) .toast {
-  bottom: 168px;
 }

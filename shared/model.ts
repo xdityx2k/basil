@@ -140,6 +140,41 @@ export interface Comment {
   text: string;
   health?: Health;
   at: string;
+  /** The comment, or the feedback on a design, that this one answers. */
+  re?: string;
+  /** The revision it is about. Without one, it is about whichever was the latest when it was written. */
+  r?: string;
+}
+/** What people can answer with instead of words. */
+export const REACTIONS = {
+  up: '👍',
+  love: '❤️',
+  party: '🎉',
+  eyes: '👀',
+  fire: '🔥',
+  laugh: '😂',
+  wow: '😮',
+  clap: '👏',
+  hundred: '💯',
+  rocket: '🚀',
+  star: '⭐️',
+  idea: '💡',
+  think: '🤔',
+  thanks: '🙏',
+  done: '✅',
+  down: '👎',
+} as const;
+export type ReactionId = keyof typeof REACTIONS;
+export const REACTION_IDS = Object.keys(REACTIONS) as ReactionId[];
+/** One person's reaction to something someone said. */
+export interface Like {
+  id: string;
+  /** The comment, feedback or message it is on. */
+  on: string;
+  who: Who;
+  e: ReactionId;
+  /** On a message, the people in that conversation. Nobody else sees it. */
+  people?: Who[];
 }
 export interface Goal {
   id: string;
@@ -215,9 +250,14 @@ export interface End {
   x: number;
   y: number;
 }
-export const SHAPES = ['rect', 'round', 'oval', 'diamond'] as const;
+export const SHAPES = ['rect', 'round', 'oval', 'diamond', 'triangle', 'arrow', 'star', 'bubble', 'hexagon'] as const;
 export type ShapeId = (typeof SHAPES)[number];
-export type ItemKind = 'note' | 'text' | 'draw' | 'sticker' | 'img' | 'shape' | 'line' | 'section';
+export const ITEM_KINDS = ['note', 'text', 'draw', 'sticker', 'img', 'shape', 'line', 'section', 'card', 'comment'] as const;
+export type ItemKind = (typeof ITEM_KINDS)[number];
+export const BRUSHES = ['pen', 'marker', 'highlighter'] as const;
+export type BrushId = (typeof BRUSHES)[number];
+export const ROUTES = ['curve', 'straight', 'elbow'] as const;
+export type RouteId = (typeof ROUTES)[number];
 /** One thing on a board. */
 export interface Item {
   id: string;
@@ -230,17 +270,40 @@ export interface Item {
   h: number;
   /** Later things lie on top. */
   z: number;
-  /** A post-it or pen colour. */
+  /** How far it is turned, in degrees. */
+  turn?: number;
+  /** A post-it, shape or pen colour. */
   c?: number;
+  /** Things with the same group are chosen and moved together. */
+  g?: string;
+  /** Locked things stay where they are. */
+  lock?: boolean;
   text?: string;
-  /** A pen line: "x,y x,y", measured from its own corner. */
+  /** The size of the words. Missing: as large as fits, or the usual size for text. */
+  fs?: number;
+  /** Any of b, i and u: bold, italic, underlined. */
+  mark?: string;
+  align?: 'left' | 'center' | 'right';
+  /** A pen line: "x,y x,y", measured from its own corner, and what it was drawn with. */
   pts?: string;
+  brush?: BrushId;
+  /** How thick a pen line or connector is. */
+  thick?: number;
   sticker?: string;
   shape?: ShapeId;
-  /** Where a connector starts and ends. */
+  /** Where a connector starts and ends, how it gets there, and at how many ends it has a tip. */
   from?: End;
   to?: End;
+  route?: RouteId;
+  tips?: number;
+  dash?: boolean;
   img?: string;
+  /** The ticket a card stands for. */
+  t?: string;
+  /** The comment this one answers. */
+  re?: string;
+  /** A comment that has been dealt with. */
+  done?: boolean;
   by?: Who;
   at: string;
 }
@@ -256,7 +319,7 @@ export interface BoardDoc {
   at: string;
   by?: Who;
 }
-export type BoardAccess = 'none' | 'view' | 'edit';
+export type BoardAccess = 'none' | 'view' | 'comment' | 'edit';
 /** The board everyone starts with. It exists even before anyone has renamed or shared it. */
 export const TEAM_BOARD: BoardDoc = { id: 'team', name: 'Team board', open: 'edit', at: '' };
 export interface Task {
@@ -329,6 +392,7 @@ export interface Shared {
   projects: Project;
   sprints: Sprint;
   comments: Comment;
+  likes: Like;
   goals: Goal;
   messages: Message;
   letters: Letter;
@@ -354,6 +418,7 @@ export const SHARED = [
   'projects',
   'sprints',
   'comments',
+  'likes',
   'goals',
   'messages',
   'letters',
@@ -423,7 +488,7 @@ export function readAccess(v: unknown): Access {
   return access.tickets ? access : { ...access, reviews: 0, team: 0 };
 }
 
-const AREA_OF: Record<Exclude<keyof Shared, 'letters'>, AreaId> = {
+const AREA_OF: Record<Exclude<keyof Shared, 'letters' | 'likes'>, AreaId> = {
   tickets: 'tickets',
   tags: 'tickets',
   goals: 'tickets',
@@ -446,9 +511,14 @@ export const levelIn = (who: Actor, area: AreaId): Level => (who.admin ? 2 : who
 /** What someone may do on a board. Sharing it with them by name counts even if boards are otherwise closed to them. */
 export function levelOn(who: Actor, board: BoardDoc): Level {
   if (who.admin || board.by === who.id) return 2;
-  const [named, open] = [board.people?.[who.id], board.open].map((a): Level => (a === 'edit' ? 2 : a === 'view' ? 1 : 0));
+  const [named, open] = [board.people?.[who.id], board.open].map((a): Level =>
+    a === 'edit' ? 2 : a === 'view' || a === 'comment' ? 1 : 0,
+  );
   return Math.max(named!, Math.min(open!, who.access.board)) as Level;
 }
+/** May they leave comments on it? Anyone who can change a board can also talk about it. */
+export const mayTalkOn = (who: Actor, board: BoardDoc) =>
+  levelOn(who, board) === 2 || (levelOn(who, board) === 1 && [board.people?.[who.id], board.open].includes('comment'));
 const ON_BOARDS: readonly Coll[] = ['boards', 'notes', 'items'];
 export const isOnBoard = (coll: Coll) => ON_BOARDS.includes(coll);
 type FindBoard = (id: string) => BoardDoc | undefined;
@@ -462,6 +532,7 @@ export function maySee(who: Actor, coll: Coll, doc: object, find: FindBoard) {
   if (isMine(coll)) return true;
   // Not even a super admin reads other people's conversations.
   if (coll === 'letters') return (doc as Letter).people.includes(who.id);
+  if (coll === 'likes') return (doc as Like).people?.includes(who.id) ?? true;
   if (!isOnBoard(coll)) return levelIn(who, AREA_OF[coll as keyof typeof AREA_OF]) > 0;
   const board = boardFor(coll, doc, find);
   return !!board && levelOn(who, board) > 0;
@@ -472,6 +543,7 @@ export function mayChange(who: Actor, coll: Coll, old: object | null, next: obje
   const sides = [old, next].filter((d) => !!d);
   // Once sent, a message can be taken back but not rewritten.
   if (coll === 'letters') return sides.length === 1 && (sides[0] as Letter).who === who.id && maySee(who, coll, sides[0]!, find);
+  if (coll === 'likes') return sides.every((d) => (d as Like).who === who.id && maySee(who, coll, d, find));
   if (coll === 'boards') {
     if (!old && (next as BoardDoc).id !== TEAM_BOARD.id) return who.admin || who.access.board === 2;
     const board = (old as BoardDoc | null) ?? TEAM_BOARD;
@@ -480,7 +552,9 @@ export function mayChange(who: Actor, coll: Coll, old: object | null, next: obje
   if (isOnBoard(coll))
     return sides.every((d) => {
       const board = boardFor(coll, d, find);
-      return !!board && levelOn(who, board) === 2;
+      if (!board) return false;
+      const ownComment = (d as Item).kind === 'comment' && (d as Item).by === who.id && mayTalkOn(who, board);
+      return levelOn(who, board) === 2 || (coll === 'items' && ownComment);
     });
   const level = levelIn(who, AREA_OF[coll as keyof typeof AREA_OF]);
   // Everyone who sees a ticket can talk about it, in their own name. How the work is going is for the people doing it.

@@ -1,10 +1,9 @@
 /* paper toss */
-.w-toss > article {
-  padding: 0;
-}
 .toss {
-  flex: 1;
   position: relative;
+  height: 268px;
+  border-radius: 20px;
+  overflow: clip;
   color: light-dark(#1d1d1f, #f5f5f5);
 }
 .toss canvas {
@@ -33,7 +32,7 @@
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1.1;
-  animation: pop 0.34s var(--spring);
+  animation: pop 0.26s var(--ease);
 }
 @keyframes pop {
   from {
@@ -55,7 +54,7 @@
 }
 .windy span {
   display: grid;
-  transition: rotate 0.4s var(--spring);
+  transition: rotate 0.3s var(--ease);
 }
 .windy .left {
   rotate: 180deg;
@@ -88,6 +87,9 @@
   }
 }
 .toss .w-hint {
-  top: 80px;
-  bottom: auto;
+  inset: auto 18px 14px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 500;
 }

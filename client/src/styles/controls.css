@@ -12,7 +12,7 @@
   background: var(--fill);
   transition:
     background 0.06s,
-    transform 0.06s;
+    transform 0.16s var(--ease);
 }
 .btn:hover {
   background: var(--fill2);
@@ -159,7 +159,7 @@ a.chip {
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  transition: transform 0.3s var(--spring);
+  transition: transform 0.3s var(--pop-in);
 }
 .sw[aria-checked='true'] {
   background: light-dark(#2fa84f, #30b558);
@@ -192,29 +192,39 @@ a.chip {
   font-size: 14px;
   font-weight: 500;
 }
+.c0,
+.c1,
+.c2,
+.c3,
+.c4,
+.c5,
+.c6,
+.c7 {
+  background: var(--c);
+}
 .c0 {
-  background: #a3a3a8;
+  --c: #a3a3a8;
 }
 .c1 {
-  background: #9a6fe0;
+  --c: #9a6fe0;
 }
 .c2 {
-  background: #e2b71f;
+  --c: #e2b71f;
 }
 .c3 {
-  background: #4a96ea;
+  --c: #4a96ea;
 }
 .c4 {
-  background: #43b368;
+  --c: #43b368;
 }
 .c5 {
-  background: #ec6794;
+  --c: #ec6794;
 }
 .c6 {
-  background: #36b0ac;
+  --c: #36b0ac;
 }
 .c7 {
-  background: #ef7d6b;
+  --c: #ef7d6b;
 }
 .ring {
   flex: none;
@@ -259,7 +269,7 @@ a.chip {
   transition:
     background 0.14s,
     border-color 0.14s,
-    scale 0.3s var(--spring);
+    scale 0.3s var(--pop-in);
 }
 .check svg {
   width: 16px;
@@ -351,19 +361,11 @@ a.chip {
   width: max-content;
   min-width: 208px;
   max-width: min(320px, 86vw);
-  background: var(--pop);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border-radius: 16px;
   padding: 6px;
   transform-origin: 0 0;
   font-weight: 400;
-  animation: unfold 0.24s var(--spring);
-}
-@keyframes unfold {
-  from {
-    opacity: 0;
-    transform: scale(0.94) translateY(-4px);
-  }
+  animation: appear 0.13s ease-out;
 }
 .menu.end {
   left: auto;
@@ -452,7 +454,7 @@ a.chip {
   display: block;
 }
 .ib .sym {
-  transition: scale 0.3s var(--spring);
+  transition: scale 0.3s var(--pop-in);
 }
 .ib:active .sym {
   scale: 0.82;
@@ -533,27 +535,55 @@ a.chip {
 }
 
 /* calendar */
-.menu:has(.cal) {
-  max-width: none;
+/* a date in one press */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.cal {
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: light-dark(rgba(0, 0, 0, 0.05), rgba(255, 255, 255, 0.09));
+  transition:
+    background 0.12s,
+    color 0.12s,
+    transform 0.2s var(--pop-in);
+}
+.pill:hover,
+.pill[aria-expanded='true'] {
+  background: light-dark(rgba(0, 0, 0, 0.09), rgba(255, 255, 255, 0.16));
+}
+.pill:active {
+  transform: scale(0.94);
+}
+.pill.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.needed {
   display: grid;
-  grid-template-columns: 206px 252px;
+  gap: 8px;
 }
-.cal > ul {
-  padding-inline-end: 6px;
-  box-shadow: 1px 0 0 var(--line);
+.due-menu {
+  width: 330px;
+  padding: 8px 8px 10px;
 }
-.cal .mi.on {
-  background: var(--fill);
-  font-weight: 600;
+.due-menu h3 {
+  margin: 0 0 9px 3px;
 }
-.cal .mi .mut {
-  font-size: 13px;
-  font-weight: 400;
+.due-menu h3 span {
+  font-weight: 450;
 }
 .month {
-  padding: 2px 4px 4px 12px;
+  width: 256px;
+  padding: 2px 4px 4px;
   overflow: hidden;
 }
 .month header {
@@ -633,37 +663,6 @@ a.chip {
 }
 .week .now.on::before {
   background: #ff453a;
-}
-.cal-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 6px;
-  padding: 6px 4px 0 10px;
-  box-shadow: 0 -1px 0 var(--line);
-}
-.cal-foot .grow::first-letter {
-  text-transform: uppercase;
-}
-.cal-foot .ghost {
-  margin: 0;
-}
-@media (max-width: 820px) {
-  .cal {
-    grid-template-columns: 260px;
-  }
-  .cal > ul {
-    display: flex;
-    overflow-x: auto;
-    padding: 0 0 6px;
-    box-shadow: 0 1px 0 var(--line);
-  }
-  .cal .mi {
-    white-space: nowrap;
-  }
-  .cal .mi .mut {
-    display: none;
-  }
 }
 
 /* lists you can add to and take from */

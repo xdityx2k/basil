@@ -1,4 +1,4 @@
-// Where you are. One app is open at a time, over the home screen, and each remembers what you last looked at in it.
+// Where you are. One app is in the window at a time, and each remembers what you last looked at in it.
 // The address follows: #inbox, #notes/n1, #dsn-24 for a ticket, #dsn-24~3 for its third revision.
 import { createContext, startTransition, useContext } from 'react';
 import { create } from 'zustand';
@@ -38,11 +38,10 @@ export const go = (route: string) => useWhere.setState((s) => (s.route === route
 export const here = () => useWhere.getState().route;
 /** Leaves a ticket for wherever it was opened from. */
 export const goBack = () => go(useWhere.getState().from);
-/** What an app's icon does: opens it as you left it. Pressed again, it goes to the app's first screen, and then closes it. */
+/** What an app's icon does: opens it as you left it. Pressed again, it goes to the app's first screen. */
 export function openApp(app: string) {
   const { route, places } = useWhere.getState();
-  if (appOf(route) !== app) go(places[app] ?? app);
-  else go(route === app ? 'home' : app);
+  go(appOf(route) === app ? app : (places[app] ?? app));
 }
 /** Builds an app out of sight, for when it is about to be opened. */
 export const prepare = (app: string) =>

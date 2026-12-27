@@ -11,16 +11,27 @@
     display: grid;
   }
   .desk {
-    display: grid;
-    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
     background: var(--bg);
   }
-  .desk > :is(.space, .homescreen) {
-    position: relative;
-    inset: auto;
-    grid-area: 1 / 1;
+  .space {
     border-radius: 0;
     box-shadow: none;
+  }
+  .home {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 18px 40px;
+  }
+  .shots {
+    display: flex;
+    margin: 0 -18px;
+    padding: 0 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .shot {
+    flex: 0 0 70%;
   }
   .split.inbox {
     grid-template-columns: minmax(0, 1fr);
@@ -231,16 +242,12 @@
   .table {
     padding: 18px;
   }
-  .panel {
+  .rev .talk,
+  .rev .talk-in {
     overflow: visible;
   }
-  .pn {
-    overflow: visible;
-  }
-  .say {
-    position: sticky;
-    bottom: 0;
-    background: var(--bg);
+  .rev .talk {
+    padding-bottom: 90px;
   }
   .space:has(.rev) .bar {
     flex-wrap: wrap;
@@ -297,18 +304,28 @@
   .corner-b {
     display: none;
   }
-  .tools .tray.main {
+  /* The tools lie along the bottom, with what they can be set to above them. */
+  .tools {
+    inset: auto 8px 10px;
+    flex-direction: column-reverse;
+  }
+  .tray.upright {
+    flex-direction: row;
+    max-width: 100%;
     overflow-x: auto;
-    max-width: calc(100vw - 16px);
     scrollbar-width: none;
   }
-  .tools .tray > .ib,
-  .make {
-    width: 38px;
+  .upright > i {
+    flex: none;
+    width: 1px;
+    height: 20px;
+    margin: 0 4px;
+  }
+  .tool {
     flex: none;
   }
-  .tools {
-    bottom: 10px;
+  .tool::after {
+    content: none;
   }
   .lanes {
     --name: 0px;
@@ -321,11 +338,9 @@
   .work .name > * {
     background: var(--bg);
   }
-  .design-pic {
-    height: 360px;
+  .stand {
     padding: 18px;
   }
-  .full,
   .line .cycles > :last-child:not(b) {
     display: none;
   }
@@ -362,19 +377,6 @@
   }
   .line .by {
     display: none;
-  }
-  .desk > .homescreen {
-    background: var(--wall) center/cover;
-  }
-  .grid-box {
-    padding-bottom: 20px;
-  }
-  .w-more {
-    opacity: 0.6;
-    background: none;
-  }
-  .gallery ul {
-    grid-template-columns: minmax(0, 1fr);
   }
   .toast {
     bottom: 92px;

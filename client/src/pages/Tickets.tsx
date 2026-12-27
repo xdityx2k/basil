@@ -1,7 +1,7 @@
 // The Tickets app: every ticket as a board or a list, and the one you opened.
-import { memo, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { STAGES, type Ticket } from '../../../shared/model.ts';
+import { STAGES, stageOf, type Ticket } from '../../../shared/model.ts';
 import { usePerson } from '../data/people.ts';
 import { useBasil } from '../data/store.ts';
 import { coverOf, isWaiting, useProject, useRounds, useTicket } from '../data/work.ts';
@@ -79,17 +79,17 @@ function Tickets() {
 }
 
 function Rows({ mark, name, tickets }: { mark: ReactNode; name: string; tickets: Ticket[] }) {
+  const [open, setOpen] = useState(true);
   if (!tickets.length) return null;
   return (
     <section>
-      <header>
+      <button type="button" className="rows-head" aria-expanded={open} onClick={() => setOpen(!open)}>
         {mark}
         <b>{name}</b>
         <span className="mut">{tickets.length}</span>
-      </header>
-      {tickets.map((t) => (
-        <Line key={t.id} ticket={t} />
-      ))}
+        <Symbol name="next" size={13} />
+      </button>
+      {open && tickets.map((t) => <Line key={t.id} ticket={t} />)}
     </section>
   );
 }
@@ -98,19 +98,23 @@ export const Line = memo(function Line({ ticket: t, inProject }: { ticket: Ticke
   const cover = coverOf(useRounds(t.id));
   const project = useProject(inProject ? '' : t.project);
   return (
-    <button type="button" className="line" {...press(() => go(t.id))}>
-      <Ring stage={t.stage} />
-      {cover && <Picture round={cover} phone={t.phone} className="mini" />}
-      <b className="grow one">{t.title}</b>
-      <Cycles ticket={t.id} />
-      {project && (
-        <span className="mut in">
-          <ProjectMark project={project} />
-          {project.name}
+    <button type="button" className="line two-lines" {...press(() => go(t.id))}>
+      {cover ? (
+        <Picture round={cover} phone={t.phone} className="mini" />
+      ) : (
+        <span className="mini no-pic">
+          <Ring stage={t.stage} size={18} />
         </span>
       )}
+      <span className="grow">
+        <b className="one">{t.title}</b>
+        <span className="sub mut">
+          {cover ? <Cycles ticket={t.id} /> : <span>{isWaiting(t) ? 'Not picked up' : stageOf(t.stage).name}</span>}
+          {project && <span className="one">{project.name}</span>}
+        </span>
+      </span>
       <Due ticket={t} />
-      <Avatar who={isWaiting(t) ? '' : t.who} size={22} />
+      <Avatar who={isWaiting(t) ? '' : t.who} size={26} />
     </button>
   );
 });

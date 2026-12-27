@@ -1,6 +1,6 @@
 # Basil
 
-A tracker for the design team: goals, private tasks, tickets and requests from other teams, a thread in each ticket with its design rounds, feedback, comments from Figma and decisions, optional projects and sprints, an overview of how the work is going, and shared boards with post-its.
+A tracker for the design team: goals, private tasks, tickets and requests from other teams, a thread in each ticket with its revisions, feedback, comments from Figma and decisions, optional projects and sprints, an overview of how the work is going, and shared boards that work like Miro.
 
 | Part      | Built with                                   |
 | --------- | -------------------------------------------- |
@@ -48,7 +48,7 @@ Every version is a tag in this repository. `git checkout v2` shows version 2 as 
 
 A project holds sprints and tickets, a sprint holds tickets, and a ticket holds each person's own tasks. Every level is optional: a ticket can stand alone, and so can a sprint or a task. A ticket in a project's sprint is always in that project too (`placed` in `client/src/data/work.ts`). Tasks are private, even inside a shared ticket.
 
-A design goes through revisions. In the code a revision is a `round`.
+A design goes through revisions. In the code a revision is a `round`. A ticket's conversation has one chapter for each revision, put together in `client/src/data/talk.ts` from three kinds of documents: `feedback` asks for a change and gets an outcome, `comments` just say something, and both can be answered with a comment that names them in `re`. `likes` are the reactions to any of them, to messages and to things on a board.
 
 ## Roles and access
 
@@ -58,7 +58,7 @@ For each user, a super admin picks **No access**, **Can look** or **Can change**
 
 People in other teams can still ask for a design when tickets are look-only. They can create a request, and a designer picks it up.
 
-**Boards** also have their own list of people. A board is open to the team to look or edit, or closed to it, and anyone can be added by name, even if boards are otherwise closed to them. The rules are `maySee` and `mayChange` in `shared/model.ts`.
+**Boards** also have their own list of people. A board is open to the team to look, comment or edit, or closed to it, and anyone can be added by name, even if boards are otherwise closed to them. The rules are `maySee` and `mayChange` in `shared/model.ts`.
 
 Private tasks and each person's own board are never sent to anyone else, a super admin included. They are readable in the database file.
 
@@ -118,23 +118,35 @@ client/src/data/claude.ts   the same app as a Claude artifact; not used on a ser
 client/src/where.ts    which app is open, and the place you left each one at
 client/src/parts/      the dock, the sidebar and the small shared pieces
 client/src/pages/      one file for each app or screen
-client/src/pages/home/  the home screen: widgets, the pet, paper toss
-client/src/pages/board/  the boards: camera, gestures, sharing, live pointers
+client/src/pages/home/  the home screen: record player, weather, paper toss
+client/src/pages/board/  the boards (see below)
+client/src/thread/     conversations: messages, replies, reactions, outcomes
+client/src/pet/        the pet that walks over everything
 client/src/styles/     one file for each part of the interface
-client/public/icons/   the dock icons, drawn by tools/icons.mjs
+tools/                 draws the icons, the record player and the pets
 ```
+
+The parts of a board, each in its own file in `client/src/pages/board/`:
+
+- `camera.ts` is where you are looking. It moves and zooms one element, and knows where the board ends.
+- `desk.ts` is what is on your desk: the tool in your hand, its settings, and what is chosen.
+- `hands/` has one file for each thing a hand can do: pan, choose, move, size, draw, connect. `listen.ts` picks the one that fits.
+- `commands.ts` is everything you can do to what is chosen. The keyboard (`keys.ts`), the bar over it and the right-click menu all call these.
+- `looks.ts`, `lines.ts` and `ink.ts` work out what things, arrows and brush strokes look like.
 
 ## Keep it fast
 
-- `backdrop-filter` only on Search and New, which nothing moves behind. The dock only looks like glass: blurring behind it was what made version 2 lag.
-- Animate `transform` and `opacity` only. The dock's spring is CSS alone (`client/src/styles/dock.css`).
+- `backdrop-filter` only on what opens over the page and closes again (`.glass` and `.menu`). The dock only looks like glass: blurring behind it was what made version 2 lag.
+- Animate `transform` and `opacity` only. The dock grows in one loop that stops when nothing moves (`client/src/parts/magnify.ts`).
+- Nothing may draw while nothing happens. Opening Basil and leaving it alone should cost no frames, except for the pet, which the browser animates by itself.
+- Use `will-change` only on what really moves all the time. Version 12 had twice as many layers as this one, and that was its stutter.
 - Lists and boards load small copies of pictures (`client/src/data/pictures.ts`).
 - Read one thing from the store at a time (`useBasil((s) => s.tickets)`), so a change redraws only what shows it.
 - The home screen arrives first. Right after it, the code of each app is fetched and the apps are built one at a time (`fetchAll` in `client/src/App.tsx`).
 - An app you have opened stays built, so going back to it only has to show it.
 - New and Search are built before anyone opens them.
-- The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/gestures.ts`).
-- The pet and the paper toss load after the rest of the home screen, and stop drawing when an app covers it.
+- The board moves by changing one transform. A drag touches React only when it ends (`client/src/pages/board/hands/`).
+- The pet and the paper toss load after the rest of the home screen, and the toss stops drawing when an app covers it. The pet is a strip of pictures moved by CSS, and its walk is one animation that runs without the page (`client/src/pet/walker.ts`).
 - A class name that is styled on its own belongs to one part of the interface. A shared one once threw the boards half off the screen.
 - Move between screens with `go`, and use `press` for anything that only shows something. Both are in `client/src/nav.ts`.
-- The icons are drawn once, ahead of time. To redraw them: `npm i --no-save playwright && npx playwright install chromium && npm run icons`.
+- The icons, the record player and the pets are drawn once, ahead of time, in Blender. To draw them again: `pip install bpy pillow numpy`, then `npm run draw:icons`, `draw:player` or `draw:pets`.

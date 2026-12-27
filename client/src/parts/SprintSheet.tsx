@@ -29,9 +29,9 @@ export function SprintSheet({ sprint, onDone }: { sprint: Sprint; onDone: () => 
       />
       <div className="row wrap">
         <ProjectPicker value={draft.project ?? ''} onChange={(project) => set({ project })} />
-        <DayPicker name="Starts" fixed value={draft.from} onChange={(from) => set({ from })} />
+        <DayPicker name="Starts" value={draft.from} onChange={(from) => set({ from })} />
         <span className="mut">to</span>
-        <DayPicker name="Ends" fixed value={draft.to} onChange={(to) => set({ to })} />
+        <DayPicker name="Ends" value={draft.to} onChange={(to) => set({ to })} />
         {draft.from > draft.to && <span className="red">It ends before it starts.</span>}
       </div>
       <div className="row foot-r">

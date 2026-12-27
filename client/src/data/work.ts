@@ -24,7 +24,7 @@ import { withThumb } from './pictures.ts';
 export const newId = (prefix: string) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 /* Looking things up. Each index is built once and reused until its list changes. */
-function indexed<T, R>(build: (list: T[]) => R) {
+export function indexed<T, R>(build: (list: T[]) => R) {
   let last: T[] | undefined;
   let out: R;
   return (list: T[]) => {
@@ -161,8 +161,6 @@ export function nextSprint(all: Sprint[], project = ''): Omit<Sprint, 'id'> {
 export const sprintsNow = (sprints: Sprint[], day = dayOf()) =>
   sprints.filter((s) => s.from <= day && s.to >= day).sort((a, b) => (a.to < b.to ? -1 : 1));
 
-export const addComment = (on: string, text: string, health?: Health) =>
-  put('comments', { id: newId('c'), t: on, who: get().me, text, at: now(), ...(health && { health }) });
 export interface Going {
   health: Health;
   /** The update that says so. Without one, it follows from the date it was needed by. */

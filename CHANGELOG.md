@@ -1,5 +1,23 @@
 # Versions
 
+## 13
+
+The best of every version, put together again and made calm.
+
+- One window over a soft wallpaper, with the dock under it, as in versions 4 and 5. Nothing is blended while you scroll, and nothing draws while you do nothing. The dock grows smoothly under the pointer.
+- New icons, drawn in 3D from the shapes of versions 2 to 4: glass, paper and metal on coloured tiles. Everything that opens over the page is glass.
+- The sidebar and the list of tickets are quiet and plain, like a chat app's. Projects open in the sidebar to show their tickets.
+- A ticket shows the design on the left, with a strip of its revisions, and one conversation on the right. The conversation has a chapter for each revision. A message can ask for a change, which is then settled as changed or kept, or just say something. Every message can be answered in its thread and has reactions. Messages in Inbox have reactions too.
+- "Needed by" offers dates to press: today, tomorrow, the end of the sprint and a few more. The calendar opens only for another date.
+- Boards work like Miro. There are post-its in four sizes and any size you drag them to, nine shapes, arrows that stick to what they join, a pen, a marker, a highlighter and an eraser, stickers and emoji, frames, ticket cards, comments pinned to a spot, and reactions. There is copy, paste, duplicate, group, lock, align, tidy up, turn, find, and Miro's keyboard shortcuts (press ? to see them). A board has an end, a map, and a button that brings you back to your work.
+- A board can be shared to look, to comment or to edit. You see who is on it, can follow someone, or bring everyone to you.
+- Music plays on a record player. The needle comes down when you press play.
+- The pet lives on the whole screen: it walks on the floor, the dock and the cards of the home screen, jumps, sits, sleeps, and can be picked up. It is modelled in 3D, with fur. Click it to feed it something you finished, and it walks over and eats it.
+
+### Going from 12 to 13
+
+Nothing to do. There is a new collection, `likes`, which needs no migration. A pet from an earlier version keeps its name and its weight. The arrangement of the home screen is now one column with switches, so an earlier arrangement is not used.
+
 ## 12
 
 Revisions you can see, projects and sprints wherever you need them, and a new look.

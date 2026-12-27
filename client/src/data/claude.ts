@@ -297,6 +297,7 @@ function companyIn(room: Room, board: string, onPeers: (peers: Peer[]) => void) 
               x: num(p.presence.x),
               y: num(p.presence.y),
               view: viewOf(p.presence.view),
+              call: num(p.presence.call),
             })),
         );
       });

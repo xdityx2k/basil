@@ -8,14 +8,11 @@ import { Symbol } from './icons.tsx';
 export function Sheet({
   label,
   className,
-  glass,
   onClose,
   children,
 }: {
   label: string;
   className?: string;
-  /** See-through, for the two that open over your work: Search and New. */
-  glass?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -43,8 +40,8 @@ export function Sheet({
     }
   };
   return createPortal(
-    <div className={cx('veil', glass && 'clear')} onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKeyDown}>
-      <div className={cx('sheet', glass && 'glass', className)} ref={box} role="dialog" aria-modal="true" aria-label={label}>
+    <div className="veil" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={onKeyDown}>
+      <div className={cx('sheet glass', className)} ref={box} role="dialog" aria-modal="true" aria-label={label}>
         {children}
       </div>
     </div>,
@@ -157,7 +154,7 @@ export function Toast() {
   }, [toast]);
   if (!toast) return null;
   return (
-    <div className="toast" role="status" key={toast.key}>
+    <div className="toast glass" role="status" key={toast.key}>
       <span>{toast.text}</span>
       {toast.action && (
         <button

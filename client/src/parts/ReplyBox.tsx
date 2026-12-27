@@ -49,7 +49,7 @@ export function ReplyBox({ id, placeholder, ready = true, onSend, children }: Pr
         <div className="row">
           <ShareMenu onPick={(link) => change({ ...draft, link })} />
           <span className="grow" />
-          <IconButton icon="up" size={17} label="Send" className={cx('send', full && 'ready')} disabled={!full} onClick={submit} />
+          <IconButton icon="arrowUp" size={17} label="Send" className={cx('send', full && 'ready')} disabled={!full} onClick={submit} />
         </div>
       </div>
     </div>

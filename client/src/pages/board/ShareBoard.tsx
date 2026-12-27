@@ -10,6 +10,7 @@ import { Menu, MenuItem, Sheet } from '../../parts/overlay.tsx';
 
 const NAMED = [
   { id: 'edit', name: 'Can edit' },
+  { id: 'comment', name: 'Can comment' },
   { id: 'view', name: 'Can view' },
 ] as const;
 const TEAM = [...NAMED, { id: 'none', name: 'No access' }] as const;
@@ -41,7 +42,7 @@ function Access({ board, mayChange }: { board: BoardDoc; mayChange: boolean }) {
   const person = usePerson();
   const named = Object.entries(board.people ?? {});
   const others = everyone.filter((p) => p.id !== board.by && !board.people?.[p.id]);
-  const set = (who: Who, access?: 'view' | 'edit') => {
+  const set = (who: Who, access?: (typeof NAMED)[number]['id']) => {
     const { [who]: _, ...rest } = board.people ?? {};
     saveBoard(board, { people: access ? { ...rest, [who]: access } : rest });
   };

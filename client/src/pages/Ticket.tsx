@@ -1,27 +1,35 @@
-// One ticket: what it is, the revisions its design went through, and what people say about it.
+// One ticket: what it is and the design on the left, everything said about it on the right.
 import { useState, type ReactNode } from 'react';
-import { stageOf, type Ticket } from '../../../shared/model.ts';
+import { stageOf, type Round, type Ticket } from '../../../shared/model.ts';
 import { patch, useBasil, useLevel, useMayChange } from '../data/store.ts';
-import { handTo, isWaiting, moveTicket, pickUp, removeTicket } from '../data/work.ts';
+import { handTo, isWaiting, moveTicket, pickUp, removeTicket, useRounds } from '../data/work.ts';
 import { go, toast, write } from '../nav.ts';
 import { AddLine, Bar, Check, cx, IconButton, Switch } from '../parts/basics.tsx';
 import { Symbol } from '../parts/icons.tsx';
+import { DuePicker } from '../parts/Calendar.tsx';
 import { Dots, Menu, MenuItem } from '../parts/overlay.tsx';
-import { DuePicker, PersonPicker, PlacePicker, SizePicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
-import { Revisions } from '../parts/Revisions.tsx';
+import { PersonPicker, PlacePicker, SizePicker, StagePicker, TagPicker, TeamPicker } from '../parts/pickers.tsx';
+import { Revision } from '../parts/Revision.tsx';
 import { TicketTasks } from '../parts/Tasks.tsx';
 import { Editable } from '../parts/text.tsx';
-import { TicketThread } from '../parts/Thread.tsx';
+import { pinsOf, TicketThread, useChapters } from '../thread/TicketThread.tsx';
 import { NextRound } from './NextRound.tsx';
 
 type Save = (change: Partial<Ticket>) => void;
 
 export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () => void }) {
+  const rounds = useRounds(t.id);
+  const chapters = useChapters(t.id);
+  // Until you choose another, the latest revision is on show, also when a new one arrives.
+  const [chosen, setChosen] = useState('');
+  const open = rounds.find((r) => r.id === chosen) ?? rounds.at(-1);
+  const [picked, setPicked] = useState('');
   const [adding, setAdding] = useState(false);
   const [more, setMore] = useState(false);
   const save: Save = (change) => patch('tickets', t.id, change);
   const isDesigner = useLevel('tickets') === 2;
   const mayEdit = useMayChange('tickets', t);
+  const show = (r: Round) => setChosen(r === rounds.at(-1) ? '' : r.id);
   const remove = () => {
     const undo = removeTicket(t);
     onBack();
@@ -52,8 +60,8 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
           )}
         </Menu>
       </Bar>
-      <div className="body">
-        <article className="page tk design">
+      <div className="tk-split">
+        <article>
           <fieldset disabled={!mayEdit}>
             <Editable className="h-title" label="Title" value={t.title} onSave={(title) => save({ title })} />
             <div className="facts">
@@ -78,12 +86,19 @@ export function TicketPage({ ticket: t, onBack }: { ticket: Ticket; onBack: () =
               onSave={(brief) => save({ brief })}
             />
           </fieldset>
-          <Revisions ticket={t} onShare={() => setAdding(true)} />
-          <div className="under">
-            <TicketThread ticket={t.id} />
-            {isDesigner && <TicketTasks ticket={t.id} />}
-          </div>
+          <Revision
+            ticket={t}
+            rounds={rounds}
+            open={open}
+            pins={pinsOf(chapters.find((c) => c.round === open)?.posts)}
+            picked={picked}
+            onPick={setPicked}
+            onOpen={show}
+            onShare={() => setAdding(true)}
+          />
+          {isDesigner && <TicketTasks ticket={t.id} />}
         </article>
+        <TicketThread ticket={t} open={open} onOpen={show} picked={picked} onPick={setPicked} onShare={() => setAdding(true)} />
       </div>
       {adding && <NextRound ticket={t} onClose={() => setAdding(false)} />}
     </>

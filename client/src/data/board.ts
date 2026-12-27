@@ -2,7 +2,7 @@
 // pictures are items. Longer notes are pages, and lie on the same boards.
 import { useMemo } from 'react';
 import { levelOn, TEAM_BOARD, type BoardDoc, type Item, type Note } from '../../../shared/model.ts';
-import { drop, get, patch, put, useActor, useBasil } from './store.ts';
+import { drop, get, put, useActor, useBasil } from './store.ts';
 import { now } from './time.ts';
 import { newId } from './work.ts';
 
@@ -136,19 +136,21 @@ let done: Step[][] = [];
 let undone: Step[][] = [];
 
 function write(steps: Step[], side: 'from' | 'to') {
-  for (const s of steps) {
+  // Going back starts with what was done last.
+  for (const s of side === 'from' ? steps.toReversed() : steps) {
     const next = s[side];
     const known = (s.from ?? s.to)!;
     const coll = (isItem(known) ? itemsColl : pagesColl)(s.board);
-    if (!next) drop(coll, s.id);
-    else if (get()[coll].some((x) => x.id === s.id)) patch(coll, s.id, next);
-    else put(coll, next as never);
+    if (next) put(coll, next as never);
+    else drop(coll, s.id);
   }
 }
-export function change(steps: Step[]) {
+/** `joined` makes it one with the change before it, so both are undone together. */
+export function change(steps: Step[], joined?: boolean) {
   if (!steps.length) return;
   write(steps, 'to');
-  done = [...done, steps].slice(-KEPT);
+  const before = joined ? done.pop() : undefined;
+  done = [...done, before ? [...before, ...steps] : steps].slice(-KEPT);
   undone = [];
 }
 export function undo() {

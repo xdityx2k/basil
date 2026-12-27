@@ -1,4 +1,4 @@
-/* the notes board */
+/* the board */
 .wall {
   flex: 1;
   position: relative;
@@ -11,11 +11,22 @@
   overflow: clip;
   touch-action: none;
   user-select: none;
-  background-color: light-dark(#f6f6f4, #1b1b1b);
-  background-image: radial-gradient(circle, light-dark(#d5d5d1, #3a3a3a) 1px, transparent 1.4px);
+  contain: strict;
+  background: light-dark(#f7f7f5, #1c1c1e);
+  --card-edge: 0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)), 0 9px 18px -10px rgba(0, 0, 0, 0.3);
 }
-.surface:is(.t-note, .t-text, .t-sticker, .t-pen, .t-shape, .t-line, .t-section) {
+.surface:is(.t-note, .t-sticker, .t-shape, .t-line, .t-section, .t-comment) {
   cursor: crosshair;
+}
+.surface.t-text {
+  cursor: text;
+}
+/* A small round tip, as large as what it draws at its thinnest. */
+.surface:is(.t-pen, .t-eraser) {
+  cursor:
+    url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="20" height="20"%3E%3Ccircle cx="10" cy="10" r="4.5" fill="none" stroke="%23fff" stroke-width="3"/%3E%3Ccircle cx="10" cy="10" r="4.5" fill="none" stroke="%231d1d1f" stroke-width="1.4"/%3E%3C/svg%3E')
+      10 10,
+    crosshair;
 }
 .surface:is(.t-hand, .grab) {
   cursor: grab;
@@ -24,9 +35,38 @@
 .surface.t-select.in-hand:active:not(:has(.chosen)) {
   cursor: grabbing;
 }
+/* A little larger than the view, because it slides by up to one dot. */
+.paper-dots {
+  position: absolute;
+  inset: -48px;
+  background-image: radial-gradient(circle, light-dark(#cfcfca, #3d3d40) 1px, transparent 1.4px);
+  will-change: transform;
+  pointer-events: none;
+}
+/* Where the sheet ends. */
+.beyond {
+  position: absolute;
+  inset: 0;
+  background: light-dark(#e6e6e3, #111113);
+  will-change: transform;
+  pointer-events: none;
+}
+.beyond.left {
+  border-right: 1px solid var(--line);
+}
+.beyond.right {
+  border-left: 1px solid var(--line);
+}
+.beyond.above {
+  border-bottom: 1px solid var(--line);
+}
+.beyond.below {
+  border-top: 1px solid var(--line);
+}
 .world {
   position: absolute;
   transform-origin: 0 0;
+  will-change: transform;
 }
 .th {
   position: absolute;
@@ -34,8 +74,11 @@
   left: 0;
 }
 .th.chosen {
-  outline: calc(2px / var(--zoom, 1)) solid var(--blue);
-  outline-offset: calc(3px / var(--zoom, 1));
+  outline: calc(1.5px / var(--zoom, 1)) solid var(--blue);
+  outline-offset: calc(2px / var(--zoom, 1));
+}
+.th.locked.chosen {
+  outline-color: var(--mut);
 }
 .th > svg,
 .th > img {
@@ -47,69 +90,110 @@
 .th > img {
   border-radius: 10px;
 }
+.th > .own {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: max-content;
+}
 .th.sticker > svg {
   filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.28));
   font-family: var(--font);
 }
+@keyframes stuck {
+  from {
+    scale: 0.7;
+    opacity: 0;
+  }
+}
+.th:is(.sticker, .note) {
+  animation: stuck 0.22s var(--pop-in);
+}
 .th.note {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: var(--pad);
   color: #1d1d1f;
-  padding: 16px 17px 30px;
-  border-radius: 5px;
+  background: var(--paper);
+  border-radius: 4px;
   box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.09),
-    0 9px 16px -9px rgba(0, 0, 0, 0.32);
+    0 1px 1px rgba(0, 0, 0, 0.08),
+    0 10px 18px -10px rgba(0, 0, 0, 0.34);
 }
-.note :is(p, textarea) {
-  font-size: 16px;
-  line-height: 1.36;
+/* The reactions on a post-it stand under it. */
+.th.note:has(.likes) {
+  overflow: visible;
+}
+.th:is(.note, .shape, .text) :is(p, textarea) {
+  width: 100%;
+  font-size: var(--fs);
+  line-height: 1.24;
   font-weight: 500;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.018em;
+  text-align: center;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
-.note .l {
-  font-size: 19px;
-  line-height: 1.3;
-}
-.note .xl {
-  font-size: 25px;
-  line-height: 1.18;
-  font-weight: 600;
-  letter-spacing: -0.024em;
+.writing {
+  width: 100%;
 }
 .note ::placeholder {
-  color: rgba(0, 0, 0, 0.42);
+  color: rgba(0, 0, 0, 0.38);
 }
 .sig {
   position: absolute;
-  left: 17px;
-  bottom: 10px;
-  font-size: 13px;
-  color: rgba(0, 0, 0, 0.58);
+  left: 9px;
+  bottom: 6px;
+  font-size: 11px;
+  color: rgba(0, 0, 0, 0.5);
 }
 .th.text {
   width: max-content;
-  max-width: 1200px;
+  max-width: 1600px;
 }
-.text :is(p, textarea) {
-  font-size: 30px;
+.th.text :is(p, textarea) {
   line-height: 1.2;
   font-weight: 600;
   letter-spacing: -0.028em;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  text-align: start;
 }
 .text textarea {
   min-width: 60px;
 }
+.ticket-card {
+  display: grid;
+  align-content: space-between;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--pop);
+  box-shadow: var(--card-edge);
+}
+.ticket-card b {
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 600;
+  letter-spacing: -0.016em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .ink {
   fill: none;
-  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .ink[stroke='#1d1d1f'] {
   stroke: light-dark(#1d1d1f, #f4f4f3);
+}
+.b-highlighter {
+  opacity: 0.38;
+  stroke-linecap: butt;
+}
+.rubbed {
+  opacity: 0.18;
 }
 .drawing {
   position: absolute;
@@ -126,9 +210,7 @@
   padding: 20px 20px 0;
   border-radius: 12px;
   background: var(--pop);
-  box-shadow:
-    0 0 0 0.5px light-dark(rgba(0, 0, 0, 0.12), rgba(255, 255, 255, 0.14)),
-    0 9px 18px -10px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--card-edge);
   font-size: 13px;
   line-height: 1.42;
   color: var(--mut);
@@ -167,72 +249,230 @@
   width: 13px;
   text-indent: 0;
 }
+/* around what is chosen */
+.picked {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.picked:not(.is-line, .is-turned) {
+  box-shadow: 0 0 0 1.5px var(--blue);
+}
+.in-hand :is(.picked, .ends, .chosen-bar) {
+  visibility: hidden;
+}
 .grip {
   position: absolute;
-  right: -11px;
-  bottom: -11px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border-radius: 3px;
   background: #fff;
-  border: 2px solid var(--blue);
-  cursor: nwse-resize;
+  box-shadow:
+    0 0 0 1.5px var(--blue),
+    0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
 }
-.grip::after {
+/* Easier to catch than it looks. */
+.grip::after,
+.join::after {
   content: '';
   position: absolute;
-  inset: -10px;
+  inset: -8px;
+}
+[data-grip='nw'] {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+[data-grip='ne'] {
+  top: 0;
+  left: 100%;
+  cursor: nesw-resize;
+}
+[data-grip='se'] {
+  top: 100%;
+  left: 100%;
+  cursor: nwse-resize;
+}
+[data-grip='sw'] {
+  top: 100%;
+  left: 0;
+  cursor: nesw-resize;
+}
+/* The sides are the frame itself. */
+[data-grip='n'],
+[data-grip='s'],
+[data-grip='e'],
+[data-grip='w'] {
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-grip='n'],
+[data-grip='s'] {
+  left: 10px;
+  right: 10px;
+  width: auto;
+  height: 1px;
+  cursor: ns-resize;
+}
+[data-grip='s'] {
+  top: 100%;
+}
+[data-grip='e'],
+[data-grip='w'] {
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  height: auto;
+  cursor: ew-resize;
+}
+[data-grip='e'] {
+  left: 100%;
+}
+:is([data-grip='n'], [data-grip='s'], [data-grip='e'], [data-grip='w'])::after {
+  inset: -5px;
+}
+[data-grip='turn'] {
+  top: calc(100% + 20px);
+  left: -18px;
+  border-radius: 50%;
+  cursor: alias;
+}
+.join {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--blue);
+  opacity: 0.55;
+  pointer-events: auto;
+  cursor: crosshair;
+  transition:
+    scale 0.14s var(--pop-in),
+    opacity 0.14s;
+}
+.join:hover {
+  scale: 1.7;
+  opacity: 1;
+}
+[data-dot='n'] {
+  left: 50%;
+  top: -20px;
+}
+[data-dot='s'] {
+  left: 50%;
+  top: calc(100% + 20px);
+}
+[data-dot='e'] {
+  top: 50%;
+  left: calc(100% + 20px);
+}
+[data-dot='w'] {
+  top: 50%;
+  left: -20px;
+}
+.ends {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+.ends .grip {
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  cursor: move;
 }
 .frame {
   display: none;
   position: absolute;
   background: light-dark(rgba(0, 113, 227, 0.09), rgba(61, 151, 255, 0.14));
   box-shadow: inset 0 0 0 1px var(--blue);
+  z-index: 3;
 }
 .blank-wall {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding-bottom: 60px;
   color: var(--mut);
   font-size: 16px;
   pointer-events: none;
 }
+
+/* the tools, and what they can be set to */
 .chosen-bar,
 .tray {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 5px;
   border-radius: 16px;
+}
+.tray {
+  pointer-events: auto;
   background: var(--pop);
   box-shadow: var(--shadow);
+}
+.tray > i {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line);
 }
 .chosen-bar {
   position: absolute;
   top: 0;
   left: 0;
   width: max-content;
-  max-width: calc(100% - 12px);
   z-index: 4;
-}
-.in-hand .chosen-bar {
-  visibility: hidden;
+  animation: veil 0.12s ease-out;
 }
 .chosen-bar .ghost {
   margin: 0;
-  height: 32px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   color: var(--ink);
   white-space: nowrap;
 }
+:is(.chosen-bar, .choices) .ib.on {
+  background: var(--fill2);
+  color: var(--ink);
+}
+.thick {
+  width: 18px;
+  border-radius: 9px;
+  background: currentColor;
+}
+.choices,
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+}
 .swatch {
-  width: 22px;
-  height: 22px;
-  margin: 5px;
+  width: 24px;
+  height: 24px;
+  margin: 4px;
   border-radius: 50%;
   flex: none;
   box-shadow: inset 0 0 0 1px light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.22));
+  transition: scale 0.14s var(--pop-in);
+}
+.swatch:hover {
+  scale: 1.14;
+}
+.swatch.still {
+  margin: 0;
+  scale: 1;
 }
 .swatch.on {
   outline: 2px solid var(--ink);
@@ -240,66 +480,154 @@
 }
 .tools {
   position: absolute;
-  bottom: calc(var(--dock) + 12px);
-  left: 0;
-  right: 0;
-  display: grid;
-  justify-items: center;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  display: flex;
+  align-items: center;
   gap: 8px;
   pointer-events: none;
+  z-index: 4;
 }
-.tray {
-  pointer-events: auto;
+.upright {
+  flex-direction: column;
 }
-.tray > i {
-  width: 1px;
-  height: 24px;
-  margin: 0 4px;
-  background: var(--line);
+.upright > i {
+  width: 22px;
+  height: 1px;
+  margin: 4px 0;
 }
-.tools .tray > .ib,
-.make {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  color: var(--ink);
-}
-.make {
+.tool {
+  position: relative;
   display: grid;
-  flex: none;
   place-items: center;
+  width: 40px;
+  height: 38px;
+  border-radius: 11px;
+  transition:
+    background 0.1s,
+    scale 0.14s var(--pop-in);
 }
-.make:hover {
+.tool:hover {
   background: var(--fill);
 }
-.tools .tray > .on:is(.ib, .make) {
-  background: var(--fill2);
+.tool:active {
+  scale: 0.9;
 }
-.make svg {
-  width: 31px;
-  height: 31px;
+.tool.on {
+  background: light-dark(#e3efff, #1d3d66);
+  color: light-dark(#0060c7, #8fc3ff);
+}
+.tool > svg:not(.sym) {
+  width: 27px;
+  height: 27px;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
 }
+.ink-tip {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--pop);
+}
+/* The name of a tool, and the key that picks it up. */
+.tool::after {
+  content: attr(data-tip) '  ' attr(data-key);
+  position: absolute;
+  left: calc(100% + 12px);
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: #1d1d1f;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0;
+  translate: -4px 0;
+  transition:
+    opacity 0.1s,
+    translate 0.14s var(--ease);
+}
+.tool:not(.on):hover::after {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: 0.25s;
+}
+.settings {
+  display: grid;
+  gap: 6px;
+  width: 216px;
+  padding: 9px;
+  animation: appear 0.14s var(--ease);
+  transform-origin: 0 50%;
+}
+.settings .mut {
+  padding: 0 7px 4px;
+  font-size: 12.5px;
+}
+.word {
+  min-width: 38px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  text-align: center;
+  font-weight: 500;
+}
+.word:hover {
+  background: var(--fill);
+}
+.word.on {
+  background: var(--fill2);
+}
+.pick {
+  width: 300px;
+}
+.pick input {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  background: var(--fill);
+}
+.pick .scr {
+  max-height: 280px;
+}
+.pick .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .mini-note {
-  width: 26px;
-  height: 26px;
+  width: 23px;
+  height: 23px;
   border-radius: 3px;
   rotate: -5deg;
   box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.4);
 }
 .stickers {
+  display: grid;
+  gap: 8px;
+  width: 216px;
+}
+.settings .stickers {
+  width: auto;
+}
+.stickers > div {
+  display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  max-width: min(480px, calc(100vw - 24px));
-  padding: 8px;
+  gap: 2px;
 }
 .stickers button {
-  height: 46px;
+  height: 42px;
   padding: 5px;
   border-radius: 11px;
+  transition: scale 0.14s var(--pop-in);
 }
 .stickers button:hover {
-  background: var(--fill);
+  scale: 1.16;
 }
 .stickers [aria-pressed='true'] {
   background: var(--fill2);
@@ -310,13 +638,35 @@
   font-family: var(--font);
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3));
 }
+
+/* On a low window the tools move closer together, so that all of them fit. */
+@media (max-height: 760px) {
+  .upright > i {
+    margin: 2px 0;
+  }
+  .tool {
+    height: 31px;
+  }
+}
+@media (max-height: 660px) {
+  .tool {
+    height: 26px;
+    border-radius: 8px;
+  }
+  .tool svg {
+    scale: 0.86;
+  }
+}
+
+/* where you are */
 .corner-b {
   position: absolute;
-  right: 16px;
-  bottom: calc(var(--dock) + 12px);
+  right: 14px;
+  bottom: 14px;
   display: grid;
   justify-items: end;
   gap: 8px;
+  pointer-events: none;
   z-index: 3;
 }
 .zoom {
@@ -328,17 +678,17 @@
   overflow: hidden;
   touch-action: none;
   cursor: pointer;
-  animation: rise 0.26s var(--spring);
+  background: light-dark(#f7f7f5, #1c1c1e);
 }
 .map .seen {
-  fill: light-dark(rgba(0, 113, 227, 0.08), rgba(61, 151, 255, 0.16));
+  fill: light-dark(rgba(0, 113, 227, 0.1), rgba(61, 151, 255, 0.18));
   stroke: var(--blue);
 }
 .flip {
   scale: -1 1;
 }
 .pct {
-  width: 48px;
+  width: 50px;
   height: 32px;
   border-radius: 9px;
   text-align: center;
@@ -348,6 +698,145 @@
 .pct:hover {
   background: var(--fill);
 }
+.way-back,
+.finder {
+  position: absolute;
+  top: 14px;
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  border-radius: 22px;
+  z-index: 4;
+  animation: rise 0.22s var(--ease);
+}
+.way-back {
+  padding: 0 20px 0 10px;
+  font-weight: 600;
+}
+.way-back .mut {
+  font-weight: 400;
+}
+.way-back i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--blue);
+  color: #fff;
+}
+.finder {
+  padding: 0 8px 0 16px;
+}
+.finder input {
+  width: 230px;
+}
+
+/* comments on the board */
+.pins > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+}
+.talk-pin {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: -34px;
+  padding: 4px;
+  border-radius: 17px 17px 17px 3px;
+  background: var(--pop);
+  box-shadow: var(--shadow);
+}
+.talk-pin b {
+  padding-inline-end: 6px;
+  font-size: 12.5px;
+}
+.talk-pin.on {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.pins > .talk {
+  z-index: 5;
+}
+.talk > .glass {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 320px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 22px;
+  animation: appear 0.14s var(--ease);
+  transform-origin: 0 0;
+}
+.said {
+  max-height: 260px;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+.board-menu {
+  position: absolute;
+  min-width: 232px;
+  z-index: 6;
+}
+.board-menu ul + ul {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line);
+}
+.board-menu .few {
+  max-height: 150px;
+}
+kbd {
+  display: inline-flex;
+  gap: 2px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+kbd i {
+  min-width: 14px;
+  text-align: center;
+  font-style: normal;
+}
+.sheet.shortcuts {
+  width: min(960px, 100%);
+}
+.shortcuts > .scr {
+  max-height: min(66vh, 640px);
+}
+.columns {
+  columns: 3 250px;
+  column-gap: 34px;
+}
+.shortcuts section {
+  break-inside: avoid-column;
+  margin-bottom: 20px;
+}
+.shortcuts section p {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+}
+.shortcuts section p .mut {
+  text-align: end;
+}
+.shortcuts kbd i {
+  padding: 2px 6px;
+  min-width: 24px;
+  border-radius: 6px;
+  background: var(--fill);
+  color: var(--ink);
+}
 .drawer {
   position: absolute;
   inset: 0 0 0 auto;
@@ -356,11 +845,6 @@
   background: var(--bg);
   box-shadow: -18px 0 40px -24px rgba(0, 0, 0, 0.35);
   z-index: 6;
-}
-@container space (max-width: 1120px) {
-  .corner-b {
-    bottom: 82px;
-  }
 }
 /* shapes, connectors and sections */
 .th.shape {
@@ -400,20 +884,10 @@
   text-align: center;
 }
 .is-diamond .in-shape {
-  padding: 18%;
+  padding: var(--pad);
 }
 .in-shape.light {
   color: #fff;
-}
-.in-shape :is(p, textarea) {
-  width: 100%;
-  font-size: 17px;
-  line-height: 1.3;
-  font-weight: 500;
-  letter-spacing: -0.014em;
-  text-align: center;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .th.line {
   width: 1px;
@@ -429,9 +903,6 @@
   stroke: transparent;
   stroke-width: 22;
   pointer-events: stroke;
-}
-.th.line .ink {
-  stroke-width: 3;
 }
 .th.line.chosen .hit {
   stroke: light-dark(rgba(0, 113, 227, 0.2), rgba(61, 151, 255, 0.3));

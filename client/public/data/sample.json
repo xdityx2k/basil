@@ -2201,7 +2201,8 @@
       "who": "yash",
       "text": "Moving the price into the button. New revision this evening.",
       "at": "2026-12-26T13:58:00Z",
-      "health": "good"
+      "health": "good",
+      "re": "c-4"
     },
     {
       "id": "c-6",
@@ -2216,7 +2217,8 @@
       "t": "dsn-29",
       "who": "mira",
       "text": "Sending it today.",
-      "at": "2026-12-26T06:40:00Z"
+      "at": "2026-12-26T06:40:00Z",
+      "re": "c-6"
     },
     {
       "id": "c-8",
@@ -2256,6 +2258,36 @@
       "text": "Four desks test better than nine. People find their role in about two seconds.",
       "at": "2026-12-26T11:00:00Z",
       "health": "good"
+    },
+    {
+      "id": "c-13",
+      "t": "dsn-24",
+      "who": "kabir",
+      "text": "I have the chat bubble at the same size as the globe. Sending it over now.",
+      "at": "2026-12-26T12:41:00Z",
+      "re": "dsn-24-r8-f1"
+    },
+    {
+      "id": "c-14",
+      "t": "dsn-24",
+      "who": "yash",
+      "text": "That fixes it, thank you.",
+      "at": "2026-12-26T12:52:00Z",
+      "re": "dsn-24-r8-f1"
+    },
+    {
+      "id": "c-15",
+      "t": "dsn-24",
+      "who": "rhea",
+      "text": "This is the first version I would pay for.",
+      "at": "2026-12-26T14:05:00Z"
+    },
+    {
+      "id": "c-16",
+      "t": "dsn-24",
+      "who": "mira",
+      "text": "The plane is the one. Please keep it this big.",
+      "at": "2026-12-23T11:20:00Z"
     }
   ],
   "boards": [
@@ -2398,6 +2430,86 @@
     {
       "id": "m5",
       "seen": "2026-12-26T12:00:00.000Z"
+    }
+  ],
+  "likes": [
+    {
+      "id": "dsn-24-r8-f1.yash.up",
+      "on": "dsn-24-r8-f1",
+      "who": "yash",
+      "e": "up"
+    },
+    {
+      "id": "dsn-24-r8-f1.anya.up",
+      "on": "dsn-24-r8-f1",
+      "who": "anya",
+      "e": "up"
+    },
+    {
+      "id": "c-13.mira.love",
+      "on": "c-13",
+      "who": "mira",
+      "e": "love"
+    },
+    {
+      "id": "c-4.kabir.eyes",
+      "on": "c-4",
+      "who": "kabir",
+      "e": "eyes"
+    },
+    {
+      "id": "c-15.mira.party",
+      "on": "c-15",
+      "who": "mira",
+      "e": "party"
+    },
+    {
+      "id": "c-15.anya.party",
+      "on": "c-15",
+      "who": "anya",
+      "e": "party"
+    },
+    {
+      "id": "c-15.kabir.fire",
+      "on": "c-15",
+      "who": "kabir",
+      "e": "fire"
+    },
+    {
+      "id": "c-16.yash.love",
+      "on": "c-16",
+      "who": "yash",
+      "e": "love"
+    },
+    {
+      "id": "c-16.kabir.love",
+      "on": "c-16",
+      "who": "kabir",
+      "e": "love"
+    },
+    {
+      "id": "c-8.mira.clap",
+      "on": "c-8",
+      "who": "mira",
+      "e": "clap"
+    },
+    {
+      "id": "c-1.mira.up",
+      "on": "c-1",
+      "who": "mira",
+      "e": "up"
+    },
+    {
+      "id": "c-1.rhea.up",
+      "on": "c-1",
+      "who": "rhea",
+      "e": "up"
+    },
+    {
+      "id": "c-2.yash.up",
+      "on": "c-2",
+      "who": "yash",
+      "e": "up"
     }
   ]
 }

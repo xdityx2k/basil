@@ -6,7 +6,8 @@
 @import './controls.css';
 @import './pictures.css';
 @import './tickets.css';
-@import './revisions.css';
+@import './revision.css';
+@import './thread.css';
 @import './review.css';
 @import './panes.css';
 @import './inbox.css';

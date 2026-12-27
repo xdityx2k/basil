@@ -13,6 +13,8 @@ export interface Here {
   x?: number;
   y?: number;
   view?: { x?: number; y?: number; zoom?: number };
+  /** When they asked everyone to come and look. */
+  call?: number;
 }
 
 export function live(store: Store, boards: () => Promise<FindBoard>) {

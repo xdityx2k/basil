@@ -1,7 +1,7 @@
 import { Activity, lazy, memo, startTransition, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { useLook, useTheme } from './data/look.ts';
 import { useBasil } from './data/store.ts';
-import { closeOverlay, compose, go, search, useUi, type Draft } from './nav.ts';
+import { closeOverlay, compose, search, useUi, type Draft } from './nav.ts';
 import { cx, Loading } from './parts/basics.tsx';
 import { Compose } from './parts/Compose.tsx';
 import { Dock } from './parts/Dock.tsx';
@@ -17,7 +17,7 @@ import { Home } from './pages/home/Home.tsx';
 import { Missing } from './pages/Missing.tsx';
 import { here, InApp, prepare, useOpenApp, useWhere } from './where.ts';
 
-/** The code of each app arrives on its own, so the home screen doesn't wait for all of them. */
+/** The code of each app arrives on its own, so the first screen doesn't wait for all of them. */
 const LOAD: Record<string, () => Promise<{ default: ComponentType }>> = {
   inbox: () => import('./pages/Inbox.tsx'),
   tickets: () => import('./pages/Tickets.tsx'),
@@ -34,10 +34,11 @@ async function fetchAll() {
     prepare(id);
   }
 }
-const screens: Record<string, ComponentType> = {};
+const screens: Record<string, ComponentType> = { home: memo(Home) };
 /** React waits a third of a second before it shows something lazy, even when the code is there. So what has arrived is used as it is. */
 const screenOf = (id: string) => (screens[id] ??= memo(arrived[id] ?? lazy(LOAD[id]!)));
 const Auth = lazy(() => import('./pages/Auth.tsx'));
+const Pet = lazy(() => import('./pet/Pet.tsx'));
 
 export function App() {
   const ready = useBasil((s) => s.ready);
@@ -56,16 +57,9 @@ export function App() {
       </Suspense>
     );
   return (
-    <div className={cx('desk', sidebar ? 'sidebar-on' : wide && 'dock-on', slim && 'is-slim', open === 'home' && 'at-home')}>
+    <div className={cx('desk', sidebar ? 'sidebar-on' : wide && 'dock-on', slim && 'is-slim')}>
       {sidebar && <Sidebar on={open} />}
-      {ready ? (
-        <>
-          <Home />
-          <Apps open={open} />
-        </>
-      ) : (
-        <Loading />
-      )}
+      <main className="space">{ready ? <Apps open={open} /> : <Loading />}</main>
       {wide && !sidebar && <Dock on={open} />}
       {!wide && <PhoneBar on={open} />}
       {ready && <Overlays />}
@@ -82,21 +76,17 @@ export function App() {
 function Apps({ open }: { open: string }) {
   const places = useWhere((s) => s.places);
   const mayOpen = useMayOpen();
-  return (
-    <main className="space" inert={open === 'home'}>
-      {TILES.map(({ id, name }) => {
-        if (!LOAD[id] || !places[id]) return null;
-        const Screen = screenOf(id);
-        return (
-          <InApp key={id} value={id}>
-            <section className={cx('screen', open === id && 'on')} aria-label={name} inert={open !== id}>
-              <Suspense>{mayOpen(id) ? <Screen /> : <Missing />}</Suspense>
-            </section>
-          </InApp>
-        );
-      })}
-    </main>
-  );
+  return TILES.map(({ id, name }) => {
+    if (!places[id]) return null;
+    const Screen = screenOf(id);
+    return (
+      <InApp key={id} value={id}>
+        <section className={cx('screen', open === id && 'on')} aria-label={name} inert={open !== id}>
+          <Suspense>{mayOpen(id) ? <Screen /> : <Missing />}</Suspense>
+        </section>
+      </InApp>
+    );
+  });
 }
 
 /** True once the first screen has been drawn, when there is time to fetch and build what may be opened next. */
@@ -131,6 +121,11 @@ function Overlays() {
         </Activity>
       )}
       {outgoing && <NewMessage start={outgoing} />}
+      {spare && (
+        <Suspense>
+          <Pet />
+        </Suspense>
+      )}
       <Toast />
     </>
   );
@@ -153,10 +148,8 @@ function useShortcuts(on: boolean) {
         compose();
         // A board uses Escape to let go of what is selected.
       } else if (e.key === 'Escape' && !typing && !covered && !here().startsWith('notes/')) {
-        // Out of a ticket or project first, then out of the app.
         const back = document.querySelector<HTMLButtonElement>('.screen.on .back');
         if (back?.checkVisibility()) back.click();
-        else go('home');
       }
     };
     addEventListener('keydown', onKeyDown);

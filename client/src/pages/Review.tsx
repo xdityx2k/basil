@@ -1,26 +1,27 @@
-// One round up close: the design with its feedback pinned on it, and a way back to every earlier round.
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
-import { figmaRef, type Feedback, type Round, type Ticket } from '../../../shared/model.ts';
+// One revision up close: the design with its feedback pinned on it, and a way back to every earlier one.
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { figmaRef, type Round, type Ticket } from '../../../shared/model.ts';
 import { fullPicture, safeLink, uploadDesign, warm } from '../data/pictures.ts';
-import { friendly, patch, useBasil } from '../data/store.ts';
-import { addFeedback, captureFigma, useFeedback, useRounds } from '../data/work.ts';
-import { go, press, toast } from '../nav.ts';
+import { friendly, patch, useBasil, useLevel } from '../data/store.ts';
+import type { Chapter } from '../data/talk.ts';
+import { addFeedback, captureFigma, useRounds } from '../data/work.ts';
+import { go, toast } from '../nav.ts';
 import { here } from '../where.ts';
-import { AddLine, Bar, cx, IconButton, Picture, plural } from '../parts/basics.tsx';
-import { DecisionBox, FeedbackItem, rootsOf, Verdict } from '../parts/feedback.tsx';
+import { Bar, cx, plural } from '../parts/basics.tsx';
+import { Design, isPhone } from '../parts/Design.tsx';
 import { FileInput } from '../parts/FileInput.tsx';
+import { Film } from '../parts/Film.tsx';
 import { Symbol } from '../parts/icons.tsx';
 import { Menu, MenuItem } from '../parts/overlay.tsx';
 import { Editable } from '../parts/text.tsx';
+import { Outcome } from '../thread/Outcome.tsx';
+import { pinsOf, Say, Talk, useChapters } from '../thread/TicketThread.tsx';
 import { NextRound } from './NextRound.tsx';
-
-interface Spot {
-  x: number;
-  y: number;
-}
 
 export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
   const rounds = useRounds(t.id);
+  const chapters = useChapters(t.id);
+  const mayReview = useLevel('reviews') === 2;
   const i = Math.min(Math.max(0, at), rounds.length - 1);
   const [comparing, setComparing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -51,13 +52,22 @@ export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
       <RoundView
         key={rounds[i]!.id}
         ticket={t}
-        round={rounds[i]!}
+        chapter={chapters.find((c) => c.round === rounds[i])!}
         before={rounds[i - 1]}
         n={i + 1}
         of={rounds.length}
         comparing={comparing}
         onCompare={() => setComparing(!comparing)}
-        film={<Film ticket={t} rounds={rounds} at={i} onOpen={open} onAdd={() => setAdding(true)} />}
+        onShare={() => setAdding(true)}
+        film={
+          <Film
+            ticket={t}
+            rounds={rounds}
+            at={i}
+            onOpen={(r) => open(rounds.indexOf(r))}
+            onAdd={mayReview ? () => setAdding(true) : undefined}
+          />
+        }
       />
       {adding && <NextRound ticket={t} onClose={() => setAdding(false)} />}
     </>
@@ -66,29 +76,27 @@ export function Review({ ticket: t, at }: { ticket: Ticket; at: number }) {
 
 interface RoundViewProps {
   ticket: Ticket;
-  round: Round;
+  chapter: Chapter;
   before?: Round;
   n: number;
   of: number;
   comparing: boolean;
   onCompare: () => void;
-  film: React.ReactNode;
+  onShare: () => void;
+  film: ReactNode;
 }
-function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, film }: RoundViewProps) {
-  const feedback = useFeedback(r.id);
-  const roots = rootsOf(feedback);
+function RoundView({ ticket: t, chapter, before, n, of, comparing, onCompare, onShare, film }: RoundViewProps) {
+  const r = chapter.round!;
+  const mayReview = useLevel('reviews') === 2;
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const panel = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const compare = comparing && before;
+  useEffect(() => {
+    if (chosen) panel.current?.querySelector(`[data-id="${CSS.escape(chosen)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [chosen]);
 
-  const choose = (id: string) => {
-    setChosen(id);
-    requestAnimationFrame(() =>
-      panel.current?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
-    );
-  };
   const working = async (job: () => Promise<string>) => {
     setBusy(true);
     toast(await job().catch((e) => friendly(e, 'That didn’t work. Try again.')));
@@ -115,7 +123,6 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
           </button>
         )}
         <FigmaMenu round={r} busy={busy} onRead={readFigma} onPicture={() => file.current!.click()} />
-        {n === of && <Verdict ticket={t} round={r} n={n} />}
       </Bar>
       <FileInput ref={file} onPick={usePictureFile} />
       <div className="rev">
@@ -132,7 +139,14 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
                 <Side title={`Revision ${n}`} round={r} phone={t.phone} />
               </>
             ) : fullPicture(r) ? (
-              <Design round={r} phone={t.phone} pins={roots} chosen={chosen} onChoose={choose} />
+              <Design
+                round={r}
+                phone={t.phone}
+                pins={pinsOf(chapter.posts)}
+                chosen={chosen}
+                onChoose={setChosen}
+                onAdd={mayReview ? (text, spot) => setChosen(addFeedback(r, text, spot).id) : undefined}
+              />
             ) : (
               <div className="none">
                 <p>This revision has no picture yet.</p>
@@ -144,40 +158,13 @@ function RoundView({ ticket: t, round: r, before, n, of, comparing, onCompare, f
           </div>
           {film}
         </div>
-        <aside className="panel" ref={panel}>
-          <div className="pn">
+        <aside className="talk" aria-label="Conversation">
+          <div className="talk-in" ref={panel}>
             <Editable className="p-title" label="Revision title" value={r.title} onSave={(title) => patch('rounds', r.id, { title })} />
-            <Editable
-              multiline
-              className="mut"
-              label="What this revision shows"
-              placeholder="What does this revision show?"
-              value={r.what}
-              onSave={(what) => patch('rounds', r.id, { what })}
-            />
-            <DecisionBox round={r} />
-            <section className="fbs">
-              <h3>
-                Feedback <span className="mut">{roots.length || ''}</span>
-              </h3>
-              {roots.map((f, k) => (
-                <FeedbackItem
-                  key={f.id}
-                  feedback={f}
-                  n={k + 1}
-                  replies={feedback.filter((x) => x.re === f.id)}
-                  chosen={chosen === f.id}
-                  onChoose={() => setChosen(f.id)}
-                />
-              ))}
-              {!roots.length && (
-                <p className="mut">{fullPicture(r) ? 'Click anywhere on the design to leave feedback there.' : 'Nothing yet.'}</p>
-              )}
-            </section>
+            <Talk ticket={t} chapter={chapter} picked={chosen} onPick={setChosen} />
           </div>
-          <div className="say">
-            <AddLine button="Add" placeholder="Add feedback" onAdd={(text) => choose(addFeedback(r, text).id)} />
-          </div>
+          {n === of && <Outcome ticket={t} round={r} n={n} onShare={onShare} />}
+          <Say ticket={t} round={r} n={n} />
         </aside>
       </div>
     </>
@@ -259,8 +246,6 @@ function FigmaMenu({
   );
 }
 
-/* The table */
-const isPhone = (r: Round, phone?: boolean) => (phone && !r.wide) || (!!r.h && !!r.w && r.h > r.w * 1.5);
 const Side = ({ title, round, phone }: { title: string; round: Round; phone?: boolean }) => (
   <figure>
     <figcaption>{title}</figcaption>
@@ -271,145 +256,3 @@ const Side = ({ title, round, phone }: { title: string; round: Round; phone?: bo
     )}
   </figure>
 );
-
-function Design({
-  round: r,
-  phone,
-  pins,
-  chosen,
-  onChoose,
-}: {
-  round: Round;
-  phone?: boolean;
-  pins: Feedback[];
-  chosen: string;
-  onChoose: (id: string) => void;
-}) {
-  const [spot, setSpot] = useState<Spot | null>(null);
-  const place = (e: MouseEvent) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    setSpot({ x: ((e.clientX - box.left) / box.width) * 100, y: ((e.clientY - box.top) / box.height) * 100 });
-  };
-  return (
-    <div className={cx('art', isPhone(r, phone) && 'ph')}>
-      <div className="hit" onClick={place}>
-        <img src={fullPicture(r)} alt={r.title} decoding="sync" draggable={false} />
-      </div>
-      {pins.map(
-        (f, i) =>
-          f.x != null && (
-            <button
-              type="button"
-              key={f.id}
-              className={cx('pin', chosen === f.id && 'on', f.ok != null && 'kept')}
-              style={{ left: `${f.x}%`, top: `${f.y}%` }}
-              aria-label={`Feedback ${i + 1}: ${f.text}`}
-              onClick={() => onChoose(f.id)}
-            >
-              {i + 1}
-            </button>
-          ),
-      )}
-      {spot && (
-        <>
-          <span className="pin on" style={{ left: `${spot.x}%`, top: `${spot.y}%` }}>
-            {pins.length + 1}
-          </span>
-          <PinForm
-            key={`${spot.x} ${spot.y}`}
-            spot={spot}
-            onClose={() => setSpot(null)}
-            onAdd={(text) => {
-              setSpot(null);
-              onChoose(addFeedback(r, text, spot).id);
-            }}
-          />
-        </>
-      )}
-    </div>
-  );
-}
-function PinForm({ spot, onAdd, onClose }: { spot: Spot; onAdd: (text: string) => void; onClose: () => void }) {
-  const [text, setText] = useState('');
-  const box = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => box.current?.focus({ preventScroll: true }), []);
-  const add = () => text.trim() && onAdd(text.trim());
-  return (
-    <form
-      className={cx('pinf', spot.x > 50 && 'l')}
-      style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        add();
-      }}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-    >
-      <textarea
-        ref={box}
-        rows={2}
-        aria-label="Feedback here"
-        placeholder="What do you see here?"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key !== 'Enter' || e.shiftKey) return;
-          e.preventDefault();
-          add();
-        }}
-      />
-      <div className="row">
-        <button type="button" className="ghost" onClick={onClose}>
-          Cancel
-        </button>
-        <span className="grow" />
-        <button className="btn sml pri" disabled={!text.trim()}>
-          Add
-        </button>
-      </div>
-    </form>
-  );
-}
-
-function Film({
-  ticket: t,
-  rounds,
-  at,
-  onOpen,
-  onAdd,
-}: {
-  ticket: Ticket;
-  rounds: Round[];
-  at: number;
-  onOpen: (i: number) => void;
-  onAdd: () => void;
-}) {
-  const strip = useRef<HTMLDivElement>(null);
-  useCentred(strip, at);
-  return (
-    <div className="film">
-      <div ref={strip}>
-        {rounds.map((r, i) => (
-          <button
-            type="button"
-            key={r.id}
-            className={cx(i === at && 'on')}
-            aria-label={`Revision ${i + 1}: ${r.title}`}
-            aria-pressed={i === at}
-            {...press(() => onOpen(i))}
-          >
-            <Picture round={r} phone={t.phone && !r.wide} />
-            <span>{i + 1}</span>
-          </button>
-        ))}
-      </div>
-      <IconButton icon="plus" label="Next revision" onClick={onAdd} />
-    </div>
-  );
-}
-function useCentred(strip: RefObject<HTMLDivElement | null>, at: number) {
-  useEffect(() => {
-    const box = strip.current!;
-    const el = box.children[at] as HTMLElement | undefined;
-    if (el) box.scrollLeft = el.offsetLeft - box.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
-  }, [strip, at]);
-}

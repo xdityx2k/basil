@@ -1,5 +1,5 @@
 // Connectors. An end that holds on to something leaves from the side that faces the other end, and follows when it moves.
-import type { End, Item } from '../../../../shared/model.ts';
+import type { End, Item, RouteId } from '../../../../shared/model.ts';
 import { itemsOn } from '../../data/board.ts';
 import type { Box, Spot } from './camera.ts';
 import { boxes, desk } from './desk.ts';
@@ -9,8 +9,12 @@ interface Point extends Spot {
   /** Which way the line leaves here. */
   out: Spot;
 }
-const middleOf = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+export type LineLook = Pick<Item, 'route' | 'tips' | 'thick'>;
+export const LINE_THICK = [2, 3, 5, 9];
 const SPACE = 6;
+export const middleOf = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+const n = (v: number) => v.toFixed(1);
+const at = (p: Spot) => `${n(p.x)} ${n(p.y)}`;
 
 /** Where an end is. `other` is roughly where the line goes to. */
 function pointAt(end: End, held: Box | undefined, other: Spot): Point {
@@ -27,26 +31,51 @@ function pointAt(end: End, held: Box | undefined, other: Spot): Point {
   const side = Math.sign(dy) || 1;
   return { x: m.x, y: m.y + side * (held.h / 2 + SPACE), out: { x: 0, y: side } };
 }
-export function pathOf(from: End, to: End, all: Boxes) {
+export function endsOf(from: End, to: End, all: Boxes) {
   const [heldA, heldB] = [all.get(from.i ?? ''), all.get(to.i ?? '')];
   const a = pointAt(from, heldA, heldB ? middleOf(heldB) : to);
-  const b = pointAt(to, heldB, heldA ? middleOf(heldA) : from);
-  const bend = Math.min(160, Math.hypot(b.x - a.x, b.y - a.y) * 0.42);
-  const n = (v: number) => v.toFixed(1);
-  // The tip of the arrow, as two short strokes back along the way it arrives.
-  const [ux, uy] = [b.out.x, b.out.y];
-  const tip = [1, -1].map((s) => `M${n(b.x + ux * 12 + uy * 7 * s)} ${n(b.y + uy * 12 + ux * 7 * s)}L${n(b.x)} ${n(b.y)}`).join('');
-  return `M${n(a.x)} ${n(a.y)}C${n(a.x + a.out.x * bend)} ${n(a.y + a.out.y * bend)} ${n(b.x + ux * bend)} ${n(b.y + uy * bend)} ${n(b.x)} ${n(b.y)}${tip}`;
+  return [a, pointAt(to, heldB, heldA ? middleOf(heldA) : from)] as const;
 }
 
-/** Draws every connector again. While things are being moved, `by` says how far, before any of it is saved. */
-export function drawLines(moved?: Set<string>, by: Spot = { x: 0, y: 0 }) {
-  const lines = itemsOn(desk().board).filter((i) => i.kind === 'line');
-  if (!lines.length) return;
-  const all: Boxes = new Map(boxes().map((b) => [b.id, moved?.has(b.id) ? { ...b, x: b.x + by.x, y: b.y + by.y } : b]));
-  for (const l of lines) {
-    const goes = moved?.has(l.id);
-    const path = pathOf(shifted(l.from!, goes, by), shifted(l.to!, goes, by), all);
+const ROUTE: Record<RouteId, (a: Point, b: Point) => string> = {
+  straight: (_, b) => `L${at(b)}`,
+  curve(a, b) {
+    const bend = Math.min(160, Math.hypot(b.x - a.x, b.y - a.y) * 0.42);
+    const pull = (p: Point) => ({ x: p.x + p.out.x * bend, y: p.y + p.out.y * bend });
+    return `C${at(pull(a))} ${at(pull(b))} ${at(b)}`;
+  },
+  elbow(a, b) {
+    const [across, down] = [(a.x + b.x) / 2, (a.y + b.y) / 2];
+    if (a.out.x && b.out.x) return `H${n(across)}V${n(b.y)}H${n(b.x)}`;
+    if (a.out.y && b.out.y) return `V${n(down)}H${n(b.x)}V${n(b.y)}`;
+    return a.out.x ? `H${n(b.x)}V${n(b.y)}` : `V${n(b.y)}H${n(b.x)}`;
+  },
+};
+/** The tip of an arrow, as two short strokes back along the way it arrives. */
+function tipAt(p: Point, from: Spot, long: number) {
+  const far = Math.hypot(from.x - p.x, from.y - p.y) || 1;
+  const back = { x: (from.x - p.x) / far, y: (from.y - p.y) / far };
+  const stroke = (s: number) =>
+    `M${n(p.x + back.x * long + back.y * long * 0.6 * s)} ${n(p.y + back.y * long - back.x * long * 0.6 * s)}L${at(p)}`;
+  return stroke(1) + stroke(-1);
+}
+export function pathOf(from: End, to: End, all: Boxes, { route = 'curve', tips = 1, thick = 3 }: LineLook = {}) {
+  const [a, b] = endsOf(from, to, all);
+  const long = 7 + thick * 2;
+  // A straight line arrives from the other end. The others arrive straight out of the side.
+  const comesFrom = (p: Point, other: Point) => (route === 'straight' ? other : { x: p.x + p.out.x, y: p.y + p.out.y });
+  return [`M${at(a)}${ROUTE[route](a, b)}`, tips > 0 && tipAt(b, comesFrom(b, a), long), tips > 1 && tipAt(a, comesFrom(a, b), long)]
+    .filter(Boolean)
+    .join('');
+}
+
+/** Draws connectors again. While things are being moved, `places` says where they are before any of it is saved. */
+export function drawLines(places: Boxes = new Map(boxes().map((b) => [b.id, b])), goes?: Set<string>, by: Spot = { x: 0, y: 0 }) {
+  for (const l of itemsOn(desk().board)) {
+    if (l.kind !== 'line') continue;
+    const touched = !goes || goes.has(l.id) || goes.has(l.from?.i ?? '') || goes.has(l.to?.i ?? '');
+    if (!touched) continue;
+    const path = pathOf(shifted(l.from!, goes?.has(l.id), by), shifted(l.to!, goes?.has(l.id), by), places, l);
     document.querySelectorAll(`.world [data-line="${CSS.escape(l.id)}"]`).forEach((p) => p.setAttribute('d', path));
   }
 }

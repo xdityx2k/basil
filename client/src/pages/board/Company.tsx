@@ -4,7 +4,7 @@ import { MINE } from '../../data/board.ts';
 import { usePerson } from '../../data/people.ts';
 import { useBasil, type Company, type Peer } from '../../data/store.ts';
 import { toast } from '../../nav.ts';
-import { Avatar, cx } from '../../parts/basics.tsx';
+import { Avatar, cx, IconButton, plural } from '../../parts/basics.tsx';
 import { cameraOf, setDesk, useDesk } from './desk.ts';
 import type { Spot } from './camera.ts';
 
@@ -28,15 +28,33 @@ export function useCompany(board: string, on: boolean) {
       setPeers([]);
     };
   }, [join, board, on]);
+  // Someone asked everyone to come and look at what they see. What they asked before you came is not for you.
+  const calls = useRef(new Map<string, number | undefined>());
+  const person = usePerson();
+  useEffect(() => {
+    for (const p of peers) {
+      const isNew = calls.current.has(p.key) && p.call && calls.current.get(p.key) !== p.call;
+      calls.current.set(p.key, p.call);
+      if (!isNew) continue;
+      setDesk({ following: p.key });
+      toast(`${person(p.who).first} is showing you something`);
+    }
+  }, [peers, person]);
   const view = peers.find((p) => p.key === following)?.view;
   useEffect(() => {
     if (view) cameraOf(board).goTo(view);
   }, [board, view]);
-  return { peers, point: ({ x, y }: Spot) => company.current?.tell({ x: Math.round(x), y: Math.round(y) }) };
+  return {
+    peers,
+    point: ({ x, y }: Spot) => company.current?.tell({ x: Math.round(x), y: Math.round(y) }),
+    gather: () => company.current?.tell({ view: cameraOf(board).view, call: Date.now() }),
+  };
 }
+export type BoardCompany = ReturnType<typeof useCompany>;
 
 /** Press a face to see what they see, until you move the board yourself. */
-export function People({ peers }: { peers: Peer[] }) {
+export function People({ company: { peers, gather } }: { company: BoardCompany }) {
+  const me = useBasil((s) => s.me);
   const person = usePerson();
   const following = useDesk((s) => s.following);
   const follow = (p: Peer) => {
@@ -44,8 +62,14 @@ export function People({ peers }: { peers: Peer[] }) {
     setDesk({ following: next });
     if (next) toast(`Following ${person(p.who).first}`);
   };
+  const call = () => {
+    gather();
+    toast(`${plural(peers.length, 'person', 'people')} will see what you see`);
+  };
   return (
     <span className="here">
+      {peers.length > 0 && <IconButton icon="megaphone" label="Bring everyone to me" onClick={call} />}
+      {peers.length > 0 && <Avatar who={me} size={28} />}
       {peers.slice(0, 6).map((p) => (
         <button
           type="button"
