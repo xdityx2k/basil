@@ -47,7 +47,7 @@ interface Props {
   other?: { on: boolean };
 }
 export function Turntable({ cover, label = cover, live, other }: Props) {
-  const { down, spinning, rpm, pitch, song, album } = useDeck();
+  const { down, dropped, spinning, rpm, pitch } = useDeck();
   const whole = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const disc = useRef<HTMLDivElement>(null);
@@ -90,15 +90,15 @@ export function Turntable({ cover, label = cover, live, other }: Props) {
   const { swing } = arm;
   useEffect(() => {
     if (!playing) return swing(0);
-    swing(swingTo(isOther ? 0.4 : groove()));
-    if (isOther) return;
+    if (isOther) return swing(swingTo(0.4));
+    swing(swingTo(groove()), dropped.ms);
     let creep: number | undefined;
-    const landed = setTimeout(() => (creep = window.setInterval(() => swing(swingTo(groove()), 0), 500)), SWING + 60);
+    const landed = setTimeout(() => (creep = window.setInterval(() => swing(swingTo(groove()), 0), 500)), dropped.ms + 60);
     return () => {
       clearTimeout(landed);
       clearInterval(creep);
     };
-  }, [playing, isOther, song, album, swing]);
+  }, [playing, isOther, dropped, swing]);
 
   /** Where on the table the pointer is, at this height. */
   const place = (e: PointerEvent, z: number) => {

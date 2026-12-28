@@ -6,8 +6,9 @@ import { ALBUMS, albumOf, lengthOf, type Song } from './library.ts';
 export type RoomId = 'rain' | 'waves' | 'hush';
 /** The file of a beat goes on a little past its end, so the loop can stay clear of both. */
 const LEAD = 0.6;
-/** How long the arm takes to the record, or back. */
+/** How long the arm takes to the record, or back, and to another place in the same song. */
 export const SWING = 620;
+const NEAR = 280;
 /** One turn at 33, in milliseconds. */
 export const TURN = 1800;
 export const RPM = { 33: 1, 45: 1.35 } as const;
@@ -19,6 +20,8 @@ interface Deck {
   spinning: boolean;
   /** The needle is on the record. */
   down: boolean;
+  /** The last time it was put there, and how long the arm took. */
+  dropped: { ms: number };
   rpm: 33 | 45;
   /** How much faster or slower, from -1 to 1. */
   pitch: number;
@@ -32,6 +35,7 @@ export const useDeck = create<Deck>()(() => ({
   song: 0,
   spinning: false,
   down: false,
+  dropped: { ms: SWING },
   rpm: 33,
   pitch: 0,
   room: { rain: 0, waves: 0, hush: 0 },
@@ -107,7 +111,7 @@ let rate = 0;
 const now = () => albumOf(deck().album).songs[deck().song]!;
 function follow() {
   const at = performance.now();
-  if (deck().down) place = Math.max(0, place + ((at - placed) / 1000) * rate);
+  if (playing) place = Math.max(0, place + ((at - placed) / 1000) * rate);
   placed = at;
 }
 /** How far through this song the needle is, from 0 to 1. */
@@ -116,6 +120,8 @@ export const progress = () => (follow(), Math.min(1, place / lengthOf(now())));
 export const groove = () => deck().song + progress();
 
 const SOFT = 0.012;
+/** A record that hardly moves can hardly be heard. */
+const loud = () => Math.min(1, Math.abs(rate) * 4);
 function hush() {
   if (!playing || !ctx) return;
   const { source, gain } = playing;
@@ -135,7 +141,7 @@ function sound(back: boolean) {
   const source = new AudioBufferSourceNode(ctx, { buffer, loop, loopStart: LEAD, loopEnd: LEAD + seconds });
   source.playbackRate.value = Math.max(0.001, Math.abs(rate));
   const gain = new GainNode(ctx, { gain: 0 });
-  gain.gain.setTargetAtTime(1, ctx.currentTime, SOFT / 2);
+  gain.gain.setTargetAtTime(loud(), ctx.currentTime, SOFT / 2);
   source.connect(gain).connect(needle);
   source.start(0, back ? 0 : at);
   playing = { source, gain, back };
@@ -160,8 +166,7 @@ function turnAt(next: number) {
   if (!playing || !ctx) return;
   if (rate && rate < 0 !== playing.back) return sound(rate < 0);
   playing.source.playbackRate.setTargetAtTime(Math.max(0.001, Math.abs(rate)), ctx.currentTime, 0.012);
-  // A record that hardly moves can hardly be heard.
-  playing.gain.gain.setTargetAtTime(Math.min(1, Math.abs(rate) * 4), ctx.currentTime, 0.015);
+  playing.gain.gain.setTargetAtTime(loud(), ctx.currentTime, 0.015);
 }
 const PITCH = 0.12;
 const wanted = () => (deck().spinning ? RPM[deck().rpm] * (1 + deck().pitch * PITCH) : 0);
@@ -173,7 +178,8 @@ function settle(time = deck().spinning ? 650 : 1200) {
   const to = wanted();
   const start = performance.now();
   const step = (now: number) => {
-    const part = Math.min(1, (now - start) / time);
+    // A frame can begin a moment before now, and a record doesn't start backwards.
+    const part = Math.min(1, Math.max(0, now - start) / time);
     turnAt(from + (to - from) * (1 - (1 - part) ** 2));
     if (part < 1) ramp = requestAnimationFrame(step);
     else if (!to) rest();
@@ -191,16 +197,16 @@ function lift() {
   change({ down: false });
   hush();
 }
-/** The needle lands on this groove of the record, as `groove` counts them. */
-export async function drop(at = 0) {
+/** The needle lands on this groove of the record, as `groove` counts them. Then the record turns, unless it should stay as it is. */
+export async function drop(at = 0, ms = SWING, turns = true) {
   const { album, spinning } = deck();
   const { songs } = albumOf(album);
   const n = Math.min(songs.length - 1, Math.floor(at));
   const song = songs[n]!;
   lift();
   place = (at - n) * lengthOf(song);
-  change({ song: n, down: true, spinning: true, loading: pressing?.id !== song.id });
-  if (!spinning) settle();
+  change({ song: n, down: true, dropped: { ms }, spinning: turns, loading: pressing?.id !== song.id });
+  if (turns && !spinning) settle();
   const begun = performance.now();
   const isStill = () => deck().down && deck().album === album && now() === song;
   try {
@@ -221,9 +227,15 @@ export async function drop(at = 0) {
       needle.gain.value = 1;
       sound(false);
       listen();
+      if (!deck().spinning) rest();
     },
-    Math.max(0, SWING - (performance.now() - begun)),
+    Math.max(0, ms - (performance.now() - begun)),
   );
+}
+/** Goes to another place in this song, in seconds. A song that waits goes on waiting there. */
+export function seek(seconds: number) {
+  const { song, spinning, down } = deck();
+  void drop(song + Math.min(0.999, seconds / lengthOf(now())), NEAR, spinning || !down);
 }
 /** After the last note comes the next song, and after the last song the next record. */
 function listen() {

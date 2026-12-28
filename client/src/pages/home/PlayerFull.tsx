@@ -7,6 +7,7 @@ import { leaveFull } from '../../nav.ts';
 import { cx, IconButton } from '../../parts/basics.tsx';
 import { Symbol, type SymbolName } from '../../parts/icons.tsx';
 import { Controls, Cover, Label } from './Player.tsx';
+import { minutes, Seek } from './Seek.tsx';
 import { useSpotify } from './spotify.ts';
 import { Turntable } from './Turntable.tsx';
 
@@ -16,8 +17,6 @@ const ROOMS: { id: RoomId; name: string; icon: SymbolName }[] = [
   { id: 'hush', name: 'Hush', icon: 'moon' },
 ];
 const SPOTIFY_ROOM = ['#0a2213', '#1c8a48'];
-
-const minutes = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 
 export default function PlayerFull() {
   const { album: id, song, spinning, down, room, loading } = useDeck();
@@ -83,11 +82,12 @@ export default function PlayerFull() {
                         {s.name}
                         {s.by && <span className="mut"> {s.by}</span>}
                       </span>
-                      <span className="mut num">{minutes(lengthOf(s))}</span>
+                      <span className="mut num">{minutes(Math.round(lengthOf(s)))}</span>
                     </button>
                   </li>
                 ))}
               </ol>
+              <Seek />
               <div className="playing steer">
                 <Controls on={spinning && down} onPlay={toggle} onStep={step} />
               </div>

@@ -1,7 +1,7 @@
 // The device's own keys for music: play and pause on a laptop, on headphones or on a lock screen, and the space bar in Basil.
 // Browsers give the first kind only to a page that plays a file, and a record player is no file. So a silent one plays along.
 import { albumOf, lengthOf } from './library.ts';
-import { drop, groove, progress, putAway, step, toggle, useDeck } from './music.ts';
+import { progress, putAway, seek, step, toggle, useDeck } from './music.ts';
 
 const SILENCE = { seconds: 12, rate: 8000 };
 /** Shorter files don't count as music. */
@@ -61,11 +61,11 @@ const does: Partial<Record<MediaSessionAction, MediaSessionActionHandler>> = {
   stop: putAway,
   nexttrack: () => step(1),
   previoustrack: () => step(-1),
-  seekto: ({ seekTime = 0 }) => void drop(Math.floor(groove()) + seekTime / lengthOf(albumOf(deck().album).songs[deck().song]!)),
+  seekto: ({ seekTime = 0 }) => seek(seekTime),
 };
 
 /** What the space bar already does something for: writing, a button you came to with the keyboard, and the hand on a board. */
-const TAKEN = 'input, textarea, select, [contenteditable], canvas, :is(button, a):focus-visible';
+const TAKEN = 'input:not([type=range]), textarea, select, [contenteditable], canvas, :is(button, a):focus-visible';
 const isFree = (at: Element) => !at.closest(TAKEN) && !document.querySelector('.screen.on .surface');
 function onSpace(e: KeyboardEvent) {
   if (e.key !== ' ' || e.repeat || e.defaultPrevented || !isFree(e.target as Element)) return;
@@ -85,5 +85,5 @@ for (const [action, act] of Object.entries(does)) {
 addEventListener('keydown', onSpace);
 useDeck.subscribe((now, before) => {
   if (now.spinning !== before.spinning) follow(now.spinning);
-  if (now.album !== before.album || now.song !== before.song || now.down !== before.down) tell();
+  if (now.album !== before.album || now.down !== before.down || now.dropped !== before.dropped) tell();
 });

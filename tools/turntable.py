@@ -174,7 +174,7 @@ def placed(ob, at, turn=(0, 0, 0)):
 def plinth():
     box((0, 0, -DEEP / 2), (W, H, DEEP), lacquer(), 0.075)
     # A thin line of metal runs around it, halfway up.
-    box((0, 0, -DEEP + 0.085), (W + 0.012, H + 0.012, 0.022), metal('#cfd1d6', 0.22), 0.004)
+    slab(smooth(rounded(W + 0.014, H + 0.014, 0.082), 2), metal('#cfd1d6', 0.22), -DEEP + 0.074, 0.022, 0.004)
     for x in (-1, 1):
         for y in (-1, 1):
             foot = (x * (W / 2 - 0.42), y * (H / 2 - 0.42), -DEEP - 0.15)
@@ -271,8 +271,10 @@ def base():
     # Hinges without a lid, and the leads at the back.
     for hx in (-1.3, 1.1):
         box((hx, H / 2 + 0.03, -0.1), (0.34, 0.09, 0.16), rubber('#0c0c0e', 0.4), 0.02)
-    for i, tip in enumerate(('#e23b32', '#f1f1ee')):
-        path = [(1.7 + i * 0.12, H / 2, -0.32), (1.76 + i * 0.15, H / 2 + 0.4, -0.42), (2.2 + i * 0.12, H / 2 + 0.72, -0.585), (2.9, H / 2 + 0.6 - i * 0.1, -0.585), (3.6, H / 2 + 0.95 - i * 0.16, -0.585)]
+    # They run behind the sleeve, so nobody sees where they end.
+    g = -DEEP - 0.125
+    for i in range(2):
+        path = [(1.0 + i * 0.12, H / 2, -0.32), (1.0 + i * 0.13, H / 2 + 0.22, -0.4), (0.86 + i * 0.1, H / 2 + 0.52, g), (0.42 + i * 0.05, H / 2 + 0.8 + i * 0.1, g), (-0.3, H / 2 + 1.0 + i * 0.12, g), (-1.1, H / 2 + 1.1 + i * 0.1, g)]
         tube(rope(path), 0.024, dark)
 
 
@@ -308,8 +310,11 @@ def arm(angle, up=0.0):
     before = set(bpy.data.objects)
     chrome, dark, spun = metal('#f0f1f4', 0.09), rubber('#131315', 0.45), brushed('#d4d6da', 0.22)
     z = 0.52
-    path = rope([(-0.3, 0, z), (0.0, 0, z), (0.75, 0, z), (1.2, 0.055, z - 0.02), (1.62, 0.13, z - 0.045), (1.93, 0.07, z - 0.065), (2.04, 0.035, z - 0.07)])
-    tube(path, 0.037, chrome)
+    # The head stands a little across the arm, so the tube bends out and comes back into the head's nut.
+    lean = 21
+    head = Matrix.Translation((REACH, 0, 0)) @ Matrix.Rotation(math.radians(-lean), 4, 'Z')
+    into = [tuple(head @ Vector((x, 0, z - 0.07))) for x in (-0.62, -0.46, -0.34)]
+    tube(rope([(-0.3, 0, z), (0.0, 0, z), (0.7, 0, z), (1.12, 0.07, z - 0.02), (1.5, 0.205, z - 0.05), *into]), 0.037, chrome)
     # The bearing: a ring in a fork.
     lathe([(0, 0.17), (0.2, 0.17), (0.2, 0.2), (0.13, 0.22), (0.13, 0.3), (0, 0.3)], spun, (0, 0, 0), 96)
     for side in (-1, 1):
@@ -327,8 +332,6 @@ def arm(angle, up=0.0):
         )
     placed(lathe([(0, 0), (0.15, 0), (0.17, 0.02), (0.17, 0.09), (0.162, 0.1), (0.162, 0.13), (0.17, 0.14), (0.17, 0.27), (0.15, 0.295), (0.06, 0.3), (0, 0.3)], metal('#b9bcc3', 0.16), n=128), (-0.395, 0, z), (0, -90, 0))
     # A nut, and the head with its cartridge and the needle.
-    lean = 21
-    head = Matrix.Translation((REACH, 0, 0)) @ Matrix.Rotation(math.radians(-lean), 4, 'Z')
     parts = [
         placed(lathe([(0.04, 0), (0.054, 0.01), (0.054, 0.1), (0.04, 0.11)], chrome), (-0.41, 0, z - 0.07), (0, 90, 0)),
         slab([(-0.31, -0.075), (-0.1, -0.115), (0.13, -0.105), (0.16, -0.07), (0.16, 0.07), (0.13, 0.105), (-0.1, 0.115), (-0.31, 0.075)], dark, z - 0.085, 0.034, 0.012),
@@ -472,6 +475,8 @@ def props():
     headphones((3.72, -0.05, -DEEP - 0.12), -28)
     g = -DEEP - 0.07
     coil([(3.35, -0.95, g), (3.2, -1.5, g), (3.0, -2.0, g), (2.2, -2.42, g), (1.3, -2.3, g)])
+    # From the curls to the headphones, and to the socket in the front.
+    tube(rope([(3.35, -0.95, g), (3.3, -0.74, g), (2.98, -0.42, g), (2.66, 0.02, g), (2.66, 0.55, g), (2.98, 0.86, g), (3.26, 0.72, g + 0.06), (3.3, 0.5, g + 0.16)]), 0.024, rubber('#1a1a1c', 0.5))
     tube(rope([(1.3, -2.3, g), (1.1, -2.24, g), (0.95, -2.05, g - 0.0), (0.92, -1.9, -0.3), (0.92, -1.75, -0.28)]), 0.024, rubber('#1a1a1c', 0.5))
 
 
@@ -548,8 +553,9 @@ def swings(out, known):
         unseen()
         arm(angle)
         s.render.use_border = True
-        s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0.4, 0.92, 0.3, 1
-        frames.append(clean(draw(f'arm{angle:02}').copy()))
+        # Down to the front edge, because that far the arm is mirrored in the lacquer.
+        s.render.border_min_x, s.render.border_max_x, s.render.border_min_y, s.render.border_max_y = 0.36, 0.94, 0.08, 1
+        frames.append(clean(lighter(draw(f'arm{angle:02}'), 0.6)))
     strip(frames, out, known)
 
 
@@ -575,7 +581,7 @@ if __name__ == '__main__':
     known = json.loads(EYE.read_text()) if EYE.exists() else {}
     if 'room' in only:
         studio(1)
-        known = dict(eye=look(), centre=[*CENTRE, TOP], radius=RECORD, songs=SONGS[::-1], pivot=[*PIVOT, 0.45], reach=REACH, rest=REST, step=STEP, around=AROUND)
+        known |= dict(eye=look(), centre=[*CENTRE, TOP], radius=RECORD, songs=SONGS[::-1], pivot=[*PIVOT, 0.45], reach=REACH, rest=REST, step=STEP, around=AROUND)
         known |= dict(fader=[*FADER, 0.08], travel=TRAVEL, sleeve=SLEEVE | dict(ground=-DEEP - 0.03))
         studio(56, AROUND, (round(WIDE * 1.5), round(HIGH * 1.5)))
         base()

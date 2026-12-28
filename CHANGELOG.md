@@ -1,5 +1,14 @@
 # Versions
 
+## 15.1
+
+The record player, without anything cut off.
+
+- A seek bar shows how far the song is and how much is left. Drag it, click it, or use the arrow keys for five seconds at a time. The arm moves along, and a paused song stays paused. The seek bar of your device's own player does the same.
+- The arm now runs into its head, and its shadow no longer ends in a straight line. The leads go somewhere, and the headphones are plugged in.
+- The record that looks out of its sleeve in the crate is whole, and so is the big sleeve on a large screen.
+- On a phone and on the home screen the whole scene fits. An upright tablet gets the same layout, with a larger record player.
+
 ## 15
 
 Polish: better pictures, a real library of music, and less in the way.
